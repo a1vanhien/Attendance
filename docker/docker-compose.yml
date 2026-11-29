@@ -1,0 +1,173 @@
+name: smart-attendance-dev
+
+services:
+  php:
+    build:
+      context: ..
+      dockerfile: docker/php/Dockerfile
+    container_name: sap_php
+    working_dir: /var/www/html
+    volumes:
+      - ../backend:/var/www/html
+      - php_storage:/var/www/html/storage
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:-smart_attendance}
+      DB_USERNAME: ${DB_USERNAME:-sap}
+      DB_PASSWORD: ${DB_PASSWORD:-sap_secret}
+      REDIS_HOST: redis
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-dev-token}
+      REVERB_HOST: reverb
+      REVERB_PORT: "8080"
+      REVERB_APP_ID: ${REVERB_APP_ID:-sap-app}
+      REVERB_APP_KEY: ${REVERB_APP_KEY:-sap-key}
+      REVERB_APP_SECRET: ${REVERB_APP_SECRET:-sap-secret}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - sap_net
+
+  nginx:
+    build:
+      context: ..
+      dockerfile: docker/nginx/Dockerfile
+    container_name: sap_nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ../backend/public:/var/www/html/public
+    depends_on:
+      - php
+    networks:
+      - sap_net
+
+  node:
+    image: node:22-alpine
+    container_name: sap_node
+    working_dir: /var/www/html
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    volumes:
+      - ../backend:/var/www/html
+      - node_modules:/var/www/html/node_modules
+    ports:
+      - "5173:5173"
+    networks:
+      - sap_net
+
+  mysql:
+    image: mysql:8.0
+    container_name: sap_mysql
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-smart_attendance}
+      MYSQL_USER: ${DB_USERNAME:-sap}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-sap_secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_secret}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sap_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: sap_redis
+    command: redis-server --appendonly yes
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sap_net
+
+  reverb:
+    image: laravel/reverb:latest
+    container_name: sap_reverb
+    ports:
+      - "8081:8080"
+    environment:
+      APP_NAME: "${APP_NAME:-Smart Attendance}"
+      APP_ENV: local
+      REVERB_APP_ID: ${REVERB_APP_ID:-sap-app}
+      REVERB_APP_KEY: ${REVERB_APP_KEY:-sap-key}
+      REVERB_APP_SECRET: ${REVERB_APP_SECRET:-sap-secret}
+      REVERB_HOST: 0.0.0.0
+      REVERB_PORT: 8080
+      REVERB_SCHEME: http
+    networks:
+      - sap_net
+
+  ai-service:
+    build:
+      context: ..
+      dockerfile: docker/ai-service/Dockerfile
+    container_name: sap_ai
+    ports:
+      - "8000:8000"
+    environment:
+      SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-dev-token}
+      SERVICE_TOKEN_REQUIRED: "true"
+      MODEL_NAME: buffalo_l
+      MODEL_DIR: /app/models
+      DEVICE: cpu
+      LOG_LEVEL: INFO
+    volumes:
+      - ai_models:/app/models
+    networks:
+      - sap_net
+
+  queue:
+    build:
+      context: ..
+      dockerfile: docker/php/Dockerfile
+    container_name: sap_queue
+    working_dir: /var/www/html
+    command: php artisan queue:work --tries=3 --max-time=3600
+    volumes:
+      - ../backend:/var/www/html
+    environment:
+      APP_ENV: local
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_DATABASE: ${DB_DATABASE:-smart_attendance}
+      DB_USERNAME: ${DB_USERNAME:-sap}
+      DB_PASSWORD: ${DB_PASSWORD:-sap_secret}
+      REDIS_HOST: redis
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-dev-token}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - sap_net
+
+volumes:
+  php_storage:
+  node_modules:
+  mysql_data:
+  redis_data:
+  ai_models:
+
+networks:
+  sap_net:
+    driver: bridge

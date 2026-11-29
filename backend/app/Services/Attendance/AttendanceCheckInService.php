@@ -1,0 +1,741 @@
+<?php
+
+namespace App\Services\Attendance;
+
+use App\Events\RecordCheckedIn;
+use App\Models\AttendanceRecord;
+use App\Models\AttendanceRecordLog;
+use App\Models\AttendanceSession;
+use App\Models\Organization;
+use App\Models\OrganizationMember;
+use App\Models\QrToken;
+use App\Models\User;
+use App\Services\Biometric\FaceVerificationService;
+use App\Services\Subscription\QuotaService;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Quy trình điểm danh (Giai đoạn 3).
+ *
+ * Nguyên tắc:
+ *  - Idempotent: điểm danh lại cùng một phiên không tạo bản ghi mới, chỉ
+ *    ghi log thay đổi nếu trạng thái thực sự đổi.
+ *  - Luôn ghi log vào `attendance_record_logs` cho mọi thay đổi trạng thái.
+ *  - Điểm danh thủ công bắt buộc có lý do.
+ */
+class AttendanceCheckInService
+{
+    public function __construct(
+        protected QrTokenService $qrTokens,
+        protected SessionCheckInLinkService $links,
+        protected GeoFenceService $geoFences,
+    ) {}
+
+    /**
+     * Điểm danh bằng vị trí GPS (GĐ5).
+     *
+     * @param  array<string, mixed>  $payload  latitude, longitude, accuracy, timestamp, is_mocked, is_emulator
+     * @return array{ok: bool, message: string, code: string, record: ?AttendanceRecord, distance_m: ?int, accuracy_m: ?int}
+     */
+    public function checkInWithGps(AttendanceSession $session, OrganizationMember $member, array $payload): array
+    {
+        if (! in_array('gps', $session->allowed_methods, true)) {
+            return $this->failGps('Phiên này không cho phép điểm danh bằng GPS.', 'METHOD_NOT_ALLOWED');
+        }
+
+        if ((int) $member->organization_id !== (int) $session->organization_id) {
+            return $this->failGps('Thành viên không thuộc tổ chức của phiên điểm danh.', 'TENANT_MISMATCH');
+        }
+
+        $target = $this->sessionTarget($session);
+
+        $result = $this->geoFences->verifyPosition(
+            $payload,
+            (int) $session->organization_id,
+            $target,
+        );
+
+        // Luôn lưu lại kết quả kiểm tra vị trí (kể cả khi bị từ chối) để
+        // phục vụ truy vết & phát hiện gian lận.
+        $this->geoFences->logCheck(
+            (int) $session->organization_id,
+            (int) $session->getKey(),
+            (int) $member->getKey(),
+            $payload,
+            $result,
+        );
+
+        if (! $result['ok']) {
+            return [
+                'ok' => false,
+                'message' => $result['message'],
+                'code' => $result['code'],
+                'record' => null,
+                'distance_m' => $result['distance_m'],
+                'accuracy_m' => $result['accuracy_m'],
+            ];
+        }
+
+        $checkIn = $this->markPresent($session, $member, 'gps', [
+            'distance_m' => $result['distance_m'],
+            'metadata' => [
+                'accuracy_m' => $result['accuracy_m'],
+                'fence_id' => $result['fence']?->getKey(),
+                'fence_name' => $result['fence']?->name,
+                'target_latitude' => $target['latitude'] ?? null,
+                'target_longitude' => $target['longitude'] ?? null,
+            ],
+        ]);
+
+        if (! $checkIn['ok']) {
+            return $checkIn + ['distance_m' => $result['distance_m'], 'accuracy_m' => $result['accuracy_m']];
+        }
+
+        return [
+            'ok' => true,
+            'message' => $checkIn['message'],
+            'code' => 'OK',
+            'record' => $checkIn['record'],
+            'distance_m' => $result['distance_m'],
+            'accuracy_m' => $result['accuracy_m'],
+        ];
+    }
+
+    /**
+     * Vùng điểm danh riêng của phiên (nếu phiên có toạ độ chọn trên bản đồ).
+     *
+     * @return array{latitude:float, longitude:float, radius_m:int, name:string}|null
+     */
+    protected function sessionTarget(AttendanceSession $session): ?array
+    {
+        if ($session->gps_latitude === null || $session->gps_longitude === null) {
+            return null;
+        }
+
+        return [
+            'latitude' => (float) $session->gps_latitude,
+            'longitude' => (float) $session->gps_longitude,
+            'radius_m' => (int) $session->gps_radius_m,
+            'name' => (string) $session->title,
+            // Ngưỡng độ chính xác cho vùng riêng của phiên: cho phép tới bằng
+            // bán kính (vị trí có thể nằm ở rìa vùng) nhưng không vượt quá
+            // 250m. Nếu không, GPS điện thoại trong nhà (accuracy ~100-200m) sẽ
+            // bị từ chối dù người dùng đang đúng vị trí.
+            'max_accuracy_m' => (int) min(
+                max(
+                    (int) config('attendance.geofence.max_accuracy_m', 50),
+                    (int) $session->gps_radius_m,
+                ),
+                250,
+            ),
+        ];
+    }
+
+    /**
+     * Điểm danh bằng mã QR.
+     *
+     * @param  array<string, mixed>  $context
+     * @return array{ok: bool, message: string, code: string, record: ?AttendanceRecord}
+     */
+    public function checkInWithQr(AttendanceSession $session, string $token, OrganizationMember $member, array $context = []): array
+    {
+        if (! in_array('qr', $session->allowed_methods, true)) {
+            return $this->fail('Phiên này không cho phép điểm danh bằng QR.', 'METHOD_NOT_ALLOWED');
+        }
+
+        // Lớp cách ly tenant: thành viên phải thuộc cùng tổ chức với phiên.
+        if ((int) $member->organization_id !== (int) $session->organization_id) {
+            return $this->fail('Thành viên không thuộc tổ chức của phiên điểm danh.', 'TENANT_MISMATCH');
+        }
+
+        $verification = $this->qrTokens->verify($token, $session);
+
+        if (! $verification['ok']) {
+            $reason = $verification['reason'] ?? 'Mã QR không hợp lệ.';
+
+            // Phân biệt mã đã dùng (replay) với mã sai/hết hạn để client
+            // hiển thị thông báo phù hợp.
+            $code = str_contains($reason, 'đã được sử dụng') ? 'QR_REPLAY' : 'QR_INVALID';
+
+            return $this->fail($reason, $code);
+        }
+
+        /** @var QrToken $qrRecord */
+        $qrRecord = $verification['record'];
+
+        // Chống phát lại: nonce chỉ được tiêu thụ 1 lần (thao tác nguyên tử).
+        if (! $this->qrTokens->consume($qrRecord)) {
+            return $this->fail('Mã QR đã được sử dụng.', 'QR_REPLAY');
+        }
+
+        $result = $this->markPresent($session, $member, 'qr', [
+            'qr_nonce' => $qrRecord->nonce,
+            'ip_address' => $context['ip_address'] ?? null,
+        ]);
+
+        if (! $result['ok']) {
+            return $result;
+        }
+
+        return [
+            'ok' => true,
+            'message' => $result['message'],
+            'code' => 'OK',
+            'record' => $result['record'],
+        ];
+    }
+
+    /**
+     * Điểm danh hợp nhất — chạy **tất cả** các bước mà phiên yêu cầu.
+     *
+     * Đây là luồng chính của thành viên: bấm một nút "Điểm danh", hệ thống
+     * tự kiểm tra vị trí (GPS), khuôn mặt theo đúng yêu cầu của phiên, rồi
+     * mới ghi **một** bản ghi điểm danh.
+     *
+     * QR KHÔNG phải là bước kiểm tra: nó là link dẫn tới phiên điểm danh và
+     * có thời gian hiệu lực. Nếu phiên bật QR, ta kiểm tra chữ ký link ở đầu
+     * (đóng vai trò "cổng") rồi mới chạy các bước kiểm tra thật.
+     *
+     * Thứ tự kiểm tra: Cổng QR → GPS → khuôn mặt.
+     *  - Nếu một bước thất bại -> dừng ngay, không ghi bản ghi.
+     *  - Nếu tất cả đạt -> ghi một bản ghi với `method` = bước cuối cùng
+     *    đạt (để tương thích) và `methods` = danh sách đầy đủ.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array{ok: bool, message: string, code: string, record: ?AttendanceRecord, methods: array<int, string>, failed_step: ?string}
+     */
+    public function checkInComposite(
+        Organization $organization,
+        AttendanceSession $session,
+        OrganizationMember $member,
+        array $payload,
+    ): array {
+        $allowed = $session->allowed_methods;
+
+        $completed = [];
+        $metrics = [];
+        $lastResult = null;
+
+        // ============================================================ CỔNG QR
+        // QR KHÔNG phải là một bước kiểm tra trong checklist. QR là **link**
+        // dẫn tới phiên điểm danh, có thời gian hiệu lực (chữ ký HMAC + exp).
+        // Ở đây ta kiểm tra lại chữ ký để bảo đảm thành viên thực sự đi qua
+        // cổng QR của giảng viên, chứ không tự mở URL.
+        $qrVerified = false;
+
+        if (in_array('qr', $allowed, true)) {
+            $signature = $payload['qr_signature'] ?? null;
+
+            if ($signature === null || trim((string) $signature) === '') {
+                return $this->failComposite(
+                    'Phiên này chỉ nhận điểm danh qua mã QR của giảng viên. '
+                    .'Vui lòng quét mã trên màn hình để vào phiên.',
+                    'QR_REQUIRED',
+                    null,
+                    $completed,
+                );
+            }
+
+            if (! $this->links->verify($session, $signature)) {
+                return $this->failComposite(
+                    'Mã QR không hợp lệ hoặc đã hết hạn. Vui lòng quét lại mã trên màn hình.',
+                    'QR_INVALID',
+                    null,
+                    $completed,
+                );
+            }
+
+            $qrVerified = true;
+        }
+
+        // ==================================================== ĐÃ ĐIỂM DANH RỒI
+        // Mỗi phiên chỉ ghi nhận **một lần** cho mỗi thành viên. Nếu đã có
+        // bản ghi hợp lệ (present / late / excused) thì chặn ngay, không ghi
+        // đè. Việc kiểm tra này đặt SAU cổng QR để thành viên quét QR sai
+        // vẫn nhận đúng thông báo "QR không hợp lệ".
+        if ($this->hasCheckedIn($session, $member)) {
+            return $this->failComposite(
+                'Bạn đã điểm danh phiên này rồi.',
+                'ALREADY_CHECKED_IN',
+                null,
+                $completed,
+            );
+        }
+
+        // ---------------------------------------------------------- Bước GPS
+        if (in_array('gps', $allowed, true)) {
+            $latitude = $payload['latitude'] ?? null;
+            $longitude = $payload['longitude'] ?? null;
+
+            if ($latitude === null || $longitude === null) {
+                return $this->failComposite(
+                    'Phiên này yêu cầu kiểm tra vị trí GPS. Hãy bật định vị rồi thử lại.',
+                    'GPS_REQUIRED',
+                    'gps',
+                    $completed,
+                );
+            }
+
+            // Chỉ XÁC MINH vị trí — chưa ghi bản ghi. Bản ghi sẽ được ghi
+            // một lần duy nhất sau khi mọi bước đều đạt.
+            $gps = $this->geoFences->verifyPosition(
+                $payload,
+                (int) $session->organization_id,
+                $this->sessionTarget($session),
+            );
+
+            // Luôn lưu lại kết quả kiểm tra vị trí (kể cả khi bị từ chối).
+            $this->geoFences->logCheck(
+                (int) $session->organization_id,
+                (int) $session->getKey(),
+                (int) $member->getKey(),
+                $payload,
+                $gps,
+            );
+
+            if (! $gps['ok']) {
+                return $this->failComposite($gps['message'], $gps['code'], 'gps', $completed, $gps);
+            }
+
+            $completed[] = 'gps';
+            $metrics['distance_m'] = $gps['distance_m'] ?? null;
+        }
+
+        // ------------------------------------------------------ Bước khuôn mặt
+        if (in_array('face', $allowed, true)) {
+            $image = $payload['image'] ?? null;
+
+            if ($image === null) {
+                return $this->failComposite(
+                    'Phiên này yêu cầu xác minh khuôn mặt. Hãy chụp ảnh vào khung hình.',
+                    'FACE_REQUIRED',
+                    'face',
+                    $completed,
+                );
+            }
+
+            $face = app(FaceVerificationService::class)->verify(
+                $organization,
+                $member,
+                $image,
+                $payload['liveness_frames'] ?? [],
+            );
+
+            if (! $face['ok']) {
+                return $this->failComposite($face['message'], $face['code'], 'face', $completed, $face);
+            }
+
+            $completed[] = 'face';
+            $lastResult = $face;
+            $metrics['face_similarity'] = $face['similarity'] ?? null;
+            $metrics['liveness_passed'] = $face['liveness_passed'] ?? null;
+        }
+
+        if ($completed === []) {
+            // Phiên chỉ dùng QR làm cổng vào (không có GPS / khuôn mặt):
+            // bản thân việc quét QR đã chứng minh sự hiện diện -> ghi bản ghi.
+            if ($qrVerified) {
+                $completed[] = 'qr';
+            } else {
+                return $this->failComposite(
+                    'Phiên này không bật phương thức tự điểm danh nào.',
+                    'NO_METHOD',
+                    null,
+                    [],
+                );
+            }
+        }
+        // Ghi một bản ghi duy nhất sau khi mọi bước đều đạt.
+        $primary = $completed[count($completed) - 1];
+
+        $written = $this->markPresent($session, $member, $primary, [
+            'note' => 'Điểm danh hợp nhất: '.implode(' + ', array_map(
+                fn (string $m): string => match ($m) {
+                    'gps' => 'GPS',
+                    'face' => 'khuôn mặt',
+                    'qr' => 'QR',
+                    default => $m,
+                },
+                $completed,
+            )).'.',
+            'metadata' => [
+                'methods' => $completed,
+                'source_methods' => $completed,
+            ],
+            'face_similarity' => $metrics['face_similarity'] ?? null,
+            'liveness_passed' => $metrics['liveness_passed'] ?? null,
+            'distance_m' => $metrics['distance_m'] ?? null,
+        ]);
+
+        if (! $written['ok']) {
+            return $this->failComposite($written['message'], $written['code'], null, $completed);
+        }
+
+        $record = $written['record'];
+
+        if ($record !== null) {
+            $record->forceFill(['methods' => implode(',', $completed)])->save();
+        }
+
+        return [
+            'ok' => true,
+            'message' => $written['message'],
+            'code' => 'OK',
+            'record' => $record,
+            'methods' => $completed,
+            'failed_step' => null,
+            'distance_m' => $metrics['distance_m'] ?? null,
+            'similarity' => $metrics['face_similarity'] ?? null,
+            'liveness_passed' => $metrics['liveness_passed'] ?? null,
+        ];
+    }
+
+    /**
+     * Kết quả thất bại của luồng điểm danh hợp nhất.
+     *
+     * @param  array<int, string>  $completed
+     * @return array{ok: bool, message: string, code: string, record: null, methods: array<int, string>, failed_step: ?string}
+     */
+    protected function failComposite(
+        string $message,
+        string $code,
+        ?string $failedStep,
+        array $completed = [],
+        array $extra = [],
+    ): array {
+        return [
+            'ok' => false,
+            'message' => $message,
+            'code' => $code,
+            'record' => null,
+            'methods' => $completed,
+            'failed_step' => $failedStep,
+            'distance_m' => $extra['distance_m'] ?? null,
+            'similarity' => $extra['similarity'] ?? null,
+            'liveness_passed' => $extra['liveness_passed'] ?? null,
+        ];
+    }
+
+    /**
+     * Điểm danh thủ công bởi giảng viên / quản trị viên.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array{ok: bool, message: string, code: string, record: ?AttendanceRecord}
+     */
+    public function markManually(AttendanceSession $session, OrganizationMember $member, string $status, ?string $reason, ?User $actor = null, array $options = []): array
+    {
+        if ((int) $member->organization_id !== (int) $session->organization_id) {
+            return $this->fail('Thành viên không thuộc tổ chức của phiên điểm danh.', 'TENANT_MISMATCH');
+        }
+
+        if (config('attendance.manual.require_reason', true) && ($reason === null || trim($reason) === '')) {
+            return $this->fail('Vui lòng nhập lý do điểm danh thủ công.', 'REASON_REQUIRED');
+        }
+
+        $allowed = ['present', 'late', 'absent', 'excused'];
+        $status = strtolower(trim($status));
+
+        if (! in_array($status, $allowed, true)) {
+            return $this->fail('Trạng thái điểm danh không hợp lệ.', 'INVALID_STATUS');
+        }
+
+        $record = $this->writeRecord($session, $member, $status, 'manual', [
+            'source' => $actor !== null ? 'instructor' : 'auto',
+            'note' => $reason,
+            'metadata' => $options['metadata'] ?? null,
+        ]);
+
+        $this->logChange($record, $status, $reason, $actor, [
+            'method' => 'manual',
+            'actor_type' => $actor !== null ? 'user' : 'system',
+        ]);
+
+        return [
+            'ok' => true,
+            'message' => 'Đã điểm danh thủ công: '.$member->full_name.' — '.$status.'.',
+            'code' => 'OK',
+            'record' => $record,
+        ];
+    }
+
+    /**
+     * Ghi đè trạng thái của một kết quả đã có (quản trị / điều chỉnh).
+     *
+     * @param  array<string, mixed>  $options
+     * @return array{ok: bool, message: string, code: string, record: ?AttendanceRecord}
+     */
+    public function override(AttendanceSession $session, OrganizationMember $member, string $status, ?string $reason, ?User $actor = null, array $options = []): array
+    {
+        $allowed = ['present', 'late', 'absent', 'excused'];
+        $status = strtolower(trim($status));
+
+        if (! in_array($status, $allowed, true)) {
+            return $this->fail('Trạng thái điểm danh không hợp lệ.', 'INVALID_STATUS');
+        }
+
+        if ($reason === null || trim($reason) === '') {
+            return $this->fail('Vui lòng nhập lý do khi ghi đè trạng thái.', 'REASON_REQUIRED');
+        }
+
+        $record = $this->writeRecord($session, $member, $status, $options['method'] ?? null, [
+            'source' => 'adjustment',
+            'note' => $reason,
+            'metadata' => $options['metadata'] ?? null,
+            'keep_checked_in_at' => (bool) ($options['keep_checked_in_at'] ?? false),
+        ]);
+
+        $this->logChange($record, $status, $reason, $actor, [
+            'method' => 'override',
+            'actor_type' => $actor !== null ? 'user' : 'system',
+        ]);
+
+        return [
+            'ok' => true,
+            'message' => 'Đã cập nhật trạng thái điểm danh của '.$member->full_name.'.',
+            'code' => 'OK',
+            'record' => $record,
+        ];
+    }
+
+    /**
+     * Ghi nhận điểm danh thành công (dùng chung cho QR, mặt, GPS).
+     *
+     * @param  array<string, mixed>  $options
+     * @return array{ok: bool, message: string, code: string, record: ?AttendanceRecord}
+     */
+    public function markPresent(AttendanceSession $session, OrganizationMember $member, string $method, array $options = []): array
+    {
+        if (! in_array($method, $session->allowed_methods, true)) {
+            return $this->fail('Phiên này không cho phép điểm danh bằng phương thức "'.$method.'".', 'METHOD_NOT_ALLOWED');
+        }
+
+        if (! $session->isOpen()) {
+            return $this->fail('Phiên điểm danh không mở.', 'SESSION_NOT_OPEN');
+        }
+
+        if ((int) $member->organization_id !== (int) $session->organization_id) {
+            return $this->fail('Thành viên không thuộc tổ chức của phiên điểm danh.', 'TENANT_MISMATCH');
+        }
+
+        // Mỗi phiên chỉ ghi nhận 1 lần — chặn ghi đè bản ghi đã có.
+        if ($this->hasCheckedIn($session, $member)) {
+            return $this->fail('Bạn đã điểm danh phiên này rồi.', 'ALREADY_CHECKED_IN');
+        }
+
+        $status = $this->resolveStatus($session, $options['checked_in_at'] ?? null);
+
+        $record = $this->writeRecord($session, $member, $status, $method, [
+            'source' => 'self',
+            'note' => $options['note'] ?? null,
+            'metadata' => $options['metadata'] ?? null,
+            'checked_in_at' => $options['checked_in_at'] ?? now(),
+            'face_similarity' => $options['face_similarity'] ?? null,
+            'liveness_passed' => $options['liveness_passed'] ?? null,
+            'distance_m' => $options['distance_m'] ?? null,
+        ]);
+
+        $this->logChange($record, $status, $options['note'] ?? null, null, [
+            'method' => $method,
+            'actor_type' => 'member',
+        ]);
+
+        // Phát sóng realtime (GĐ5 — 5.5). Chỉ phát khi trạng thái thực sự
+        // thay đổi để tránh spam kênh khi thành viên bấm điểm danh nhiều lần.
+        if ($this->statusChanged) {
+            RecordCheckedIn::dispatch($record);
+        }
+
+        return [
+            'ok' => true,
+            'message' => 'Điểm danh thành công: '.$member->full_name.' — '.$status.'.',
+            'code' => 'OK',
+            'record' => $record,
+        ];
+    }
+
+    /**
+     * Thành viên đã điểm danh phiên này chưa?
+     *
+     * Chỉ tính các bản ghi hợp lệ (`present`, `late`, `excused`). Bản ghi
+     * `absent` do giảng viên đánh dấu vắng mặt KHÔNG tính là đã điểm danh —
+     * nhờ vậy giảng viên vẫn có thể sửa sang chuyên cần sau đó.
+     */
+    public function hasCheckedIn(AttendanceSession $session, OrganizationMember $member): bool
+    {
+        return AttendanceRecord::query()
+            ->where('session_id', $session->getKey())
+            ->where('member_id', $member->getKey())
+            ->whereIn('status', ['present', 'late', 'excused'])
+            ->exists();
+    }
+
+    /**
+     * Xác định trạng thái: chuyên cần hay muộn dựa trên ngưỡng của phiên.
+     */
+    public function resolveStatus(AttendanceSession $session, ?Carbon $checkedInAt = null): string
+    {
+        $checkedInAt = $checkedInAt ?? now();
+
+        return $checkedInAt->greaterThan($session->lateThreshold()) ? 'late' : 'present';
+    }
+
+    /**
+     * Trạng thái trước khi ghi lần cuối (dùng để ghi log thay đổi).
+     */
+    protected ?string $previousStatus = null;
+
+    /**
+     * Bản ghi có thực sự thay đổi ở lần ghi này không.
+     */
+    protected bool $statusChanged = false;
+
+    /**
+     * Ghi / cập nhật bản ghi điểm danh (idempotent).
+     *
+     * @param  array<string, mixed>  $options
+     */
+    protected function writeRecord(AttendanceSession $session, OrganizationMember $member, string $status, ?string $method, array $options = []): AttendanceRecord
+    {
+        $this->previousStatus = null;
+        $this->statusChanged = false;
+
+        return DB::transaction(function () use ($session, $member, $status, $method, $options): AttendanceRecord {
+            $record = AttendanceRecord::query()
+                ->where('session_id', $session->getKey())
+                ->where('member_id', $member->getKey())
+                ->first();
+
+            // Bản ghi đã bị xoá mềm vẫn chiếm chỗ trong unique key
+            // `(session_id, member_id)`. Nếu không hồi sinh nó, lần điểm danh
+            // sau sẽ lỗi "Duplicate entry" ở tầng DB.
+            if ($record === null) {
+                $trashed = AttendanceRecord::withTrashed()
+                    ->where('session_id', $session->getKey())
+                    ->where('member_id', $member->getKey())
+                    ->first();
+
+                if ($trashed !== null) {
+                    $trashed->restore();
+
+                    $record = $trashed;
+                }
+            }
+
+            $this->previousStatus = $record?->status;
+
+            $attributes = [
+                'status' => $status,
+                'method' => $method ?? $record?->method,
+                'source' => $options['source'] ?? $record?->source ?? 'self',
+                'note' => $options['note'] ?? $record?->note,
+            ];
+            if (! ($options['keep_checked_in_at'] ?? false)) {
+                $attributes['checked_in_at'] = $options['checked_in_at'] ?? $record?->checked_in_at ?? now();
+            }
+
+            foreach (['face_similarity', 'liveness_passed', 'distance_m'] as $field) {
+                if (array_key_exists($field, $options) && $options[$field] !== null) {
+                    $attributes[$field] = $options[$field];
+                }
+            }
+
+            if ($record === null) {
+                $record = new AttendanceRecord([
+                    'organization_id' => $session->organization_id,
+                    'session_id' => $session->getKey(),
+                    'member_id' => $member->getKey(),
+                ]);
+
+                $record->forceFill($attributes)->save();
+
+                $this->statusChanged = true;
+
+                // GĐ8 (8.3): mỗi lượt điểm danh mới tính một lượt sử dụng.
+                app(QuotaService::class)->increment(
+                    Organization::query()->find($session->organization_id),
+                    'attempts'
+                );
+
+                return $record;
+            }
+
+            // Idempotent: không ghi đè nếu trạng thái không đổi.
+            //
+            // Vẫn cập nhật các chỉ số đo (độ tương đồng khuôn mặt, kết quả
+            // liveness, khoảng cách GPS) vì chúng có thể đã thay đổi ở lần
+            // điểm danh sau — ví dụ lần đầu thiếu liveness, lần sau đã đạt.
+            if ($record->status === $status && $record->method === ($method ?? $record->method)) {
+                $metrics = array_intersect_key(
+                    $attributes,
+                    array_flip(['face_similarity', 'liveness_passed', 'distance_m'])
+                );
+
+                if ($metrics !== [] && array_filter($metrics, fn ($v): bool => $v !== null) !== []) {
+                    $record->forceFill($metrics)->save();
+                }
+
+                return $record;
+            }
+
+            $this->statusChanged = $record->status !== $status;
+
+            $record->forceFill($attributes)->save();
+
+            return $record;
+        });
+    }
+
+    /**
+     * Ghi log thay đổi trạng thái vào `attendance_record_logs`.
+     *
+     * @param  array<string, mixed>  $metadata
+     */
+    protected function logChange(AttendanceRecord $record, string $status, ?string $reason, ?User $actor, array $metadata = []): void
+    {
+        // Chỉ ghi log khi trạng thái thực sự thay đổi — tránh log trùng khi
+        // thao tác idempotent (điểm danh lại cùng một phiên).
+        if (! $this->statusChanged && $this->previousStatus === $status) {
+            return;
+        }
+
+        AttendanceRecordLog::query()->create([
+            'organization_id' => $record->organization_id,
+            'record_id' => $record->getKey(),
+            'from_status' => $this->previousStatus ?? $status,
+            'to_status' => $status,
+            'changed_by_type' => $metadata['actor_type'] ?? ($actor !== null ? 'user' : 'system'),
+            'changed_by' => $actor?->getKey(),
+            'reason' => $reason,
+            'metadata_json' => array_filter([
+                'method' => $metadata['method'] ?? $record->method,
+                'session_id' => $record->session_id,
+            ], fn ($value): bool => $value !== null),
+        ]);
+    }
+
+    /**
+     * @return array{ok: bool, message: string, code: string, record: null}
+     */
+    protected function fail(string $message, string $code): array
+    {
+        return ['ok' => false, 'message' => $message, 'code' => $code, 'record' => null];
+    }
+
+    /**
+     * Kết quả thất bại của luồng điểm danh GPS (bổ sung khoảng cách/độ chính xác).
+     *
+     * @return array{ok: bool, message: string, code: string, record: null, distance_m: null, accuracy_m: null}
+     */
+    protected function failGps(string $message, string $code): array
+    {
+        return [
+            'ok' => false,
+            'message' => $message,
+            'code' => $code,
+            'record' => null,
+            'distance_m' => null,
+            'accuracy_m' => null,
+        ];
+    }
+}

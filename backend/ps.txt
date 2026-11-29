@@ -1,0 +1,7 @@
+﻿vendor\bin\phpstan : Note: Using configuration file C:\xampp\htdocs\Attendance\backend\phpstan.neon.
+At line:1 char:1
++ vendor\bin\phpstan analyse --memory-limit=1G --no-progress --error-fo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Note: Using con...d\phpstan.neon.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

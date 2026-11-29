@@ -1,0 +1,21 @@
+[project]
+name = "smart-attendance-ai"
+version = "1.0.0"
+description = "AI service nhận diện khuôn mặt & liveness cho Smart Attendance Platform"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]

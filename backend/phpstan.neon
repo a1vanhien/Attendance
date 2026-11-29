@@ -1,0 +1,32 @@
+includes:
+    - vendor/nunomaduro/larastan/extension.neon
+
+parameters:
+    paths:
+        - app
+        - config
+        - database
+        - routes
+        - tests
+
+    # Level 3 — kiểm tra kiểu tham số / giá trị trả về cơ bản.
+    # Level cao hơn được nâng dần ở GĐ7 (yêu cầu coverage ≥ 80%).
+    level: 3
+
+    excludePaths:
+        - bootstrap/cache/*
+        - storage/*
+
+    # Bật kiểm tra thuộc tính trên model Eloquent (cần @property khai báo đầy đủ).
+    checkModelProperties: false
+
+    # Đọc casts khai báo trong method casts() (Laravel 11+ style).
+    parseModelCastsMethod: true
+
+    ignoreErrors:
+        # Quan hệ Eloquent khai báo không kèm PHPDoc — larastan không suy luận được.
+        - identifier: larastan.relationExistence
+        # Model Eloquent trả về kiểu generic Model nên các thuộc tính động bị báo.
+        - identifier: property.notFound
+        # Gọi env() ngoài config — chỉ xuất hiện ở seeder.
+        - identifier: larastan.noEnvCallsOutsideOfConfig

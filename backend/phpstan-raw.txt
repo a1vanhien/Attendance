@@ -1,0 +1,68 @@
+﻿vendor\bin\phpstan : Note: Using configuration file C:\xampp\htdocs\Attendance\backend\phpstan.neon.
+At line:1 char:1
++ vendor\bin\phpstan analyse --memory-limit=1G --no-progress --error-fo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Note: Using con...d\phpstan.neon.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Instructions for interpreting errors
+---------
+
+Each error has an associated identifier, like `argument.type`
+or `return.missing`.
+
+Each error identifier has documentation at URL https://phpstan.org/error-identifiers/<identifier>
+This page contains code example, explanation why is this an error
+and instruction how to fix it.
+Before fixing the error, fetch the documentation page for its identifier.
+
+The error usually indicates a real bug or incorrect type in the code. Fix the underlying cause, do not just make the 
+error go away.
+Do not add `@phpstan-ignore` comments, `@phpstan-ignore-next-line` comments, or baseline entries to suppress the error.
+Do not use assert() or inline @var PHPDoc tag to override PHPStan's inferred type.
+Do not add type casts just to silence errors.
+Do not widen parameter or return types just to make the error go away.
+?:?:Ignored error pattern argument.type was not matched in reported errors.
+C:\xampp\htdocs\Attendance\backend\app\Events\RecordCheckedIn.php:66:Access to an undefined property Illuminate\Database\Eloquent\Model::$full_name. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Events\RecordCheckedIn.php:67:Access to an undefined property Illuminate\Database\Eloquent\Model::$member_code. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Events\RecordCheckedIn.php:73:Access to an undefined property Illuminate\Database\Eloquent\Model::$title. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Events\RecordCheckedIn.php:74:Access to an undefined property Illuminate\Database\Eloquent\Model::$session_code. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Http\Controllers\Api\V1\PlatformController.php:17:Call to an undefined method Illuminate\Database\Eloquent\Builder<App\Models\Organization>::acrossOrganizations(). [identifier=method.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Http\Controllers\Web\DashboardController.php:68:Method App\Http\Controllers\Web\DashboardController::stats() should return array<string, array{label: string, value: string, icon: string, tone: string, hint: string}> but returns array{array{label: 'Thành viên', value: string, icon: 'bi-people', tone: 'is-green', hint: non-falsy-string}, array{label: 'Đơn vị', value: string, icon: 'bi-diagram-2', tone: 'is-blue', hint: 'Khoa / phòng ban /…'}, array{label: 'Lớp đang hoạt động', value: string, icon: 'bi-journal-bookmark', tone: 'is-amber', hint: non-falsy-string}, array{label: 'Lượt điểm danh', value: string, icon: 'bi-qr-code-scan', tone: 'is-slate', hint: non-falsy-string}}. [identifier=return.type]
+C:\xampp\htdocs\Attendance\backend\app\Http\Controllers\Web\InvitationController.php:41:Access to an undefined property Illuminate\Database\Eloquent\Model::$organization. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Http\Controllers\Web\Organization\AttendanceLiveController.php:59:Access to an undefined property App\Models\AttendanceSession::$allowed_methods. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Http\Controllers\Web\Organization\AttendanceRecordController.php:207:Access to an undefined property Illuminate\Database\Eloquent\Model::$full_name. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Http\Controllers\Web\Organization\AttendanceRecordController.php:208:Access to an undefined property Illuminate\Database\Eloquent\Model::$member_code. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Http\Controllers\Web\Platform\OrganizationActionController.php:32:Access to an undefined property App\Models\Organization::$name. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Http\Controllers\Web\Platform\OrganizationActionController.php:34:Access to an undefined property App\Models\Organization::$name. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Http\Controllers\Web\Platform\OrganizationActionController.php:44:Access to an undefined property App\Models\Organization::$name. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Http\Controllers\Web\Platform\OrganizationActionController.php:46:Access to an undefined property App\Models\Organization::$name. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Http\Controllers\Web\Platform\OrganizationActionController.php:56:Access to an undefined property App\Models\Organization::$name. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Http\Controllers\Web\Platform\OrganizationActionController.php:58:Access to an undefined property App\Models\Organization::$name. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Http\Controllers\Web\RegisterController.php:109:Access to an undefined property App\Models\Organization::$name. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Models\Organization.php:105:Method App\Models\Organization::activeSubscription() should return App\Models\Subscription|null but returns Illuminate\Database\Eloquent\Model|null. [identifier=return.type]
+C:\xampp\htdocs\Attendance\backend\app\Models\User.php:13:PHPDoc tag @use has invalid type App\Models\UserFactory. [identifier=class.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Models\User.php:13:Type App\Models\UserFactory in generic type Illuminate\Database\Eloquent\Factories\HasFactory<App\Models\UserFactory> in PHPDoc tag @use is not subtype of template type TFactory of Illuminate\Database\Eloquent\Factories\Factory of trait Illuminate\Database\Eloquent\Factories\HasFactory. [identifier=generics.notSubtype]
+C:\xampp\htdocs\Attendance\backend\app\Notifications\AdjustmentRequestNotification.php:92:Access to an undefined property Illuminate\Database\Eloquent\Model::$full_name. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Providers\AuthServiceProvider.php:75:Access to an undefined property App\Models\User::$member. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Services\Attendance\AdjustmentRequestService.php:117:Access to an undefined property Illuminate\Database\Eloquent\Model::$session. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Services\Attendance\AdjustmentRequestService.php:135:Access to an undefined property Illuminate\Database\Eloquent\Model::$method. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Services\Attendance\AdjustmentRequestService.php:289:Access to an undefined property Illuminate\Database\Eloquent\Model::$user_id. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Services\Attendance\AttendanceCheckInService.php:39:Access to an undefined property App\Models\AttendanceSession::$allowed_methods. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Services\Attendance\AttendanceCheckInService.php:40:Method App\Services\Attendance\AttendanceCheckInService::checkInWithGps() should return array{ok: bool, message: string, code: string, record: App\Models\AttendanceRecord|null, distance_m: int|null, accuracy_m: int|null} but returns array{ok: bool, message: string, code: string, record: null}. [identifier=return.type]
+C:\xampp\htdocs\Attendance\backend\app\Services\Attendance\AttendanceCheckInService.php:44:Method App\Services\Attendance\AttendanceCheckInService::checkInWithGps() should return array{ok: bool, message: string, code: string, record: App\Models\AttendanceRecord|null, distance_m: int|null, accuracy_m: int|null} but returns array{ok: bool, message: string, code: string, record: null}. [identifier=return.type]
+C:\xampp\htdocs\Attendance\backend\app\Services\Attendance\AttendanceCheckInService.php:101:Access to an undefined property App\Models\AttendanceSession::$allowed_methods. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Services\Attendance\AttendanceCheckInService.php:236:Access to an undefined property App\Models\AttendanceSession::$allowed_methods. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Services\Attendance\GeoFenceService.php:96:Comparison operation "<" between float and *NEVER* results in an error. [identifier=smaller.invalid]
+C:\xampp\htdocs\Attendance\backend\app\Services\Organization\DepartmentService.php:78:Method App\Services\Organization\DepartmentService::buildTree() should return Illuminate\Support\Collection<int, array<string, mixed>> but returns Illuminate\Support\Collection<int, non-empty-array>. [identifier=return.type]
+C:\xampp\htdocs\Attendance\backend\app\Services\Organization\DepartmentService.php:118:Method App\Services\Organization\DepartmentService::flatOptions() should return Illuminate\Support\Collection<int, array<string, mixed>> but returns Illuminate\Support\Collection<int, array{id: mixed, name: string, code: string}>. [identifier=return.type]
+C:\xampp\htdocs\Attendance\backend\app\Services\Organization\MemberInvitationService.php:99:Access to an undefined property Illuminate\Database\Eloquent\Model::$organization. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Services\Organization\MemberInvitationService.php:102:Access to an undefined property Illuminate\Database\Eloquent\Model::$user. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Services\Organization\MemberInvitationService.php:106:Access to an undefined property Illuminate\Database\Eloquent\Model::$full_name. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Services\Organization\MemberInvitationService.php:110:Access to an undefined property Illuminate\Database\Eloquent\Model::$phone. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Services\Subscription\QuotaService.php:39:Method App\Services\Subscription\QuotaService::currentSubscription() should return App\Models\Subscription|null but returns Illuminate\Database\Eloquent\Model|null. [identifier=return.type]
+C:\xampp\htdocs\Attendance\backend\app\Services\Subscription\QuotaService.php:82:Access to an undefined property Illuminate\Database\Eloquent\Model::$max_attempts_per_month. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Services\Subscription\QuotaService.php:82:Access to an undefined property Illuminate\Database\Eloquent\Model::$max_members. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\app\Services\Subscription\QuotaService.php:82:Access to an undefined property Illuminate\Database\Eloquent\Model::$max_sessions_per_month. [identifier=property.notFound]
+C:\xampp\htdocs\Attendance\backend\database\factories\UserFactory.php:25:Return type (array<string, mixed>) of method Database\Factories\UserFactory::definition() should be compatible with return type (array<model property of App\Models\User, mixed>) of method Illuminate\Database\Eloquent\Factories\Factory<App\Models\User>::definition() [identifier=method.childReturnType]
+C:\xampp\htdocs\Attendance\backend\database\seeders\SuperAdminSeeder.php:19:Called 'env' outside of the config directory which returns null when the config is cached, use 'config'. [identifier=larastan.noEnvCallsOutsideOfConfig]

@@ -1,0 +1,2174 @@
+// Theme Smart Attendance Platform — navy / trắng / xanh dương
+@use 'bootstrap/scss/bootstrap' with (
+    $primary: #1d4ed8,
+    $secondary: #64748b,
+    $success: #16a34a,
+    $warning: #f59e0b,
+    $danger: #dc2626,
+    $info: #0ea5e9,
+    $light: #f8fafc,
+    $dark: #0f172a,
+    $body-color: #0f172a,
+    $font-family-sans-serif: ('Inter', system-ui, -apple-system, 'Segoe UI', sans-serif),
+    $border-radius: .625rem,
+    $border-radius-sm: .375rem,
+    $border-radius-lg: .875rem
+);
+
+// Bootstrap Icons — font + CSS
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+:root {
+    --sap-navy-900: #0f172a;
+    --sap-navy-800: #16233d;
+    --sap-navy-700: #1e2f4d;
+    --sap-navy-600: #27395c;
+    --sap-blue-600: #1d4ed8;
+    --sap-blue-500: #2563eb;
+    --sap-blue-400: #3b82f6;
+    --sap-blue-100: #dbeafe;
+    --sap-slate-100: #f1f5f9;
+    --sap-slate-200: #e2e8f0;
+    --sap-slate-300: #cbd5e1;
+    --sap-slate-400: #94a3b8;
+    --sap-slate-500: #64748b;
+    --sap-sidebar-width: 264px;
+    --sap-header-height: 64px;
+
+    // Biến thương hiệu — được override inline theo tổ chức (GĐ8 — 8.6).
+    --sap-primary: #1e3a8a;
+    --sap-secondary: #2563eb;
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sap-slate-300) transparent;
+}
+
+body.sap-body {
+    background: var(--sap-slate-100);
+    color: #0f172a;
+    min-height: 100vh;
+}
+
+// ---------------------------------------------------------------- Layout
+.sap-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sap-main {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin-left: var(--sap-sidebar-width);
+}
+
+.sap-content {
+    flex: 1 1 auto;
+    padding: 1.5rem;
+}
+
+.sap-footer {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--sap-slate-200);
+    color: var(--sap-slate-500);
+    font-size: .8125rem;
+}
+
+.sap-footer-sep {
+    opacity: .5;
+}
+
+// ---------------------------------------------------------------- Sidebar
+.sap-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--sap-sidebar-width);
+    background: linear-gradient(180deg, var(--sap-navy-900) 0%, var(--sap-navy-800) 100%);
+    color: #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    z-index: 1045;
+    transition: transform .25s ease;
+}
+
+.sap-sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: 1rem 1.125rem;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+    min-height: var(--sap-header-height);
+}
+
+.sap-sidebar-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+    min-width: 0;
+}
+
+.sap-sidebar-brand-text strong {
+    color: #fff;
+    font-size: .9375rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sap-sidebar-brand-text small {
+    color: #94a3b8;
+    font-size: .75rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sap-brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    border-radius: .625rem;
+    background: linear-gradient(135deg, var(--sap-primary), var(--sap-secondary));
+    color: #fff;
+    font-weight: 700;
+    font-size: .875rem;
+    letter-spacing: .02em;
+}
+
+.sap-brand-logo {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    border-radius: .625rem;
+    object-fit: contain;
+    background: #fff;
+    padding: 2px;
+}
+
+.sap-sidebar-toggle {
+    margin-left: auto;
+    background: transparent;
+    border: 0;
+    color: #cbd5e1;
+    font-size: 1.1rem;
+    line-height: 1;
+    padding: .25rem .5rem;
+}
+
+.sap-sidebar-nav {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: .75rem .625rem 1.5rem;
+}
+
+.sap-nav-group + .sap-nav-group {
+    margin-top: 1.25rem;
+}
+
+.sap-nav-group-label {
+    display: block;
+    padding: .375rem .625rem;
+    font-size: .6875rem;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+.sap-nav-link,
+.sap-nav-sublink {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    width: 100%;
+    padding: .5625rem .625rem;
+    border-radius: .5rem;
+    color: #cbd5e1;
+    font-size: .875rem;
+    text-decoration: none;
+    background: transparent;
+    border: 0;
+    text-align: left;
+    transition: background .15s ease, color .15s ease;
+}
+
+.sap-nav-link:hover,
+.sap-nav-sublink:hover {
+    background: rgba(255, 255, 255, .07);
+    color: #fff;
+}
+
+.sap-nav-link.active,
+.sap-nav-sublink.active {
+    background: var(--sap-blue-600);
+    color: #fff;
+    font-weight: 500;
+}
+
+.sap-nav-sublink {
+    padding-left: 2.25rem;
+    font-size: .8125rem;
+    color: #94a3b8;
+}
+
+/* Badge đếm số trên menu (yêu cầu chờ duyệt, thông báo chưa đọc...) */
+.sap-nav-badge {
+    margin-left: auto;
+    min-width: 1.25rem;
+    padding: .0625rem .375rem;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: .6875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.sap-nav-link.active .sap-nav-badge,
+.sap-nav-sublink.active .sap-nav-badge {
+    background: rgba(255, 255, 255, .25);
+}
+
+/* Menu phẳng (giảng viên): nhãn nhóm gọn hơn, không viền cách quá xa */
+.sap-nav-group-label + .sap-nav-link {
+    margin-top: .125rem;
+}
+
+.sap-nav-chevron {
+    font-size: .75rem;
+    transition: transform .2s ease;
+}
+
+.sap-nav-collapse-toggle[aria-expanded='true'] .sap-nav-chevron {
+    transform: rotate(180deg);
+}
+
+.sap-sidebar-footer {
+    padding: .875rem 1.125rem;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+}
+
+.sap-tenant-chip {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    color: #94a3b8;
+}
+
+.sap-tenant-chip div {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+    min-width: 0;
+}
+
+.sap-tenant-chip small {
+    font-size: .6875rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+}
+
+.sap-tenant-chip strong {
+    color: #e2e8f0;
+    font-size: .8125rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sap-sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, .55);
+    z-index: 1040;
+}
+
+// ---------------------------------------------------------------- Header
+.sap-header {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    min-height: var(--sap-header-height);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .75rem 1.5rem;
+    background: #fff;
+    border-bottom: 1px solid var(--sap-slate-200);
+}
+
+.sap-header-left,
+.sap-header-right {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+
+.sap-header-search {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    background: var(--sap-slate-100);
+    border: 1px solid var(--sap-slate-200);
+    border-radius: .5rem;
+    padding: .375rem .75rem;
+    width: min(340px, 42vw);
+}
+
+.sap-header-search input {
+    border: 0;
+    background: transparent;
+    outline: none;
+    width: 100%;
+    font-size: .875rem;
+}
+
+.sap-icon-btn {
+    position: relative;
+    border: 1px solid var(--sap-slate-200);
+    background: #fff;
+    color: var(--sap-slate-500);
+    width: 38px;
+    height: 38px;
+    border-radius: .5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+}
+
+.sap-icon-btn:hover {
+    background: var(--sap-slate-100);
+    color: var(--sap-navy-800);
+}
+
+.is-hidden {
+    display: none !important;
+}
+
+.sap-dot {
+    position: absolute;
+    top: 8px;
+    right: 9px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #dc2626;
+}
+
+// Badge đếm thông báo chưa đọc (GĐ9 — bổ sung)
+.sap-dot.is-count {
+    top: 2px;
+    right: 2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .625rem;
+    font-weight: 600;
+    line-height: 1;
+    color: #fff;
+    border: 2px solid #fff;
+    border-radius: 999px;
+}
+
+.sap-notification-list {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.sap-notification-item {
+    display: flex;
+    align-items: flex-start;
+    gap: .625rem;
+    padding: .625rem .875rem;
+    border-bottom: 1px solid var(--sap-slate-100);
+    text-decoration: none;
+    color: inherit;
+    transition: background-color .15s ease;
+
+    &:hover {
+        background-color: var(--sap-slate-50);
+        color: inherit;
+    }
+
+    &.is-unread {
+        background-color: rgba(37, 99, 235, .04);
+    }
+}
+
+.sap-notification-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    strong {
+        font-size: .8125rem;
+        font-weight: 600;
+        margin-bottom: .125rem;
+    }
+
+    small {
+        font-size: .75rem;
+        color: var(--sap-slate-500);
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+}
+
+.sap-header-tenant {
+    align-items: center;
+    gap: .375rem;
+    font-size: .8125rem;
+    color: var(--sap-slate-500);
+    background: var(--sap-slate-100);
+    padding: .375rem .75rem;
+    border-radius: 999px;
+}
+
+.sap-user-btn {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    border: 0;
+    background: transparent;
+    padding: .25rem;
+    border-radius: .5rem;
+}
+
+.sap-user-btn:hover {
+    background: var(--sap-slate-100);
+}
+
+.sap-user-btn span:not(.sap-avatar) {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+    text-align: left;
+}
+
+.sap-user-btn strong {
+    font-size: .8125rem;
+}
+
+.sap-user-btn small {
+    font-size: .6875rem;
+    color: var(--sap-slate-500);
+}
+
+.sap-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--sap-blue-600);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: .875rem;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+// Ảnh đại diện thật (thay chữ cái).
+.sap-avatar.is-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+}
+
+// ---------------------------------------------------------------- Cards
+.sap-card {
+    background: #fff;
+    border: 1px solid var(--sap-slate-200);
+    border-radius: .875rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+}
+
+.sap-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--sap-slate-200);
+}
+
+.sap-card-title {
+    font-size: .9375rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.sap-card-body {
+    padding: 1.25rem;
+}
+
+.sap-stat {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+}
+
+.sap-stat-label {
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--sap-slate-500);
+}
+
+.sap-stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--sap-navy-900);
+}
+
+.sap-stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: .75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+.sap-stat-icon.is-blue { background: var(--sap-blue-100); color: var(--sap-blue-600); }
+.sap-stat-icon.is-green { background: #dcfce7; color: #15803d; }
+.sap-stat-icon.is-amber { background: #fef3c7; color: #b45309; }
+.sap-stat-icon.is-slate { background: var(--sap-slate-200); color: var(--sap-slate-500); }
+.sap-stat-icon.is-red { background: #fee2e2; color: #b91c1c; }
+
+// ---------------------------------------------------------------- Điểm danh
+.sap-qr-stage {
+    background: #fff;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    text-align: center;
+    border: 1px solid var(--sap-slate-200);
+}
+
+.sap-qr-canvas {
+    width: 100%;
+    max-width: 340px;
+    aspect-ratio: 1;
+    image-rendering: pixelated;
+    border-radius: .5rem;
+    background: #fff;
+}
+
+.sap-qr-countdown {
+    font-variant-numeric: tabular-nums;
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--sap-navy, #0f172a);
+}
+
+.sap-qr-countdown.is-warning { color: #b45309; }
+.sap-qr-countdown.is-danger { color: #b91c1c; }
+
+.sap-qr-pulse {
+    animation: sap-qr-pulse 2s ease-in-out infinite;
+}
+
+@keyframes sap-qr-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+}
+
+.sap-scan-frame video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sap-scan-frame::after {
+    content: '';
+    position: absolute;
+    inset: 12%;
+    border: 3px solid rgba(37, 99, 235, .9);
+    border-radius: .75rem;
+    box-shadow: 0 0 0 2000px rgba(15, 23, 42, .45);
+}
+
+.sap-scan-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #cbd5e1;
+    font-size: .9rem;
+    text-align: center;
+    padding: 1rem;
+}
+
+// ---------------------------------------------------------------- GPS (GĐ5)
+.sap-gps-readout {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: .75rem;
+}
+
+.sap-gps-metric {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: .75rem;
+    padding: .75rem .875rem;
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+}
+
+.sap-gps-label {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.sap-gps-value {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.2;
+    word-break: break-word;
+}
+
+// ------------------------------------- Bước điểm danh (luồng hợp nhất)
+.sap-step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: .8rem;
+    font-weight: 700;
+
+    &.is-done {
+        background: #dcfce7;
+        color: #15803d;
+    }
+}
+
+// ------------------ Chips bước kiểm tra (gọn cho điện thoại)
+.sap-step-chips {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+
+.sap-step-chip {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: .75rem;
+    padding: .5rem .75rem;
+
+    &.is-done {
+        border-color: #bbf7d0;
+        background: #f0fdf4;
+    }
+
+    &.is-failed {
+        border-color: #fecaca;
+        background: #fef2f2;
+    }
+}
+
+.sap-step-chip-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: .875rem;
+    font-weight: 500;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sap-step-chip-status {
+    flex: 0 0 auto;
+    font-size: .75rem;
+    font-weight: 600;
+    color: #64748b;
+    padding: .1rem .5rem;
+    border-radius: 999px;
+    background: #f1f5f9;
+
+    &.is-success {
+        color: #15803d;
+        background: #dcfce7;
+    }
+
+    &.is-danger {
+        color: #b91c1c;
+        background: #fee2e2;
+    }
+
+    &.is-info {
+        color: #1d4ed8;
+        background: #dbeafe;
+    }
+}
+
+// ------------------ Màn hình điểm danh DUY NHẤT (camera + lớp phủ)
+.sap-stage {
+    position: relative;
+    margin: 0 -1rem;
+}
+
+.sap-stage-media {
+    position: relative;
+}
+
+.sap-stage-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 100%;
+    padding: 1.5rem 1rem;
+}
+
+// Khung camera chiếm gần hết màn hình trên điện thoại.
+.sap-scan-frame {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 3 / 4;
+    max-height: calc(100dvh - 8rem);
+    background: #0f172a;
+    border-radius: 0;
+    overflow: hidden;
+}
+
+@media (min-width: 576px) {
+    .sap-scan-frame {
+        border-radius: 1rem;
+    }
+}
+
+.sap-scan-frame-plain {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+// Thông báo nhỏ nằm ngay dưới màn hình camera.
+.sap-stage-notice {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: .75rem;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    margin: 0 auto;
+    max-width: 90%;
+    padding: .5rem .875rem;
+    border-radius: 999px;
+    background: rgba(254, 249, 195, .95);
+    color: #854d0e;
+    font-size: .8rem;
+    text-align: center;
+
+    a {
+        color: #854d0e;
+        font-weight: 600;
+    }
+}
+
+// Nút trạng thái vị trí nằm trong lớp phủ của màn hình camera.
+.sap-gps-check-float {
+    position: absolute;
+    top: .75rem;
+    right: .75rem;
+    z-index: 5;
+    border: 0;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .35);
+}
+
+// ------------------ Icon trạng thái GPS (thay cho bản đồ)
+.sap-gps-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 1.35rem;
+
+    &[data-state="loading"] {
+        background: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    &[data-state="ok"] {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    &[data-state="fail"] {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+}
+
+.sap-gps-check-text {
+    min-width: 0;
+}
+
+.sap-gps-numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    margin-top: .5rem;
+    font-size: .8rem;
+    color: #64748b;
+
+    strong {
+        color: #0f172a;
+    }
+}
+
+// ------------------ Panel điểm danh thủ công (màn hình phiên đang mở)
+.sap-manual-panel {
+    border: 1px solid #e2e8f0;
+    border-radius: .875rem;
+    padding: .875rem;
+    background: #f8fafc;
+}
+
+.sap-manual-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-bottom: .5rem;
+}
+
+.sap-manual-quick {
+    border: 1px solid #e2e8f0;
+    border-radius: .75rem;
+    background: #fff;
+    padding: .625rem;
+}
+
+.sap-manual-quick-label {
+    display: block;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: .4rem;
+}
+
+.sap-manual-quick-list {
+    max-height: 260px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+}
+
+.sap-manual-quick-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .35rem .5rem;
+    border-radius: .5rem;
+    background: #f8fafc;
+}
+
+.sap-manual-quick-name {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: .85rem;
+    font-weight: 500;
+    color: #0f172a;
+
+    small {
+        font-size: .72rem;
+        font-weight: 400;
+    }
+}
+
+.sap-manual-quick-actions {
+    display: flex;
+    gap: .25rem;
+    flex: 0 0 auto;
+}
+
+// ------------------ Banner ĐIỂM DANH nổi bật (cổng thành viên)
+.sap-checkin-banner-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.sap-checkin-banner {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    padding: 1.25rem 1.25rem 1rem;
+    background: linear-gradient(135deg, #1d4ed8 0%, #4f46e5 45%, #7c3aed 100%);
+    color: #fff;
+    box-shadow: 0 18px 40px rgba(29, 78, 216, .35);
+    transition: box-shadow .2s ease, transform .2s ease;
+
+    &.is-urgent {
+        background: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #f97316 100%);
+        box-shadow: 0 18px 40px rgba(220, 38, 38, .4);
+        animation: sap-banner-pulse 1.4s ease-in-out infinite;
+    }
+
+    &.is-overdue {
+        background: linear-gradient(135deg, #334155 0%, #475569 100%);
+        box-shadow: 0 12px 30px rgba(15, 23, 42, .3);
+        animation: none;
+    }
+}
+
+@keyframes sap-banner-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.008); }
+}
+
+.sap-checkin-banner-glow {
+    position: absolute;
+    top: -40%;
+    right: -10%;
+    width: 320px;
+    height: 320px;
+    border-radius: 999px;
+    background: radial-gradient(circle, rgba(255, 255, 255, .28), transparent 65%);
+    pointer-events: none;
+}
+
+.sap-checkin-banner-body {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+
+.sap-checkin-banner-icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, .18);
+    border: 1px solid rgba(255, 255, 255, .3);
+    font-size: 1.5rem;
+}
+
+.sap-checkin-banner-info {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.sap-checkin-banner-kicker {
+    display: inline-flex;
+    align-items: center;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    opacity: .9;
+}
+
+.sap-checkin-banner-title {
+    margin: .15rem 0 .35rem;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #fff;
+}
+
+.sap-checkin-banner-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem 1rem;
+    font-size: .82rem;
+    opacity: .92;
+}
+
+.sap-checkin-banner-countdown {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: .25rem;
+    text-align: right;
+}
+
+.sap-checkin-banner-countdown-label {
+    font-size: .78rem;
+    opacity: .9;
+}
+
+.sap-countdown {
+    display: inline-block;
+    margin-left: .3rem;
+    padding: .1rem .55rem;
+    border-radius: .5rem;
+    background: rgba(15, 23, 42, .35);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+
+.is-urgent .sap-countdown {
+    background: rgba(255, 255, 255, .95);
+    color: #b91c1c;
+}
+
+.sap-checkin-banner-countdown-warn {
+    font-size: .78rem;
+    font-weight: 700;
+    color: #fee2e2;
+}
+
+.sap-checkin-banner-actions {
+    position: relative;
+    margin-top: 1rem;
+}
+
+.btn-checkin {
+    background: #fff;
+    color: #1d4ed8;
+    font-weight: 700;
+    letter-spacing: .02em;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, .22);
+    border: 0;
+
+    &:hover,
+    &:focus {
+        background: #f8fafc;
+        color: #1e40af;
+    }
+
+    &.disabled {
+        background: rgba(255, 255, 255, .35);
+        color: rgba(255, 255, 255, .8);
+        pointer-events: none;
+    }
+}
+
+.is-urgent .btn-checkin {
+    color: #b91c1c;
+}
+
+// ------------------ Màn hình "ĐÃ ĐIỂM DANH" (không mở camera)
+.sap-checkin-done {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 70dvh;
+    padding: 1.5rem 1rem;
+}
+
+.sap-checkin-done-card {
+    width: 100%;
+    max-width: 460px;
+    padding: 2rem 1.5rem;
+    border-radius: 1.25rem;
+    background: #fff;
+    border: 1px solid #dcfce7;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, .12);
+    text-align: center;
+}
+
+.sap-checkin-done-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.25rem;
+    height: 4.25rem;
+    margin-bottom: 1rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #22c55e, #15803d);
+    color: #fff;
+    font-size: 2.25rem;
+    box-shadow: 0 10px 25px rgba(21, 128, 61, .35);
+}
+
+.sap-checkin-done-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: .35rem;
+}
+
+.sap-checkin-done-session {
+    font-size: .95rem;
+    color: #64748b;
+    margin-bottom: 1.1rem;
+}
+
+.sap-checkin-done-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .5rem;
+    margin-bottom: 1.1rem;
+}
+
+.sap-checkin-done-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .35rem .75rem;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: .8rem;
+    font-weight: 500;
+
+    &.is-late {
+        background: #fef3c7;
+        color: #b45309;
+    }
+}
+
+.sap-checkin-done-note {
+    font-size: .85rem;
+    color: #64748b;
+    margin-bottom: 1.25rem;
+}
+
+// ------------------ Thanh hành động cố định đáy màn hình (mobile)
+.sap-checkin-actionbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin: 1rem -1rem -1rem;
+    padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, .96);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid #e2e8f0;
+}
+
+.sap-checkin-actionbar-inner {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+// ------------------ Thanh trạng thái tự động điểm danh (thay nút bấm)
+.sap-auto-status {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    padding: .75rem 1rem;
+    border-radius: .75rem;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: .9rem;
+    font-weight: 500;
+    line-height: 1.35;
+
+    &[data-state="ok"] {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    &[data-state="error"] {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+}
+
+.sap-auto-status-spinner {
+    flex: 0 0 auto;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: sap-auto-spin .8s linear infinite;
+    opacity: .85;
+}
+
+.sap-auto-status[data-state="ok"] .sap-auto-status-spinner,
+.sap-auto-status[data-state="error"] .sap-auto-status-spinner {
+    display: none;
+}
+
+@keyframes sap-auto-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+// ------------------------------------------------------------- Bản đồ (GĐ5)
+.sap-map {
+    position: relative;
+    width: 100%;
+    min-height: 220px;
+    border-radius: .75rem;
+    overflow: hidden;
+    background: #eef2f7;
+    border: 1px solid #e2e8f0;
+}
+
+.sap-map.is-ready {
+    background: #dfe7f0;
+}
+
+.sap-map-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    color: #64748b;
+    font-size: .875rem;
+
+    i {
+        font-size: 1.75rem;
+    }
+}
+
+.sap-map .leaflet-container {
+    font: inherit;
+    cursor: default;
+}
+
+.sap-map .leaflet-container.is-picker {
+    cursor: crosshair;
+}
+
+// Leaflet mặc định dùng `mix-blend-mode: plus-lighter` cho tile để xử lý
+// chuyển đổi nền sáng/tối. Trên nền sáng, blend này làm tile OpenStreetMap
+// bị "cháy" thành màu xám trắng nên bản đồ không nhìn thấy rõ.
+// Ép `normal` để tile hiển thị đúng màu gốc.
+// Lưu ý: `.sap-map` chính là container của Leaflet (không lồng nhau), và
+// file CSS của Leaflet được nạp sau nên cần `!important`.
+.sap-map.leaflet-container img.leaflet-tile {
+    mix-blend-mode: normal !important;
+}
+
+// Marker vị trí người dùng.
+.sap-map-user-dot {
+    display: block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #2563eb;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .25), 0 2px 6px rgba(15, 23, 42, .35);
+}
+
+.sap-map-user.is-picker .sap-map-user-dot {
+    background: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, .28), 0 2px 6px rgba(15, 23, 42, .35);
+}
+
+// Nhãn khoảng cách trên đường nối.
+.sap-map-distance span {
+    display: inline-block;
+    padding: .15rem .5rem;
+    border-radius: 999px;
+    background: #0f172a;
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .3);
+}
+
+// Tooltip của Leaflet phải dùng font của hệ thống.
+.sap-map .leaflet-tooltip {
+    font-size: .78rem;
+    font-weight: 500;
+    border-radius: .5rem;
+    border-color: #cbd5e1;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .12);
+}
+
+// -------------------------------------------------- Realtime table (GĐ5)
+.table-row-new {
+    animation: sap-row-in .35s ease;
+}
+
+.table-row-flash {
+    animation: sap-row-flash 3s ease;
+}
+
+@keyframes sap-row-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sap-row-flash {
+    0%   { background-color: rgba(37, 99, 235, .22); }
+    100% { background-color: transparent; }
+}
+
+// ---------------------------------------------------------------- Auth
+.sap-auth-body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--sap-navy-900) 0%, var(--sap-navy-700) 55%, var(--sap-blue-600) 100%);
+    padding: 1.5rem;
+}
+
+.sap-auth-card {
+    width: min(430px, 100%);
+    background: #fff;
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 24px 60px rgba(2, 6, 23, .35);
+}
+
+.sap-auth-brand {
+    display: flex;
+    align-items: center;
+    gap: .875rem;
+    margin-bottom: 1.75rem;
+}
+
+.sap-auth-brand h1 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.sap-auth-brand p {
+    margin: 0;
+    font-size: .8125rem;
+    color: var(--sap-slate-500);
+}
+
+// Trang đăng nhập riêng cho cổng thành viên.
+.sap-auth-portal-head {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .875rem;
+    margin-bottom: 1.5rem;
+    background: var(--sap-blue-100);
+    border-radius: .75rem;
+}
+
+.sap-auth-portal-icon {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border-radius: .625rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--sap-blue-600);
+    color: #fff;
+    font-size: 1.125rem;
+}
+
+.sap-auth-alt-links {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--sap-slate-200);
+    text-align: center;
+}
+
+// ---------------------------------------------------------------- Landing
+.sap-landing {
+    background: #fff;
+    color: #0f172a;
+}
+
+.sap-landing-nav {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background: rgba(15, 23, 42, .92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+
+.sap-landing-nav .container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 68px;
+}
+
+.sap-landing-brand {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    text-decoration: none;
+    color: #fff;
+}
+
+.sap-landing-brand span:not(.sap-brand-mark) {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.sap-landing-brand strong {
+    font-size: .9375rem;
+}
+
+.sap-landing-brand small {
+    font-size: .6875rem;
+    color: #94a3b8;
+}
+
+.sap-landing-nav-links {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.sap-landing-nav-links a {
+    color: #cbd5e1;
+    font-size: .875rem;
+    text-decoration: none;
+}
+
+.sap-landing-nav-links a:hover {
+    color: #fff;
+}
+
+.sap-landing-hero {
+    background:
+        radial-gradient(1000px 500px at 15% -10%, rgba(37, 99, 235, .35), transparent 60%),
+        linear-gradient(160deg, var(--sap-navy-900) 0%, #14213d 55%, #172554 100%);
+    color: #e2e8f0;
+    padding: 5rem 0 4.5rem;
+}
+
+.sap-landing-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: .375rem .875rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .14);
+    color: #bfdbfe;
+    font-size: .8125rem;
+    margin-bottom: 1.5rem;
+}
+
+.sap-landing-title {
+    font-size: clamp(2rem, 4.5vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -.02em;
+    margin-bottom: 1.25rem;
+    color: #fff;
+}
+
+.sap-landing-title-accent {
+    background: linear-gradient(90deg, #60a5fa, #22d3ee);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.sap-landing-lead {
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: #cbd5e1;
+    max-width: 40rem;
+    margin-bottom: 2rem;
+}
+
+.sap-landing-hero-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 1.25rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid rgba(255, 255, 255, .12);
+}
+
+.sap-landing-hero-stats div {
+    display: flex;
+    flex-direction: column;
+    gap: .125rem;
+}
+
+.sap-landing-hero-stats strong {
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: #fff;
+}
+
+.sap-landing-hero-stats span {
+    font-size: .75rem;
+    color: #94a3b8;
+}
+
+.sap-landing-hero-card {
+    background: rgba(255, 255, 255, .96);
+    border-radius: 1.25rem;
+    padding: 1.25rem;
+    box-shadow: 0 30px 70px rgba(2, 6, 23, .45);
+    color: #0f172a;
+}
+
+.sap-landing-hero-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+
+.sap-landing-live {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    padding: .25rem .625rem;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #15803d;
+    font-size: .75rem;
+    font-weight: 600;
+}
+
+.sap-landing-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #16a34a;
+    animation: sap-landing-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes sap-landing-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .35; }
+}
+
+.sap-landing-qr {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .75rem;
+    padding: 1.25rem;
+    background: #f8fafc;
+    border: 1px solid var(--sap-slate-200);
+    border-radius: 1rem;
+}
+
+.sap-landing-qr-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+    width: min(180px, 60%);
+    aspect-ratio: 1;
+    padding: .75rem;
+    background: #fff;
+    border-radius: .75rem;
+    border: 1px solid var(--sap-slate-200);
+}
+
+.sap-landing-qr-grid span {
+    border-radius: 2px;
+    background: #e2e8f0;
+}
+
+.sap-landing-qr-grid span.is-dark {
+    background: #0f172a;
+}
+
+.sap-landing-qr-caption {
+    font-size: .8125rem;
+    color: var(--sap-slate-500);
+}
+
+.sap-landing-methods {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: .5rem;
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 0;
+}
+
+.sap-landing-methods li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .125rem;
+    padding: .625rem .25rem;
+    border-radius: .625rem;
+    background: var(--sap-slate-100);
+    font-size: .75rem;
+    text-align: center;
+}
+
+.sap-landing-methods i {
+    font-size: 1.125rem;
+    color: var(--sap-blue-600);
+}
+
+.sap-landing-methods small {
+    font-size: .6875rem;
+    color: var(--sap-slate-500);
+}
+
+.sap-landing-section {
+    padding: 4.5rem 0;
+}
+
+.sap-landing-section-alt {
+    background: var(--sap-slate-100);
+}
+
+.sap-landing-eyebrow {
+    display: inline-block;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--sap-blue-600);
+    margin-bottom: .75rem;
+}
+
+.sap-landing-section-title {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -.01em;
+    margin-bottom: .75rem;
+}
+
+.sap-landing-section-lead {
+    max-width: 42rem;
+    color: var(--sap-slate-500);
+    font-size: 1rem;
+}
+
+.sap-landing-feature,
+.sap-landing-audience {
+    background: #fff;
+    border: 1px solid var(--sap-slate-200);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.sap-landing-feature:hover,
+.sap-landing-audience:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 34px rgba(15, 23, 42, .09);
+}
+
+.sap-landing-feature-icon,
+.sap-landing-audience-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: .875rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--sap-blue-100);
+    color: var(--sap-blue-600);
+    font-size: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.sap-landing-feature h3,
+.sap-landing-audience h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: .5rem;
+}
+
+.sap-landing-feature p,
+.sap-landing-audience p {
+    font-size: .875rem;
+    color: var(--sap-slate-500);
+    margin: 0;
+    line-height: 1.65;
+}
+
+.sap-landing-step {
+    position: relative;
+    background: #fff;
+    border: 1px solid var(--sap-slate-200);
+    border-radius: 1rem;
+    padding: 2rem 1.5rem 1.5rem;
+}
+
+.sap-landing-step-number {
+    position: absolute;
+    top: -1rem;
+    left: 1.5rem;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--sap-blue-600);
+    color: #fff;
+    font-weight: 700;
+    font-size: .9375rem;
+}
+
+.sap-landing-step-icon {
+    display: block;
+    font-size: 1.75rem;
+    color: var(--sap-blue-600);
+    margin-bottom: .75rem;
+}
+
+.sap-landing-step h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: .5rem;
+}
+
+.sap-landing-step p {
+    font-size: .875rem;
+    color: var(--sap-slate-500);
+    margin: 0;
+    line-height: 1.65;
+}
+
+.sap-landing-cta {
+    background: linear-gradient(135deg, var(--sap-navy-900) 0%, var(--sap-blue-600) 100%);
+    color: #fff;
+    padding: 4rem 0;
+}
+
+.sap-landing-cta h2 {
+    font-size: clamp(1.5rem, 3vw, 2.125rem);
+    font-weight: 700;
+    margin-bottom: .75rem;
+}
+
+.sap-landing-cta p {
+    color: rgba(255, 255, 255, .82);
+    margin-bottom: 1.75rem;
+}
+
+.sap-landing-footer {
+    background: var(--sap-navy-900);
+    color: #94a3b8;
+    padding: 1.5rem 0;
+    font-size: .875rem;
+}
+
+.sap-landing-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+}
+
+.sap-landing-footer-links a {
+    color: #cbd5e1;
+    text-decoration: none;
+}
+
+.sap-landing-footer-links a:hover {
+    color: #fff;
+}
+
+@media (max-width: 991.98px) {
+    .sap-landing-nav-links {
+        display: none;
+    }
+
+    .sap-landing-hero {
+        padding: 3rem 0 3rem;
+    }
+}
+
+// ---------------------------------------------------------------- Toast
+.sap-toast-stack {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    z-index: 1080;
+}
+
+.sap-toast {
+    min-width: 260px;
+    max-width: 380px;
+    padding: .75rem 1rem;
+    border-radius: .625rem;
+    background: var(--sap-navy-800);
+    color: #fff;
+    font-size: .875rem;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, .28);
+    animation: sap-toast-in .2s ease;
+}
+
+.sap-toast.is-success { background: #15803d; }
+.sap-toast.is-error { background: #b91c1c; }
+.sap-toast.is-warning { background: #b45309; }
+
+@keyframes sap-toast-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+// ------------------------------------------------------- Bộ chọn lớp (form)
+// Danh sách lớp dạng tick chọn nhiều, có ô tìm kiếm + bộ đếm.
+.sap-picker {
+    overflow: hidden;
+    background: #fff;
+}
+
+.sap-picker-search {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    border-bottom: 1px solid var(--sap-slate-200);
+
+    .bi {
+        color: var(--sap-slate-400);
+        flex-shrink: 0;
+    }
+
+    .form-control {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
+.sap-picker-list {
+    max-height: 220px;
+    overflow-y: auto;
+    padding: .25rem 0;
+}
+
+.sap-picker-item {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    padding: .5rem .75rem;
+    cursor: pointer;
+    transition: background .15s ease;
+
+    &:hover {
+        background: var(--sap-slate-100);
+    }
+
+    &[hidden] {
+        display: none;
+    }
+
+    .form-check-input {
+        margin: 0;
+        flex-shrink: 0;
+    }
+}
+
+.sap-picker-item-label {
+    font-size: .875rem;
+    line-height: 1.35;
+}
+
+.sap-picker-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    border-top: 1px solid var(--sap-slate-200);
+    background: var(--sap-slate-100);
+}
+
+// ------------------------------------------- Modal thêm / sửa thành viên
+// Bảo đảm các hàng field không bị "lẹm": nhãn + input luôn cùng chiều cao,
+// không tràn ngang, và select nhiều lớp cuộn gọn trong modal.
+#member-form-modal {
+    .modal-body {
+        padding: 1.25rem 1.5rem;
+    }
+
+    .row {
+        row-gap: 1rem;
+    }
+
+    .form-label {
+        display: block;
+        margin-bottom: .25rem;
+        line-height: 1.4;
+        white-space: nowrap;
+    }
+
+    .form-control,
+    .form-select {
+        max-width: 100%;
+    }
+}
+
+// ------------------------------------------- Modal có form dài
+//
+// Bootstrap 5 mặc định `$enable-shadows: false` → `.modal-content` KHÔNG có
+// đổ bóng → modal trông "phẳng" dính vào nền. Bật đổ bóng cho modal.
+//
+.modal-content {
+    box-shadow: 0 12px 32px rgba(15, 23, 42, .18);
+}
+
+// LỖI CŨ 1 (nút không bấm được): modal dùng `modal-dialog-scrollable` nhưng
+// `.modal-content` chỉ có `max-height: 100%` (không có `height` cụ thể) →
+// flexbox KHÔNG co lại `.modal-body`, nên footer (nút "Thêm sinh viên" /
+// "Lưu") bị đẩy ra dưới màn hình và KHÔNG bấm được.
+//
+// LỖI CŨ 2 (popup bị lệch): Bootstrap tự CUỘN container `.modal` khi focus
+// vào phần tử trong modal → `dialog.top` bị âm (-38px), popup lệch lên trên
+// và không thấy phần đầu. Nguyên nhân: chiều cao dialog + margin vượt quá
+// chiều cao container.
+//
+// Sửa: cho container không cuộn (`overflow-y: hidden`), dialog chiếm đúng
+// 100% chiều cao container (kèm padding thay cho margin) → KHÔNG BAO GIỜ
+// sinh overflow → không bị lệch, và `.modal-body` tự cuộn bên trong.
+@mixin sap-scroll-modal($id) {
+    ##{$id} {
+        // Container không cuộn → không bao giờ bị "lệch" khi Bootstrap focus.
+        overflow-y: hidden;
+
+        .modal-dialog {
+            // `height: 100%` + `padding` thay cho `margin` → tổng chiều cao
+            // bằng đúng chiều cao container, không sinh thanh cuộn.
+            //
+            // PHẢI GIỮ `margin: 0 auto`: Bootstrap dùng `margin-right/left: auto`
+            // để CANH GIỮA modal theo ngang. Đặt `margin: 0` sẽ khiến modal
+            // dính sát mép trái (lỗi "lệch").
+            height: 100%;
+            max-height: 100%;
+            margin: 0 auto;
+            padding: .75rem;
+        }
+
+        .modal-content {
+            height: 100%;
+            max-height: 100%;
+            overflow: hidden;
+        }
+
+        // `<form>` là con TRỰC TIẾP của `.modal-content` (không phải của
+        // `.modal-body`) → form phải là flex item co lại được, nếu không
+        // `.modal-body` tràn ra ngoài và footer bị đẩy khỏi màn hình.
+        .modal-content > form {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .modal-body {
+            // `flex-basis: 0` + `min-height: 0` → body co lại đúng theo khung
+            // và TỰ CUỘN, footer luôn nằm trong viewport.
+            flex: 1 1 0%;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .modal-header,
+        .modal-footer {
+            flex: 0 0 auto;
+        }
+    }
+}
+
+@include sap-scroll-modal('member-form-modal');
+@include sap-scroll-modal('sap-class-members-modal');
+
+// ------------------------------------------- Overlay lồng nhau (popup con)
+//
+// Popup con KHÔNG dùng Bootstrap Modal (tránh tranh chấp `body.modal-open`,
+// scrollbar, focus-trap với modal cha). Đây là overlay tự quản lý:
+//   - `position: fixed` phủ kín viewport → LUÔN canh giữa, không bị "lệch";
+//   - backdrop riêng có `pointer-events` để bấm ra ngoài là đóng;
+//   - không đụng vào `body` → không khoá cuộn trang, không để lại màn đen.
+.sap-nested-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1070; // trên modal cha (1055) và backdrop của modal cha (1050)
+    display: none;
+    overflow-y: auto;
+    padding: 1rem;
+
+    // Bootstrap khai báo `--bs-modal-bg` / `--bs-modal-color` CHỈ trên `.modal`.
+    // Overlay con không phải `.modal` → các biến này không tồn tại → `.modal-content`
+    // rơi về `background-color: transparent` → popup bị TRONG SUỐT (thấy nền
+    // trang lọt ra sau). Khai báo lại tại đây cho overlay.
+    //
+    // Ngoài ra các biến HEADER/FOOTER (`--bs-modal-header-padding`,
+    // `--bs-modal-header-border-width`, `--bs-modal-footer-*`…) cũng chỉ có trong
+    // `.modal` → nếu thiếu, header popup con MẤT padding và MẤT đường viền dưới,
+    // footer mất viền trên → popup trông "mỏng" hơn hẳn popup ở tab "Tài khoản".
+    --bs-modal-bg: #fff;
+    --bs-modal-color: #0f172a;
+    --bs-modal-border-color: var(--bs-border-color-translucent, #e2e8f0);
+    --bs-modal-border-width: var(--bs-border-width, 1px);
+    --bs-modal-border-radius: var(--bs-border-radius-lg, .875rem);
+    --bs-modal-box-shadow: 0 12px 32px rgba(15, 23, 42, .18);
+    --bs-modal-padding: 1rem;
+    --bs-modal-margin: .5rem;
+    --bs-modal-inner-border-radius: calc(var(--bs-border-radius-lg, .875rem) - var(--bs-border-width, 1px));
+    --bs-modal-header-padding-x: 1rem;
+    --bs-modal-header-padding-y: 1rem;
+    --bs-modal-header-padding: 1rem 1rem;
+    --bs-modal-header-border-color: var(--bs-border-color, #dee2e6);
+    --bs-modal-header-border-width: var(--bs-border-width, 1px);
+    --bs-modal-title-line-height: 1.5;
+    --bs-modal-footer-gap: .5rem;
+    --bs-modal-footer-bg: transparent;
+    --bs-modal-footer-border-color: var(--bs-border-color, #dee2e6);
+    --bs-modal-footer-border-width: var(--bs-border-width, 1px);
+
+    // CANH GIỮA: overlay là flex container, panel được canh giữa cả ngang
+    // lẫn dọc trong viewport (LỖI CŨ: `display: block` → panel dính đỉnh
+    // overlay nên nhìn như bị "lệch").
+    &.is-open {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    &__backdrop {
+        position: fixed;
+        inset: 0;
+        // Đậm hơn `.modal-backdrop` của Bootstrap (rgba(0,0,0,.5)) vì popup con
+        // nằm TRÊN modal cha màu trắng → nếu backdrop quá nhạt, thẻ trắng của
+        // popup con "chìm" vào nền và viền trông mờ/mỏng (không giống popup
+        // ở tab "Tài khoản" vốn nổi trên nền tối).
+        background: rgba(15, 23, 42, .72);
+        backdrop-filter: blur(2px);
+        border: 0;
+    }
+
+    &__panel {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        // Rộng bằng `modal-lg` của popup "Thêm sinh viên" ở tab "Tài khoản".
+        max-width: 800px;
+        margin: auto; // canh giữa khi overlay bị cuộn (nội dung cao hơn viewport)
+        display: flex;
+        flex-direction: column;
+
+        > .modal-content {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-height: calc(100dvh - 2rem);
+            overflow: hidden;
+            // Nền đục + viền + đổ bóng (Bootstrap chỉ áp cho `.modal .modal-content`).
+            background-color: var(--bs-modal-bg);
+            color: var(--bs-modal-color);
+            border: var(--bs-border-width, 1px) solid var(--bs-modal-border-color);
+            border-radius: var(--bs-modal-border-radius, .875rem);
+            box-shadow: var(--bs-modal-box-shadow);
+        }
+
+        .modal-content > form {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .modal-body {
+            flex: 1 1 0%;
+            min-height: 0;
+            overflow-y: auto;
+            // Padding giống hệt popup "Thêm sinh viên" ở tab "Tài khoản"
+            // (`#member-form-modal .modal-body`).
+            padding: 1.25rem 1.5rem;
+        }
+
+        .modal-header,
+        .modal-footer {
+            flex: 0 0 auto;
+        }
+    }
+}
+
+
+// ---------------------------------------------------------------- Responsive
+@media (max-width: 991.98px) {
+    .sap-main {
+        margin-left: 0;
+    }
+
+    .sap-sidebar {
+        transform: translateX(-100%);
+    }
+
+    .sap-sidebar.is-open {
+        transform: translateX(0);
+    }
+
+    .sap-sidebar-backdrop.is-open {
+        display: block;
+    }
+
+    .sap-content {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .sap-header {
+        padding: .625rem .875rem;
+    }
+
+    .sap-header-search {
+        width: auto;
+        flex: 1 1 auto;
+    }
+}

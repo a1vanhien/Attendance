@@ -1,0 +1,2 @@
+{"ts": "2026-11-09T06:15:29.926922+00:00", "level": "INFO", "logger": "app.recognition.detector", "message": "Đã nạp model buffalo_l trên thiết bị cpu (det_size=[320, 320], threads=4)"}
+{"ts": "2026-11-09T06:15:29.929305+00:00", "level": "INFO", "logger": "app.main", "message": "AI service sẵn sàng. model=buffalo_l device=cpu"}
