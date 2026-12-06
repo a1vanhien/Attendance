@@ -10,10 +10,10 @@ use Illuminate\Console\Command;
  *
  * Chạy sau khi thêm/sửa quyền trong `PermissionCatalog`:
  *
- *     php artisan rbac:sync
+ * php artisan rbac:sync
  *
  * Lệnh idempotent — chạy lại nhiều lần vẫn cho kết quả như nhau.
- */
+*/
 class SyncRbacCommand extends Command
 {
     protected $signature = 'rbac:sync {--roles-only : Bỏ qua bước đồng bộ bảng permissions}';

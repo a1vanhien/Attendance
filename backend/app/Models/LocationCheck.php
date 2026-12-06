@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Kết quả kiểm tra GPS.
- */
+*/
 class LocationCheck extends BaseTenantModel
 {
     use HasFactory;

@@ -7,7 +7,7 @@
         Nhập mã 6 chữ số từ ứng dụng xác thực để tiếp tục.
     </p>
 
-    <form method="POST" action="{{ route('mfa.verify') }}" novalidate>
+    <form method="POST" action="{{ route('mfa.verify.submit') }}" novalidate>
         @csrf
 
         <div class="mb-3">

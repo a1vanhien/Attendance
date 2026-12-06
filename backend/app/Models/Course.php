@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Khóa học / môn học.
- */
+*/
 class Course extends BaseTenantModel
 {
     use HasFactory;
@@ -42,7 +42,7 @@ class Course extends BaseTenantModel
      * Các loại khóa học được hỗ trợ.
      *
      * @return array<int, string>
-     */
+    */
     public static function types(?VerticalProfile $vertical = null): array
     {
         $vertical ??= OrganizationVertical::university();
@@ -55,7 +55,7 @@ class Course extends BaseTenantModel
      *
      * Nhãn đổi theo vertical: "Môn học" (trường phổ thông),
      * "Học phần" (đại học). Tổ chức chung không có module khóa học.
-     */
+    */
     public static function typeLabel(?string $type, ?VerticalProfile $vertical = null): string
     {
         if ($vertical !== null) {

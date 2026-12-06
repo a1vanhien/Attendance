@@ -9,15 +9,15 @@ use Illuminate\Support\Facades\Schema;
  *
  * Các cột được thêm vào bảng `organizations` (cấu hình áp dụng cho toàn bộ
  * thành viên của tổ chức):
- *  - `mfa_required`          : bắt buộc xác thực 2 yếu tố.
- *  - `ip_whitelist`          : danh sách IP/CIDR được phép đăng nhập (JSON).
- *  - `max_login_sessions`    : số phiên đăng nhập đồng thời tối đa.
- *  - `max_failed_logins`     : khóa tài khoản sau N lần đăng nhập sai.
- *  - `lockout_minutes`       : thời gian khóa (phút).
+ * - `mfa_required`          : bắt buộc xác thực 2 yếu tố.
+ * - `ip_whitelist`          : danh sách IP/CIDR được phép đăng nhập (JSON).
+ * - `max_login_sessions`    : số phiên đăng nhập đồng thời tối đa.
+ * - `max_failed_logins`     : khóa tài khoản sau N lần đăng nhập sai.
+ * - `lockout_minutes`       : thời gian khóa (phút).
  *
  * Bảng `user_login_attempts` ghi lại lịch sử đăng nhập (thành công / thất bại)
  * để chống brute-force và truy vết.
- */
+*/
 return new class extends Migration
 {
     public function up(): void

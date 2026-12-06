@@ -92,9 +92,18 @@
                         </thead>
                         <tbody>
                             @forelse ($currentMembers as $member)
-                                <tr>
+                                <tr @class(['table-light' => $member->status === 'graduated'])>
                                     <td><code class="small">{{ $member->member_code }}</code></td>
-                                    <td class="fw-medium">{{ $member->full_name }}</td>
+                                    <td class="fw-medium">
+                                        {{ $member->full_name }}
+                                        {{-- Badge tốt nghiệp — SV đã tốt nghiệp vẫn ở lại lớp. --}}
+                                        @if ($member->status === 'graduated')
+                                            <span class="badge text-bg-success"
+                                                  title="Đã tốt nghiệp{{ $member->graduated_at ? ' ngày '.$member->graduated_at->format('d/m/Y') : '' }}">
+                                                <i class="bi bi-mortarboard-fill me-1"></i>Đã tốt nghiệp
+                                            </span>
+                                        @endif
+                                    </td>
                                     <td class="small text-muted">{{ $member->department?->name ?? '—' }}</td>
                                     <td>
                                         @php
@@ -109,6 +118,35 @@
                                     <td class="text-end">
                                         @can('organization.classes.manage')
                                             <x-action-menu id="class-member-{{ $member->id }}">
+                                                {{-- Đánh dấu / gỡ tốt nghiệp (chỉ sinh viên). --}}
+                                                @if ($member->pivot->role === 'student')
+                                                    @if ($member->status === 'graduated')
+                                                        <form method="POST"
+                                                              action="{{ route('organization.classes.members.ungraduate', [$classroom, $member]) }}"
+                                                              data-sap-confirm="Gỡ trạng thái tốt nghiệp của '{{ $member->full_name }}'?"
+                                                              data-sap-confirm-title="Gỡ tốt nghiệp"
+                                                              data-sap-confirm-ok="Gỡ tốt nghiệp"
+                                                              data-sap-confirm-variant="warning">
+                                                            @csrf
+                                                            <button class="dropdown-item" type="submit">
+                                                                <i class="bi bi-arrow-counterclockwise me-2"></i>Gỡ tốt nghiệp
+                                                            </button>
+                                                        </form>
+                                                    @else
+                                                        <form method="POST"
+                                                              action="{{ route('organization.classes.members.graduate', [$classroom, $member]) }}"
+                                                              data-sap-confirm="Đánh dấu '{{ $member->full_name }}' đã tốt nghiệp?"
+                                                              data-sap-confirm-title="Đánh dấu tốt nghiệp"
+                                                              data-sap-confirm-ok="Đánh dấu tốt nghiệp"
+                                                              data-sap-confirm-variant="success">
+                                                            @csrf
+                                                            <button class="dropdown-item text-success" type="submit">
+                                                                <i class="bi bi-mortarboard me-2"></i>Đánh dấu tốt nghiệp
+                                                            </button>
+                                                        </form>
+                                                    @endif
+                                                @endif
+
                                                 <form method="POST"
                                                       action="{{ route('organization.classes.members.remove', [$classroom, $member]) }}"
                                                       data-sap-confirm="Gỡ '{{ $member->full_name }}' khỏi lớp?"

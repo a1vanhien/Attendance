@@ -57,7 +57,7 @@ class AppServiceProvider extends ServiceProvider
      * View dùng `$vertical->studentLabel`, `$vertical->teacherLabel`… để hiển
      * thị đúng nhãn theo loại tổ chức (Trường phổ thông / Trường Đại học /
      * Tổ chức chung) mà không phải hardcode.
-     */
+    */
     protected function shareVertical(): void
     {
         View::composer('*', function ($view): void {
@@ -85,7 +85,7 @@ class AppServiceProvider extends ServiceProvider
      *
      * Layout dùng `$brandingCss` để override màu chủ đạo & `$brandLogoUrl`
      * để hiển thị logo tổ chức.
-     */
+    */
     protected function shareBranding(): void
     {
         View::composer('layouts.app', function ($view): void {
@@ -100,9 +100,16 @@ class AppServiceProvider extends ServiceProvider
                     ->where('organization_id', $organization->getKey())
                     ->first();
 
+                // Biến thương hiệu TÁCH RIÊNG khỏi token theme.
+                //
+                // `--sap-primary` / `--sap-secondary` giờ thuộc về design
+                // system (đổi theo light/dark). Màu tổ chức nằm ở
+                // `--sap-brand-primary` / `--sap-brand-secondary` → dùng cho
+                // logo, gradient brand, nhấn mạnh. Nếu ghi đè thẳng
+                // `--sap-primary` thì chế độ tối sẽ mất màu xanh sáng.
                 $css = [
-                    '--sap-primary' => $profile?->primary_color ?? '#1e3a8a',
-                    '--sap-secondary' => $profile?->secondary_color ?? '#2563eb',
+                    '--sap-brand-primary' => $profile?->primary_color ?? '#1e3a8a',
+                    '--sap-brand-secondary' => $profile?->secondary_color ?? '#2563eb',
                 ];
             }
 
@@ -123,7 +130,7 @@ class AppServiceProvider extends ServiceProvider
      * - `api`       : mặc định cho toàn bộ endpoint `/api/v1/*`.
      * - `reports`   : truy vấn báo cáo nặng.
      * - `export`    : tạo file Excel nền.
-     */
+    */
     protected function configureRateLimiting(): void
     {
         RateLimiter::for('login', function (Request $request): Limit {

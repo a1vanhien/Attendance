@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Organization;
 
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
 use App\Http\Controllers\Controller;
 use App\Models\ClassRoom;
 use App\Models\Department;
@@ -28,11 +29,15 @@ use Illuminate\Validation\ValidationException;
  *
  * Mỗi tài khoản / hồ sơ thành viên có **đúng 1 vai trò** — "loại thành viên"
  * đã được gộp vào vai trò (`roles.member_kind`).
+ * /
  */
 class OrganizationMemberController extends Controller
 {
+    use RendersUnpaginatedLists;
+
     /**
      * Nhóm tab của trang Tài khoản.
+     * /
      */
     public const GROUP_TEACHERS = 'teachers';
 
@@ -44,6 +49,7 @@ class OrganizationMemberController extends Controller
      * Vai trò được gán cho tài khoản quản trị tạo từ trang "Tài khoản quản trị".
      *
      * Chủ tổ chức là người duy nhất cấp tài khoản Quản trị viên.
+     * /
      */
     public const ACCOUNT_ROLE_SLUG = 'org-admin';
 
@@ -59,6 +65,7 @@ class OrganizationMemberController extends Controller
      * Slug vai trò cố định theo tab (server không tin giá trị từ client).
      *
      * @return array<string, string> map group => role slug
+     * /
      */
     protected function fixedRoleSlugByGroup(): array
     {
@@ -72,6 +79,7 @@ class OrganizationMemberController extends Controller
      * Nhóm người (`member_kind`) ứng với tab.
      *
      * @return array<string, string> map group => kind
+     * /
      */
     protected function fixedKindByGroup(): array
     {
@@ -87,6 +95,7 @@ class OrganizationMemberController extends Controller
      * Dùng khi SỬA hồ sơ: server không tin `group` gửi lên từ client (link
      * "Sửa hồ sơ" có thể thiếu tham số này). Nếu không suy ra, sinh viên sẽ
      * bị đổi vai trò thành giảng viên khi mở modal sửa từ tab "Sinh viên".
+     * /
      */
     protected function groupForMember(OrganizationMember $member): string
     {
@@ -100,6 +109,7 @@ class OrganizationMemberController extends Controller
      *
      * Mặc định là tab "Giảng viên" — không còn tab "Tất cả" (danh sách được
      * ưu tiên, tách theo nhóm người).
+     * /
      */
     protected function currentGroup(Request $request, bool $canManageAccounts = false): string
     {
@@ -117,6 +127,7 @@ class OrganizationMemberController extends Controller
      *
      * Tab này dành cho CHỦ TỔ CHỨC (quản lý tài khoản Quản trị viên) và
      * người có quyền đặt lại mật khẩu tài khoản.
+     * /
      */
     protected function canSeeAccountsTab(?User $actor): bool
     {
@@ -136,6 +147,7 @@ class OrganizationMemberController extends Controller
      *
      * @param  array<string, mixed>  $extra
      * @return array<string, mixed>
+     * /
      */
     protected function indexParams(string $group, array $extra = []): array
     {
@@ -181,9 +193,9 @@ class OrganizationMemberController extends Controller
             ->orderBy('full_name');
 
         // Giảng viên chỉ thấy sinh viên trong lớp mình phụ trách.
-        $members = $this->scope->apply($members, $actor, $organization)
-            ->paginate(20)
-            ->withQueryString();
+        $members = $this->listResults(
+            $this->scope->apply($members, $actor, $organization)
+        );
 
         // Hồ sơ thành viên đang sửa (mở modal sửa từ danh sách).
         $editingMember = null;
@@ -221,8 +233,18 @@ class OrganizationMemberController extends Controller
             'vertical' => $vertical,
             'group' => $group,
             'members' => $members,
+            // Khoa (cấp 1) — luôn hiển thị.
             'departments' => Department::query()
                 ->where('organization_id', $organization->getKey())
+                ->whereNull('parent_id')
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get(),
+            // Ngành (cấp 2) — danh sách đầy đủ, JS sẽ lọc theo khoa đã chọn.
+            'majors' => Department::query()
+                ->where('organization_id', $organization->getKey())
+                ->whereNotNull('parent_id')
+                ->orderBy('sort_order')
                 ->orderBy('name')
                 ->get(),
             'statuses' => OrganizationMember::statuses(),
@@ -251,6 +273,8 @@ class OrganizationMemberController extends Controller
             'canManageAccounts' => $canManageAccounts,
             // Đặt lại mật khẩu tài khoản quản trị.
             'canResetAccountPassword' => $canResetAccountPassword,
+            // RESET 2FA cho tài khoản cấp dưới (chủ tổ chức / quản trị bảo mật).
+            'canResetMfa' => $actor !== null && $actor->can('organization.security.manage'),
         ]);
     }
 
@@ -258,6 +282,7 @@ class OrganizationMemberController extends Controller
      * Phân công / gỡ lớp phụ trách cho giáo viên.
      *
      * Dùng chung nguồn sự thật `teaching_assignments` với trang quản lý lớp.
+     * /
      */
     public function syncClasses(Request $request, OrganizationMember $member): RedirectResponse
     {
@@ -333,6 +358,7 @@ class OrganizationMemberController extends Controller
      *
      * CHỈ CHỦ TỔ CHỨC được gọi — route gắn middleware
      * `permission:organization.accounts.manage`.
+     * /
      */
     public function storeAccount(Request $request): RedirectResponse
     {
@@ -397,6 +423,7 @@ class OrganizationMemberController extends Controller
      * Sửa tài khoản Quản trị viên (CHỦ TỔ CHỨC).
      *
      * Sửa được: họ tên, email, mật khẩu (để trống = không đổi).
+     * /
      */
     public function updateAccount(Request $request, User $user): RedirectResponse
     {
@@ -454,6 +481,7 @@ class OrganizationMemberController extends Controller
      * Xoá tài khoản Quản trị viên (CHỦ TỔ CHỨC).
      *
      * Không cho xoá tài khoản chủ tổ chức và tài khoản đang đăng nhập.
+     * /
      */
     public function destroyAccount(Request $request, User $user): RedirectResponse
     {
@@ -498,6 +526,7 @@ class OrganizationMemberController extends Controller
 
     /**
      * Gửi link đặt lại mật khẩu cho một tài khoản quản trị của tổ chức.
+     * /
      */
     public function sendResetLink(Request $request, User $user): RedirectResponse
     {
@@ -521,6 +550,7 @@ class OrganizationMemberController extends Controller
 
     /**
      * Đặt lại mật khẩu trực tiếp (khôi phục khẩu cấp khi email không nhận được).
+     * /
      */
     public function resetPasswordDirect(Request $request, User $user): RedirectResponse
     {
@@ -558,6 +588,7 @@ class OrganizationMemberController extends Controller
      *
      * @param  array<int, string>  $codes
      * @return array<int, int>
+     * /
      */
     protected function resolveClassIds(Organization $organization, array $codes): array
     {
@@ -591,6 +622,7 @@ class OrganizationMemberController extends Controller
      *
      * Route cũ `/members/create` được giữ lại nhưng chuyển hướng về trang
      * danh sách với modal mở sẵn — tránh trang riêng trùng nội dung.
+     * /
      */
     public function create(Request $request)
     {
@@ -657,6 +689,7 @@ class OrganizationMemberController extends Controller
 
     /**
      * Mở modal sửa thành viên (popup trên trang danh sách).
+     * /
      */
     public function edit(Request $request, OrganizationMember $member)
     {
@@ -691,13 +724,14 @@ class OrganizationMemberController extends Controller
      * Danh sách lớp mà người thao tác được phép gán cho thành viên.
      *
      * Dùng cho hai mục đích:
-     *   - Giáo viên: danh sách lớp phụ trách.
-     *   - Sinh viên: danh sách lớp đang học (bắt buộc).
+     * - Giáo viên: danh sách lớp phụ trách.
+     * - Sinh viên: danh sách lớp đang học (bắt buộc).
      *
      * Chỉ quản trị tổ chức / trưởng đơn vị / giáo viên được gán — giáo viên
      * không tự phân công lớp cho mình.
      *
      * @return \Illuminate\Support\Collection<int, ClassRoom>
+     * /
      */
     protected function assignableClasses(Request $request, Organization $organization, $vertical): \Illuminate\Support\Collection
     {
@@ -808,22 +842,17 @@ class OrganizationMemberController extends Controller
         // Đồng bộ vai trò của tài khoản (1 tài khoản = 1 vai trò).
         $this->members->assignRole($member, $role, $request->user()?->getKey());
 
-        // Lớp phụ trách (giáo viên) / lớp đang học (sinh viên).
-        if ($role->isTeacherKind() && $role->slug !== 'dept-head') {
+        // Lớp phụ trách (giảng viên) / lớp đang học (sinh viên).
+        if ($role->isTeacherKind()) {
             $this->members->syncTeachingAssignments($organization, $member, $data['classes'] ?? []);
         }
 
         if ($role->isStudentKind()) {
             $this->members->syncEnrollments($organization, $member, $data['classes'] ?? []);
-        }
 
-        // Trưởng đơn vị (trưởng khoa) — đánh dấu là người phụ trách khoa.
-        if ($role->slug === 'dept-head') {
-            if (! empty($data['department_id'])) {
-                $this->members->assignDepartmentLeader($organization, $member, (int) $data['department_id']);
-            } else {
-                $this->members->revokeDepartmentLeader($member);
-            }
+            // Đồng bộ KHÓA (chương trình đào tạo) theo lớp của sinh viên —
+            // khi khóa kết thúc, sinh viên sẽ được đánh dấu tốt nghiệp.
+            $this->syncStudentCourseProgram($organization, $member);
         }
 
         // Đồng bộ thông tin tài khoản đăng nhập.
@@ -857,6 +886,7 @@ class OrganizationMemberController extends Controller
      *
      * Dùng khi thành viên quên mật khẩu. Mật khẩu mới bằng đúng ngày sinh,
      * thành viên vẫn phải đổi mật khẩu ở lần đăng nhập kế tiếp.
+     * /
      */
     public function resetPassword(Request $request, OrganizationMember $member): RedirectResponse
     {
@@ -879,6 +909,7 @@ class OrganizationMemberController extends Controller
 
     /**
      * Đánh dấu thành viên đã nghỉ việc / rời tổ chức + thu hồi quyền.
+     * /
      */
     public function resign(Request $request, OrganizationMember $member): RedirectResponse
     {
@@ -920,6 +951,7 @@ class OrganizationMemberController extends Controller
 
     /**
      * @return array<string, mixed>
+     * /
      */
     protected function validated(
         Request $request,
@@ -966,6 +998,12 @@ class OrganizationMemberController extends Controller
                 'integer',
                 Rule::exists('departments', 'id')->where('organization_id', $organization->getKey()),
             ],
+            // Ngành: BẮT BUỘC — ngành thuộc khoa đã chọn (kiểm tra bên dưới).
+            'major_id' => [
+                'required',
+                'integer',
+                Rule::exists('departments', 'id')->where('organization_id', $organization->getKey()),
+            ],
             // Trạng thái: form luôn gửi `active` (người dùng không chọn) —
             // đổi trạng thái thì dùng thao tác "Đánh dấu rời tổ chức".
             'status' => ['required', Rule::in(OrganizationMember::statuses())],
@@ -984,6 +1022,8 @@ class OrganizationMemberController extends Controller
             'classes.required' => 'Vui lòng chọn ít nhất một lớp cho sinh viên.',
             'department_id.required' => 'Vui lòng chọn khoa.',
             'department_id.exists' => 'Khoa đã chọn không thuộc tổ chức này.',
+            'major_id.required' => 'Vui lòng chọn ngành.',
+            'major_id.exists' => 'Ngành đã chọn không thuộc tổ chức này.',
         ]);
 
         // Chuẩn hoá ngày sinh về định dạng ISO (y-m-d) trước khi lưu.
@@ -1026,9 +1066,23 @@ class OrganizationMemberController extends Controller
             }
         }
 
-        // Các lớp được chọn phải thuộc KHOA đã chọn — lớp luôn thuộc 1 khoa.
-        // ÁP DỤNG CHO MỌI THÀNH VIÊN: giảng viên chỉ phụ trách lớp trong khoa
-        // của mình, sinh viên chỉ học lớp trong khoa của mình.
+        // NGÀNH phải thuộc KHOA đã chọn (cấu trúc: Khoa → Ngành).
+        $departmentId = (int) ($data['department_id'] ?? 0);
+        $majorId = (int) ($data['major_id'] ?? 0);
+
+        $major = Department::query()
+            ->where('organization_id', $organization->getKey())
+            ->find($majorId);
+
+        if ($major === null || (int) ($major->parent_id ?? 0) !== $departmentId) {
+            throw ValidationException::withMessages([
+                'major_id' => 'Ngành đã chọn không thuộc khoa đang chọn. Vui lòng chọn lại.',
+            ]);
+        }
+
+        // Các lớp được chọn phải thuộc NGÀNH đã chọn — lớp luôn thuộc 1 ngành.
+        // ÁP DỤNG CHO MỌI THÀNH VIÊN: giảng viên chỉ phụ trách lớp trong ngành
+        // của mình, sinh viên chỉ học lớp trong ngành của mình.
         if (! empty($data['classes'])) {
             $codes = array_map('strval', $data['classes']);
 
@@ -1037,22 +1091,52 @@ class OrganizationMemberController extends Controller
                 ->whereIn('code', $codes)
                 ->get();
 
-            $departmentId = (int) ($data['department_id'] ?? 0);
-
-            // Lớp thuộc khoa khác với khoa đang chọn → báo lỗi.
+            // Lớp thuộc ngành khác với ngành đang chọn → báo lỗi.
             $foreign = $selectedClasses->filter(
-                fn (ClassRoom $classroom): bool => $departmentId > 0
-                    && (int) ($classroom->department_id ?? 0) !== $departmentId
+                fn (ClassRoom $classroom): bool => $majorId > 0
+                    && (int) ($classroom->department_id ?? 0) !== $majorId
             );
 
             if ($foreign->isNotEmpty()) {
                 throw ValidationException::withMessages([
-                    'classes' => 'Lớp đã chọn không thuộc khoa đang chọn. Vui lòng chọn lại khoa/lớp.',
+                    'classes' => 'Lớp đã chọn không thuộc ngành đang chọn. Vui lòng chọn lại khoa/ngành/lớp.',
                 ]);
             }
         }
 
+        // Thành viên thuộc NGÀNH (đơn vị cấp 2) — đơn vị cha là khoa.
+        $data['department_id'] = $majorId;
+
         return $data;
+    }
+
+    /**
+     * Đồng bộ KHÓA (chương trình đào tạo) của sinh viên theo lớp đang học.
+     *
+     * Sinh viên chỉ thuộc 1 lớp → khóa của sinh viên là khóa của lớp đó.
+     * Khi khóa kết thúc, hệ thống đánh dấu sinh viên tốt nghiệp.
+     * /
+     */
+    protected function syncStudentCourseProgram(
+        Organization $organization,
+        OrganizationMember $member,
+    ): void {
+        $courseProgramId = ClassRoom::query()
+            ->where('organization_id', $organization->getKey())
+            ->whereHas('members', fn ($query) => $query
+                ->where('organization_members.id', $member->getKey())
+                // LƯU Ý: KHÔNG dùng `wherePivot()` ở đây.
+                //
+                // Bên trong `whereHas`, `wherePivot('role', 'student')` bị Laravel
+                // hiểu sai thứ tự tham số → sinh SQL `and 'pivot' = 'role'`
+                // (thiếu dấu `?`) → lỗi "Unknown column 'pivot' in 'WHERE'".
+                // Phải chỉ định rõ cột của bảng pivot: `class_members.role`.
+                ->where('class_members.role', 'student'))
+            ->value('course_program_id');
+
+        $member->forceFill([
+            'course_program_id' => $courseProgramId !== null ? (int) $courseProgramId : null,
+        ])->save();
     }
 
     protected function organization(Request $request): Organization

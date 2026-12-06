@@ -15,17 +15,17 @@ use RuntimeException;
  * bộ kèm header X-Service-Token (đối xứng).
  *
  * Chính sách:
- *  - Timeout ngắn (mặc định 5s) + connect timeout riêng (2s).
- *  - Retry tự động cho lỗi mạng/5xx, backoff tuyến tính, không retry lỗi 4xx
- *    vì đó là lỗi nghiệp vụ (ảnh kém, không có mặt...).
- *  - Lỗi nghiệp vụ được ném ra dưới dạng `AiServiceException` để tầng trên
- *    hiển thị thông báo tiếng Việt; lỗi hệ thống được ném `RuntimeException`.
- */
+ * - Timeout ngắn (mặc định 5s) + connect timeout riêng (2s).
+ * - Retry tự động cho lỗi mạng/5xx, backoff tuyến tính, không retry lỗi 4xx
+ * vì đó là lỗi nghiệp vụ (ảnh kém, không có mặt...).
+ * - Lỗi nghiệp vụ được ném ra dưới dạng `AiServiceException` để tầng trên
+ * hiển thị thông báo tiếng Việt; lỗi hệ thống được ném `RuntimeException`.
+*/
 class AiServiceClient
 {
     /**
      * @param  int  $retries  Số lần thử lại cho lỗi mạng / 5xx.
-     */
+    */
     public function __construct(
         protected string $baseUrl,
         protected string $serviceToken,
@@ -48,10 +48,29 @@ class AiServiceClient
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
-     */
+    */
     public function enroll(array $payload): array
     {
         return $this->post('/api/v1/enroll', $payload);
+    }
+
+    /**
+     * Đăng ký khuôn mặt bằng thử thách QUAY HƯỚNG (gesture) — 1 round-trip.
+     *
+     * Client chỉ cần làm theo chuỗi hướng server cấp (ngẩng lên / cúi xuống /
+     * quay trái / quay phải) và chụp ảnh riêng cho từng hướng. Ảnh dùng để
+     * đăng ký chính là các ảnh đó — không cần chụp ảnh riêng, không cần đếm
+     * chớm mắt.
+     *
+     * Server tự đo lại: góc quay (từ 5 mốc SCRFD), chất lượng từng ảnh, tính
+     * nhất quán giữa các ảnh → trả về embedding đã gộp đa góc.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+    */
+    public function enrollGesture(array $payload): array
+    {
+        return $this->post('/api/v1/enroll/gesture', $payload);
     }
 
     /**
@@ -59,7 +78,7 @@ class AiServiceClient
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
-     */
+    */
     public function recognize(array $payload): array
     {
         return $this->post('/api/v1/recognize', $payload);
@@ -70,10 +89,41 @@ class AiServiceClient
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
-     */
+    */
     public function verify(array $payload): array
     {
         return $this->post('/api/v1/verify', $payload);
+    }
+
+    /**
+     * Xác thực đầy đủ 1-1: liveness → chất lượng → so khớp, trong 1 round-trip.
+     *
+     * Đây là endpoint CHÍNH cho luồng điểm danh. Thay vì gọi `/verify` rồi
+     * `/liveness` (2 lần, và similarity bị tính trên ảnh có thể là ảnh in),
+     * toàn bộ chuỗi kiểm tra được gộp lại — liveness chạy TRƯỚC nên ảnh giả
+     * bị loại trước khi trích xuất embedding.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+    */
+    public function authenticate(array $payload): array
+    {
+        return $this->post('/api/v1/authenticate', $payload);
+    }
+
+    /**
+     * Phát hiện khuôn mặt — chỉ trả về bbox, KHÔNG trích xuất embedding.
+     *
+     * Dùng để frontend định vị khuôn mặt trong thời gian thực (hướng dẫn
+     * "đưa mặt vào giữa khung"). Bộ dò da phía trình duyệt không đủ chính
+     * xác khi nền có tông màu da.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+    */
+    public function detect(array $payload): array
+    {
+        return $this->post('/api/v1/detect', $payload);
     }
 
     /**
@@ -81,10 +131,125 @@ class AiServiceClient
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
-     */
+    */
     public function liveness(array $payload): array
     {
         return $this->post('/api/v1/liveness', $payload);
+    }
+
+    /**
+     * Cấp nonce cho một phiên liveness mới.
+     *
+     * Nonce dùng MỘT lần — sau khi xác minh xong thì không dùng lại được.
+     * Nhờ vậy kẻ tấn công không thể ghi lại một chuỗi frame hợp lệ rồi phát
+     * lại nhiều lần (mỗi lần đều cần một nonce mới từ server).
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+    */
+    public function livenessSession(array $payload): array
+    {
+        return $this->post('/api/v1/liveness/session', $payload);
+    }
+
+    /**
+     * Chuẩn hoá chuỗi frame liveness về định dạng AI service nhận.
+     *
+     * Frontend gửi frame theo format MỚI:
+     * `{"image": "<base64>", "t": 1733000000123}` — kèm timestamp để server
+     * kiểm tra nhịp frame (chống bơm ảnh từ đĩa).
+     *
+     * Format CŨ là chuỗi base64 thuần — vẫn được chấp nhận để tương thích.
+     *
+     * Hàm này giữ nguyên cả các format (AI service tự giải mã), chỉ lọc bỏ
+     * các phần tử rác để payload luôn sạch.
+     *
+     * @param  array<int, mixed>  $frames
+     * @return array<int, mixed>
+    */
+    public static function normalizeFrames(array $frames): array
+    {
+        $normalized = [];
+
+        foreach ($frames as $frame) {
+            if (is_string($frame)) {
+                if ($frame !== '') {
+                    $normalized[] = $frame;
+                }
+
+                continue;
+            }
+
+            if (! is_array($frame)) {
+                continue;
+            }
+
+            $image = $frame['image'] ?? null;
+
+            if (! is_string($image) || $image === '') {
+                continue;
+            }
+
+            $timestamp = $frame['t'] ?? null;
+
+            $entry = [
+                'image' => $image,
+                't' => is_numeric($timestamp) ? (int) $timestamp : null,
+            ];
+
+            $normalized[] = $entry;
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Chuẩn hoá chuỗi ảnh QUAY HƯỚNG về định dạng AI service nhận.
+     *
+     * Mỗi ảnh mang theo nhãn hướng (`up`/`down`/`left`/`right`) để server biết
+     * ảnh nào thuộc hướng nào — nhưng server vẫn TỰ đo lại góc quay từ 5 mốc
+     * SCRFD, không tin client.
+     *
+     * @param  array<int, mixed>  $frames
+     * @return array<int, mixed>
+    */
+    public static function normalizeDirectionFrames(array $frames): array
+    {
+        $normalized = [];
+
+        foreach ($frames as $frame) {
+            if (is_string($frame)) {
+                // Chuỗi base64 thuần — không có nhãn hướng → bỏ qua (server
+                // cần biết ảnh này thuộc hướng nào để đo).
+                continue;
+            }
+
+            if (! is_array($frame)) {
+                continue;
+            }
+
+            $image = $frame['image'] ?? null;
+
+            if (! is_string($image) || $image === '') {
+                continue;
+            }
+
+            $timestamp = $frame['t'] ?? null;
+            $direction = $frame['direction'] ?? null;
+
+            $entry = [
+                'image' => $image,
+                't' => is_numeric($timestamp) ? (int) $timestamp : null,
+            ];
+
+            if (is_string($direction) && $direction !== '') {
+                $entry['direction'] = $direction;
+            }
+
+            $normalized[] = $entry;
+        }
+
+        return $normalized;
     }
 
     /**
@@ -92,7 +257,7 @@ class AiServiceClient
      *
      * Dùng khi người dùng chủ động bắt đầu lại (xoá template rồi đăng ký
      * mới) — cache cũ không còn ý nghĩa và sẽ chặn nhầm phiên mới.
-     */
+    */
     public function resetReplayCache(int $organizationId, ?int $memberId = null): void
     {
         try {
@@ -111,7 +276,7 @@ class AiServiceClient
      * Healthcheck AI service.
      *
      * @return array<string, mixed>
-     */
+    */
     public function health(): array
     {
         $response = $this->client()->get('/health');
@@ -127,7 +292,7 @@ class AiServiceClient
      * Trạng thái model đang nạp (dùng cho trang quản trị).
      *
      * @return array<string, mixed>
-     */
+    */
     public function status(): array
     {
         try {
@@ -143,7 +308,7 @@ class AiServiceClient
     /**
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
-     */
+    */
     protected function post(string $uri, array $payload): array
     {
         $attempt = 0;

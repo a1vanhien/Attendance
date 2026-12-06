@@ -18,11 +18,11 @@ use Illuminate\Support\Facades\Log;
  * Tổng hợp bộ đếm hạn mức (GĐ5 — hạng mục 5.8).
  *
  * Chiến lược:
- *  - Mỗi lần ghi nhận sự kiện (điểm danh, nhận diện AI...) tăng bộ đếm
- *    **trong Redis** (nhanh, không chặn request).
- *  - Job này chạy định kỳ (mỗi 5 phút) để đổ bộ đếm từ Redis về DB.
- *  - Redis là nguồn "nóng"; DB là nguồn chuẩn để báo cáo & khởi tạo lại.
- */
+ * - Mỗi lần ghi nhận sự kiện (điểm danh, nhận diện AI...) tăng bộ đếm
+ * **trong Redis** (nhanh, không chặn request).
+ * - Job này chạy định kỳ (mỗi 5 phút) để đổ bộ đếm từ Redis về DB.
+ * - Redis là nguồn "nóng"; DB là nguồn chuẩn để báo cáo & khởi tạo lại.
+*/
 class AggregateQuotaCounters implements ShouldQueue
 {
     use Dispatchable;
@@ -32,17 +32,17 @@ class AggregateQuotaCounters implements ShouldQueue
 
     /**
      * Số giây tối đa job được chạy.
-     */
+    */
     public int $timeout = 120;
 
     /**
      * Số lần thử lại tối đa.
-     */
+    */
     public int $tries = 3;
 
     /**
      * TTL của bộ đếm Redis (giây) — đủ lâu để job kịp đổ về DB.
-     */
+    */
     public const REDIS_TTL = 3600;
 
     public function handle(QuotaService $quotas): void
@@ -58,7 +58,7 @@ class AggregateQuotaCounters implements ShouldQueue
 
     /**
      * Đổ bộ đếm của một tổ chức từ Redis về DB.
-     */
+    */
     protected function flushOrganization(Organization $organization, QuotaService $quotas, $period): void
     {
         $subscription = $quotas->currentSubscription($organization);
@@ -72,6 +72,7 @@ class AggregateQuotaCounters implements ShouldQueue
             'sessions' => 'sessions_count',
             'attempts' => 'attempts_count',
             'ai_recognitions' => 'ai_recognitions_count',
+            'face_enrollments' => 'face_enrollments_count',
         ];
 
         $updates = [];
@@ -107,7 +108,7 @@ class AggregateQuotaCounters implements ShouldQueue
 
     /**
      * Lấy & xoá giá trị tích luỹ trong Redis cho một tài nguyên.
-     */
+    */
     protected function takeDelta(Organization $organization, string $resource): int
     {
         $key = $this->counterKey($organization, $resource);
@@ -126,7 +127,7 @@ class AggregateQuotaCounters implements ShouldQueue
 
     /**
      * Khoá Redis của bộ đếm.
-     */
+    */
     public static function counterKey(Organization $organization, string $resource): string
     {
         return sprintf(
@@ -139,7 +140,7 @@ class AggregateQuotaCounters implements ShouldQueue
 
     /**
      * Tăng bộ đếm trong Redis (gọi từ các service nghiệp vụ).
-     */
+    */
     public static function bump(Organization $organization, string $resource, int $amount = 1): void
     {
         if ($amount <= 0) {
@@ -165,7 +166,7 @@ class AggregateQuotaCounters implements ShouldQueue
 
     /**
      * Đọc giá trị bộ đếm hiện tại trong Redis (không xoá).
-     */
+    */
     public static function peek(Organization $organization, string $resource): int
     {
         return (int) Cache::get(self::counterKey($organization, $resource), 0);
@@ -173,7 +174,7 @@ class AggregateQuotaCounters implements ShouldQueue
 
     /**
      * Ghi đè bộ đếm Redis (dùng khi khởi tạo hoặc sửa thủ công).
-     */
+    */
     public static function set(Organization $organization, string $resource, int $value): void
     {
         Cache::put(self::counterKey($organization, $resource), $value, self::REDIS_TTL);

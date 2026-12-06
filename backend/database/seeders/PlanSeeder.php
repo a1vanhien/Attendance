@@ -22,7 +22,7 @@ class PlanSeeder extends Seeder
                 'max_sessions_per_month' => 50,
                 'max_attempts_per_month' => 2000,
                 'max_ai_recognitions_per_month' => 500,
-                'features_json' => ['qr' => true, 'face' => false, 'gps' => false, 'realtime' => false],
+                'features_json' => ['face' => false, 'gps' => false, 'realtime' => false],
                 'is_active' => true,
             ],
             [
@@ -37,7 +37,7 @@ class PlanSeeder extends Seeder
                 'max_sessions_per_month' => 1000,
                 'max_attempts_per_month' => 30000,
                 'max_ai_recognitions_per_month' => 10000,
-                'features_json' => ['qr' => true, 'face' => true, 'gps' => true, 'realtime' => true],
+                'features_json' => ['face' => true, 'gps' => true, 'realtime' => true],
                 'is_active' => true,
             ],
             [
@@ -52,7 +52,7 @@ class PlanSeeder extends Seeder
                 'max_sessions_per_month' => 10000,
                 'max_attempts_per_month' => 200000,
                 'max_ai_recognitions_per_month' => 80000,
-                'features_json' => ['qr' => true, 'face' => true, 'gps' => true, 'realtime' => true, 'export' => true],
+                'features_json' => ['face' => true, 'gps' => true, 'realtime' => true, 'export' => true],
                 'is_active' => true,
             ],
             [
@@ -67,7 +67,7 @@ class PlanSeeder extends Seeder
                 'max_sessions_per_month' => null,
                 'max_attempts_per_month' => null,
                 'max_ai_recognitions_per_month' => null,
-                'features_json' => ['qr' => true, 'face' => true, 'gps' => true, 'realtime' => true, 'export' => true, 'sla' => true],
+                'features_json' => ['face' => true, 'gps' => true, 'realtime' => true, 'export' => true, 'sla' => true],
                 'is_active' => true,
             ],
         ];

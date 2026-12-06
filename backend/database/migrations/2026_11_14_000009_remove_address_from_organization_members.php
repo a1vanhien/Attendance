@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
  * LÝ DO: người dùng không cần nhập địa chỉ của thành viên — thông tin này
  * không dùng cho bất kỳ nghiệp vụ nào (điểm danh, phân quyền, báo cáo).
  * Vì vậy xoá hẳn khỏi form, khỏi validation, khỏi model và khỏi CSDL.
- */
+*/
 return new class extends Migration
 {
     public function up(): void

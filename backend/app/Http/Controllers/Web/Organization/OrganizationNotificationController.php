@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
  *
  * Cho phép quản trị viên tổ chức (quyền `organization.notifications.broadcast`)
  * gửi thông báo tới nhóm thành viên trong tổ chức mình.
- */
+*/
 class OrganizationNotificationController extends Controller
 {
     public function __construct(

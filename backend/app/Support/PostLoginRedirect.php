@@ -9,9 +9,9 @@ use App\Models\User;
  *
  * - Super Admin nền tảng -> khu vực quản trị nền tảng.
  * - Tài khoản CHỈ có quyền cổng thành viên (sinh viên / học viên) -> cổng
- *   thành viên, KHÔNG đưa vào dashboard của tổ chức (dữ liệu tổng hợp).
+ * thành viên, KHÔNG đưa vào dashboard của tổ chức (dữ liệu tổng hợp).
  * - Còn lại (chủ tổ chức, quản trị viên, giảng viên, nhân sự...) -> dashboard.
- */
+*/
 final class PostLoginRedirect
 {
     /**
@@ -21,21 +21,21 @@ final class PostLoginRedirect
      * viên, trưởng đơn vị, giảng viên, nhân sự, nhân viên) đều có, còn sinh
      * viên thì không — nên đây là ranh giới phân biệt "quản trị" với
      * "chỉ dùng cổng thành viên".
-     */
+    */
     protected const ORGANIZATION_MANAGEMENT_PERMISSION = 'attendance.sessions.view';
 
     /**
      * Quyền truy cập cổng thành viên.
-     */
+    */
     protected const MEMBER_PORTAL_PERMISSION = 'member.portal.access';
 
     /**
      * Route đích sau khi đăng nhập.
      *
      * @param  string|null  $preferred  Route được yêu cầu cụ thể (vd. cổng
-     *                                  thành viên khi đăng nhập từ trang đăng
-     *                                  nhập dành cho sinh viên).
-     */
+     * thành viên khi đăng nhập từ trang đăng
+     * nhập dành cho sinh viên).
+    */
     public function for(User $user, ?string $preferred = null): string
     {
         // Tài khoản vừa bị quản trị viên đặt lại mật khẩu -> buộc đổi trước.
@@ -60,7 +60,7 @@ final class PostLoginRedirect
 
     /**
      * Tài khoản chỉ dùng được cổng thành viên (không quản lý tổ chức).
-     */
+    */
     public function isMemberOnly(User $user): bool
     {
         if ($user->is_platform_admin) {
@@ -73,7 +73,7 @@ final class PostLoginRedirect
 
     /**
      * Người dùng có quyền đi tới route được yêu cầu không.
-     */
+    */
     protected function canReach(User $user, string $route): bool
     {
         if ($route === 'member.portal.index') {

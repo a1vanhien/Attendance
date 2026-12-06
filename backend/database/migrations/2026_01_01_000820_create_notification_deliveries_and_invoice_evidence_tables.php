@@ -9,12 +9,12 @@ use Illuminate\Support\Facades\Schema;
  *
  * Bảng `platform_notification_deliveries` lưu vết việc gửi thông báo nền tảng
  * tới từng người dùng nhận được (kênh `database`), giúp:
- *  - Không gửi trùng khi chạy lại.
- *  - Truy vết ai đã nhận / chưa đọc.
+ * - Không gửi trùng khi chạy lại.
+ * - Truy vết ai đã nhận / chưa đọc.
  *
  * Bảng `invoice_evidence` lưu biên nhận thanh toán (hạng mục 8.2) trên disk
  * private, mỗi hóa đơn có thể có nhiều biên nhận.
- */
+*/
 return new class extends Migration
 {
     public function up(): void

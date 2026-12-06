@@ -1,0 +1,315 @@
+# ============================================================================
+# Smart Attendance - PRODUCTION compose
+#
+# Chay tren VPS 125.212.251.93 (Debian 10, 2 vCPU, 1.9GB RAM).
+#
+# Kien truc:
+#   nginx tren HOST (:80/:443)  --proxy-->  127.0.0.1:8080 (sap_nginx container)
+#   sap_nginx container         --fastcgi--> php:9000 (sap_php)
+#   sap_nginx container         --ws-------> reverb:8080 (sap_reverb)
+#
+# CHI sap_nginx publish ra loopback. Reverb publish 127.0.0.1:8081 de
+# nginx tren host proxy WebSocket /app truc tiep toi no.
+#
+# Luu y RAM: VPS co 1.9GB RAM va dang chay 2 app Node khac.
+# -> mem_limit / cpus ap dung cho tung container, kem swapfile 4GB tren host.
+# ============================================================================
+
+name: smart-attendance
+
+services:
+  php:
+    build:
+      context: ..
+      dockerfile: docker/php/Dockerfile.prod
+    container_name: sap_php
+    working_dir: /var/www/html
+    command: php-fpm
+    volumes:
+      # .env + storage: bind mount tu host de doi secret khong can rebuild image
+      # va de nginx container thay duoc file upload trong storage/app/public.
+      - ../backend/.env:/var/www/html/.env:ro
+      - ../backend/storage:/var/www/html/storage
+      - ../backend/public:/var/www/html/public
+    environment:
+      APP_NAME: "${APP_NAME:-Smart Attendance}"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: ${APP_URL:-https://attendance.vanhiendev.ap.vn}
+      APP_KEY: ${APP_KEY}
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:-smart_attendance}
+      DB_USERNAME: ${DB_USERNAME:-sap}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-null}
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      BROADCAST_CONNECTION: reverb
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+      REVERB_APP_ID: ${REVERB_APP_ID}
+      REVERB_APP_KEY: ${REVERB_APP_KEY}
+      REVERB_APP_SECRET: ${REVERB_APP_SECRET}
+      # Client-side (broadcast + meta tag cho trinh duyet) tro ve public domain.
+      REVERB_HOST: attendance.vanhiendev.ap.vn
+      REVERB_PORT: "443"
+      REVERB_SCHEME: https
+      BIOMETRIC_ENC_KEY: ${BIOMETRIC_ENC_KEY}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    mem_limit: 512m
+    cpus: 1.5
+    networks:
+      - sap_net
+
+  nginx:
+    build:
+      context: ..
+      dockerfile: docker/nginx/Dockerfile
+    container_name: sap_nginx
+    # CHI bind loopback - nginx tren host la lop public duy nhat.
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      # Asset tinh (public/build) + file upload do nginx phuc vu.
+      - ../backend/public:/var/www/html/public:ro
+      - ../backend/storage/app/public:/var/www/html/storage/app/public:ro
+      # Config nginx: MOUNT (khong COPY vao image) de sua khong can rebuild.
+      # Read-only -> container khong the ghi de nhay nhieu.
+      - ./nginx/conf.d/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - php
+      - reverb
+    mem_limit: 192m
+    cpus: 0.5
+    networks:
+      - sap_net
+
+  mysql:
+    image: mysql:8.0
+    container_name: sap_mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-smart_attendance}
+      MYSQL_USER: ${DB_USERNAME:-sap}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 512m
+    cpus: 1.0
+    networks:
+      - sap_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: sap_redis
+    # maxmemory-policy noeviction: nonce chong phat lai QR va counter han muc
+    # KHONG duoc evict (xem docs/production-readiness.md).
+    command: redis-server --appendonly yes --maxmemory 192mb --maxmemory-policy noeviction
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      - sap_net
+
+  reverb:
+    # KHONG dung image `laravel/reverb` tren Docker Hub (khong ton tai).
+    # Reverb la composer dependency cua app nen chay bang `php artisan
+    # reverb:start` trong chinh image PHP cua san pham.
+    build:
+      context: ..
+      dockerfile: docker/php/Dockerfile.prod
+    container_name: sap_reverb
+    working_dir: /var/www/html
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - ../backend/.env:/var/www/html/.env:ro
+      - ../backend/storage:/var/www/html/storage
+    environment:
+      APP_NAME: "${APP_NAME:-Smart Attendance}"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: ${APP_URL:-https://attendance.vanhiendev.ap.vn}
+      APP_KEY: ${APP_KEY}
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:-smart_attendance}
+      DB_USERNAME: ${DB_USERNAME:-sap}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-null}
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      BROADCAST_CONNECTION: reverb
+      REVERB_APP_ID: ${REVERB_APP_ID}
+      REVERB_APP_KEY: ${REVERB_APP_KEY}
+      REVERB_APP_SECRET: ${REVERB_APP_SECRET}
+      # Server-side: bind listener vao container (ghi de .env cua app).
+      REVERB_HOST: 0.0.0.0
+      REVERB_PORT: "8080"
+      REVERB_SCHEME: http
+      BIOMETRIC_ENC_KEY: ${BIOMETRIC_ENC_KEY}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      - sap_net
+
+  ai-service:
+    build:
+      context: ..
+      dockerfile: docker/ai-service/Dockerfile
+    container_name: sap_ai
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+      SERVICE_TOKEN_REQUIRED: "true"
+      MODEL_NAME: buffalo_l
+      MODEL_DIR: /app/models
+      DEVICE: cpu
+      LOG_LEVEL: INFO
+      ORT_INTRA_OP_THREADS: 2
+      REDIS_URL: redis://redis:6379
+    volumes:
+      # Model buffalo_l (~326MB) tai san tren host tai
+      # /opt/attendance/models/models/buffalo_l -> insightface tu tim tai
+      # <MODEL_DIR>/models/<name>/.
+      - ../models:/app/models:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    mem_limit: 768m
+    cpus: 1.5
+    networks:
+      - sap_net
+
+  queue:
+    build:
+      context: ..
+      dockerfile: docker/php/Dockerfile.prod
+    container_name: sap_queue
+    working_dir: /var/www/html
+    command: php artisan queue:work --tries=3 --max-time=3600 --sleep=3
+    volumes:
+      - ../backend/.env:/var/www/html/.env:ro
+      - ../backend/storage:/var/www/html/storage
+    environment:
+      APP_NAME: "${APP_NAME:-Smart Attendance}"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: ${APP_URL:-https://attendance.vanhiendev.ap.vn}
+      APP_KEY: ${APP_KEY}
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:-smart_attendance}
+      DB_USERNAME: ${DB_USERNAME:-sap}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-null}
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      BROADCAST_CONNECTION: reverb
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+      REVERB_APP_ID: ${REVERB_APP_ID}
+      REVERB_APP_KEY: ${REVERB_APP_KEY}
+      REVERB_APP_SECRET: ${REVERB_APP_SECRET}
+      REVERB_HOST: attendance.vanhiendev.ap.vn
+      REVERB_PORT: "443"
+      REVERB_SCHEME: https
+      BIOMETRIC_ENC_KEY: ${BIOMETRIC_ENC_KEY}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    mem_limit: 384m
+    cpus: 1.0
+    networks:
+      - sap_net
+
+  scheduler:
+    build:
+      context: ..
+      dockerfile: docker/php/Dockerfile.prod
+    container_name: sap_scheduler
+    working_dir: /var/www/html
+    command: php artisan schedule:work
+    volumes:
+      - ../backend/.env:/var/www/html/.env:ro
+      - ../backend/storage:/var/www/html/storage
+    environment:
+      APP_NAME: "${APP_NAME:-Smart Attendance}"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: ${APP_URL:-https://attendance.vanhiendev.ap.vn}
+      APP_KEY: ${APP_KEY}
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:-smart_attendance}
+      DB_USERNAME: ${DB_USERNAME:-sap}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-null}
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      BROADCAST_CONNECTION: reverb
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+      REVERB_APP_ID: ${REVERB_APP_ID}
+      REVERB_APP_KEY: ${REVERB_APP_KEY}
+      REVERB_APP_SECRET: ${REVERB_APP_SECRET}
+      REVERB_HOST: attendance.vanhiendev.ap.vn
+      REVERB_PORT: "443"
+      REVERB_SCHEME: https
+      BIOMETRIC_ENC_KEY: ${BIOMETRIC_ENC_KEY}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      - sap_net
+
+volumes:
+  mysql_data:
+  redis_data:
+
+networks:
+  sap_net:
+    driver: bridge

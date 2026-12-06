@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Hóa đơn thuê bao — thanh toán thủ công ở giai đoạn đầu.
- */
+*/
 class Invoice extends BaseModel
 {
     use HasFactory;

@@ -7,33 +7,27 @@ return [
     | Attendance Methods
     |--------------------------------------------------------------------------
     |
-    | Danh sách phương thức điểm danh được hỗ trợ ở tầng ứng dụng.
+    | Danh sách phương thức điểm danh mà người dùng CHỌN khi tạo phiên.
+    |
+    | "manual" (điểm danh thủ công bởi giảng viên) KHÔNG nằm trong danh
+    | sách này: đó là chức năng sẵn có trên lưới kết quả, không phải một
+    | phương thức được cấu hình khi tạo phiên.
     |
     */
 
-    'methods' => ['qr', 'face', 'gps', 'manual'],
+    'methods' => ['face', 'gps'],
 
     /*
     |--------------------------------------------------------------------------
-    | QR Token
+    | Phương thức "thủ công" (nội bộ)
     |--------------------------------------------------------------------------
     |
-    | Token QR động: TTL mặc định 30 giây, chữ ký HMAC-SHA256 bằng APP_KEY.
-    | Nonce 1-lần được lưu trong Redis với TTL bằng hạn của token.
+    | Vẫn được chấp nhận khi chuẩn hoá `allowed_methods` để tương thích với
+    | các phiên cũ đã lưu phương thức này. KHÔNG hiển thị cho người dùng.
     |
     */
 
-    'qr' => [
-        'ttl_seconds' => (int) env('ATTENDANCE_QR_TTL', 30),
-        'min_ttl_seconds' => 15,
-        'max_ttl_seconds' => 60,
-        // Thời gian hiệu lực của **link** điểm danh nằm trong mã QR.
-        // Mã QR chỉ là đường dẫn có hạn — hết hạn thì thành viên quét lại.
-        'link_ttl_seconds' => (int) env('ATTENDANCE_QR_LINK_TTL', 300),
-        'link_max_ttl_minutes' => (int) env('ATTENDANCE_QR_LINK_MAX_TTL_MINUTES', 30),
-        'nonce_bytes' => 16,
-        'redis_prefix' => 'attendance:qr:nonce:',
-    ],
+    'internal_methods' => ['manual'],
 
     /*
     |--------------------------------------------------------------------------
@@ -66,6 +60,15 @@ return [
         // Khoảng nghỉ (ms) giữa hai lần nhận diện lại — đủ để người dùng
         // điều chỉnh lại tư thế/ánh sáng trước lần thử tiếp theo.
         'retry_delay_ms' => (int) env('ATTENDANCE_FACE_RETRY_DELAY', 1200),
+        /*
+         * Số lần nhận diện khuôn mặt thất bại tối đa trước khi hệ thống
+         * hỏi thành viên "có muốn gửi yêu cầu giảng viên xác nhận không?".
+         *
+         * Tổ chức có thể ghi đè trong trang "Cấu hình phương thức điểm danh".
+         * Đặt 0 để tắt (không bao giờ hỏi).
+         */
+        'review_threshold' => (int) env('ATTENDANCE_FACE_REVIEW_THRESHOLD', 3),
+        'review_threshold_limit' => 10,
     ],
 
     /*
@@ -123,9 +126,19 @@ return [
     |--------------------------------------------------------------------------
     | Pagination
     |--------------------------------------------------------------------------
+    |
+    | `per_page`        Số bản ghi mỗi trang (dùng khi bật phân trang).
+    | `per_page_max`    Trần cứng, bảo vệ khỏi truy vấn quá nặng.
+    | `unpaginated`     BẬT = danh sách hiển thị TOÀN BỘ bản ghi, KHÔNG phân
+    |                   trang; cuộn nằm trong bảng (`.table-responsive` có
+    |                   `max-height` + `overflow:auto` + tiêu đề cột dính).
+    |                   Tắt = phân trang như cũ.
+    |
     */
 
-    'per_page' => (int) env('ATTENDANCE_PER_PAGE', 20),
+    'per_page' => (int) env('ATTENDANCE_PER_PAGE', 10),
     'per_page_max' => 100,
+
+    'unpaginated' => (bool) env('ATTENDANCE_UNPAGINATED', false),
 
 ];

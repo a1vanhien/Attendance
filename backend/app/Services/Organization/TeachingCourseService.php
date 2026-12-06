@@ -17,18 +17,22 @@ use Illuminate\Support\Facades\DB;
  *
  * - Tạo / sửa khóa học.
  * - Gom sinh viên từ NHIỀU lớp học khác nhau vào cùng một khóa
- *   (dedupe theo `member_id`, giữ lại `source_class_id` của lớp gốc).
+ * (dedupe theo `member_id`, giữ lại `source_class_id` của lớp gốc).
  * - Phạm vi dữ liệu: giảng viên chỉ thấy khóa học của mình;
- *   quản trị tổ chức thấy toàn bộ.
- */
+ * quản trị tổ chức thấy toàn bộ.
+*/
 class TeachingCourseService
 {
+    public function __construct(
+        protected TeachingCourseEnrollmentPolicy $enrollmentPolicy,
+    ) {}
+
     /**
      * Truy vấn khóa học theo phạm vi người dùng.
      *
      * @param  Builder<TeachingCourse>  $query
      * @return Builder<TeachingCourse>
-     */
+    */
     public function scope(Builder $query, User $user): Builder
     {
         $organization = $user->organization;
@@ -56,7 +60,7 @@ class TeachingCourseService
      * Tạo khóa học mới cho một giảng viên.
      *
      * @param  array<string, mixed>  $data
-     */
+    */
     public function create(Organization $organization, OrganizationMember $teacher, array $data): TeachingCourse
     {
         return DB::transaction(function () use ($organization, $teacher, $data): TeachingCourse {
@@ -71,8 +75,8 @@ class TeachingCourseService
                 'teacher_member_id' => $teacher->getKey(),
                 'code' => $code,
                 'name' => $data['name'],
-                'term' => $data['term'] ?? null,
-                'academic_year' => $data['academic_year'] ?? null,
+                'start_date' => $data['start_date'] ?? null,
+                'end_date' => $data['end_date'] ?? null,
                 'status' => $data['status'] ?? 'active',
             ]);
         });
@@ -82,13 +86,13 @@ class TeachingCourseService
      * Cập nhật thông tin khóa học.
      *
      * @param  array<string, mixed>  $data
-     */
+    */
     public function update(TeachingCourse $course, array $data): TeachingCourse
     {
         $course->forceFill(array_filter([
             'name' => $data['name'] ?? null,
-            'term' => $data['term'] ?? null,
-            'academic_year' => $data['academic_year'] ?? null,
+            'start_date' => $data['start_date'] ?? null,
+            'end_date' => $data['end_date'] ?? null,
             'status' => $data['status'] ?? null,
         ], fn ($value): bool => $value !== null))->save();
 
@@ -96,73 +100,8 @@ class TeachingCourseService
     }
 
     /**
-     * Gom sinh viên từ nhiều lớp vào khóa học.
-     *
-     * - Dedupe theo `member_id` (một sinh viên chỉ vào khóa 1 lần).
-     * - Giữ `source_class_id` = lớp đầu tiên sinh viên xuất hiện.
-     *
-     * @param  array<int, int>  $classIds
-     * @return int Số sinh viên mới được thêm vào.
-     */
-    public function enrollFromClasses(TeachingCourse $course, array $classIds): int
-    {
-        $classIds = array_values(array_unique(array_map(
-            fn ($id): int => (int) $id,
-            $classIds
-        )));
-
-        if ($classIds === []) {
-            return 0;
-        }
-
-        $organization = $course->organization;
-
-        $classes = ClassRoom::query()
-            ->where('organization_id', $organization->getKey())
-            ->whereIn('id', $classIds)
-            ->get();
-
-        if ($classes->isEmpty()) {
-            return 0;
-        }
-
-        $existing = $course->memberLinks()->pluck('member_id')
-            ->map(fn ($id): int => (int) $id)
-            ->all();
-
-        $added = 0;
-
-        DB::transaction(function () use ($classes, $course, $existing, &$added): void {
-            foreach ($classes as $classroom) {
-                $memberIds = $classroom->members()
-                    ->wherePivot('role', 'student')
-                    ->pluck('organization_members.id')
-                    ->map(fn ($id): int => (int) $id)
-                    ->all();
-
-                foreach ($memberIds as $memberId) {
-                    if (in_array($memberId, $existing, true)) {
-                        continue;
-                    }
-
-                    TeachingCourseMember::create([
-                        'teaching_course_id' => $course->getKey(),
-                        'member_id' => $memberId,
-                        'source_class_id' => $classroom->getKey(),
-                    ]);
-
-                    $existing[] = $memberId;
-                    $added++;
-                }
-            }
-        });
-
-        return $added;
-    }
-
-    /**
      * Gỡ một sinh viên khỏi khóa học.
-     */
+    */
     public function removeMember(TeachingCourse $course, OrganizationMember $member): void
     {
         $course->memberLinks()
@@ -171,34 +110,99 @@ class TeachingCourseService
     }
 
     /**
+     * Gán sinh viên CHỌN CỤ THỂ vào khóa học.
+     *
+     * Dùng cho tab "Thêm sinh viên vào khóa học": người dùng tích chọn từng
+     * sinh viên trong danh sách (đã lọc theo lớp / khoa) thay vì chọn cả lớp.
+     *
+     * - Dedupe theo `member_id` (một sinh viên chỉ vào khóa 1 lần).
+     * - `source_class_id` = lớp gốc của sinh viên (lớp đầu tiên tìm thấy),
+     * dùng `null` nếu sinh viên không thuộc lớp nào.
+     *
+     * @param  array<int, int>  $memberIds
+     * @return int Số sinh viên mới được thêm vào.
+    */
+    public function enrollMembers(TeachingCourse $course, array $memberIds): int
+    {
+        $memberIds = array_values(array_unique(array_map(
+            fn ($id): int => (int) $id,
+            $memberIds
+        )));
+
+        if ($memberIds === []) {
+            return 0;
+        }
+
+        $organization = $course->organization;
+
+        // Chỉ nhận sinh viên thuộc tổ chức và còn dùng được (đang hoạt động hoặc đã tốt nghiệp).
+        $validIds = OrganizationMember::query()
+            ->where('organization_id', $organization->getKey())
+            ->whereIn('status', OrganizationMember::accessibleStatuses())
+            ->whereIn('id', $memberIds)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        if ($validIds === []) {
+            return 0;
+        }
+
+        // Lớp gốc của từng sinh viên (lớp đầu tiên sinh viên thuộc vào).
+        //
+        // LƯU Ý: phải dùng `whereIn` — cú pháp `where('col', 'in', $array)` chỉ
+        // hoạt động với Eloquent Builder, KHÔNG hoạt động với Query Builder
+        // (sẽ trả về 0 dòng → mất thông tin lớp gốc).
+        $sourceClassIds = DB::table('class_members')
+            ->whereIn('member_id', $validIds)
+            ->where('role', 'student')
+            ->orderBy('class_id')
+            ->pluck('class_id', 'member_id')
+            ->map(fn ($id): ?int => $id !== null ? (int) $id : null)
+            ->all();
+
+        $existing = $course->memberLinks()->pluck('member_id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        $added = 0;
+
+        DB::transaction(function () use ($course, $existing, $sourceClassIds, $validIds, &$added): void {
+            foreach ($validIds as $memberId) {
+                if (in_array($memberId, $existing, true)) {
+                    continue;
+                }
+
+                TeachingCourseMember::create([
+                    'teaching_course_id' => $course->getKey(),
+                    'member_id' => $memberId,
+                    'source_class_id' => $sourceClassIds[$memberId] ?? null,
+                ]);
+
+                $existing[] = $memberId;
+                $added++;
+            }
+        });
+
+        return $added;
+    }
+
+    /**
      * Danh sách lớp học mà giảng viên có thể gom sinh viên.
      *
+     * Phạm vi do tổ chức cấu hình (tab "Cài đặt tổ chức" → "Cấu trúc"):
+     * lớp được phân công / tất cả lớp / danh sách lớp cụ thể.
+     *
      * @return Collection<int, ClassRoom>
-     */
+    */
     public function assignableClasses(User $user, Organization $organization): Collection
     {
-        $query = ClassRoom::query()
-            ->where('organization_id', $organization->getKey())
-            ->orderBy('name');
-
-        if ($user->can('organization.members.manage')) {
-            return $query->get();
-        }
-
-        $memberId = $user->member?->getKey();
-
-        if ($memberId === null) {
-            return collect();
-        }
-
-        return $query
-            ->whereHas('teachingAssignments', fn ($q) => $q->where('member_id', $memberId))
-            ->get();
+        return $this->enrollmentPolicy->assignableClasses($user, $organization);
     }
 
     /**
      * Sinh mã khóa học duy nhất trong tổ chức.
-     */
+    */
     public function uniqueCode(Organization $organization): string
     {
         $base = 'KH-'.now()->format('ymd');

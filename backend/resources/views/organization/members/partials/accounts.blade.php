@@ -20,6 +20,7 @@
                     <th>Email</th>
                     <th>Vai trò</th>
                     <th>Trạng thái</th>
+                    <th>2 yếu tố</th>
                     <th class="text-end">Thao tác</th>
                 </tr>
             </thead>
@@ -40,6 +41,19 @@
                                 <span class="badge text-bg-warning">Cần đổi mật khẩu</span>
                             @else
                                 <span class="badge text-bg-success">Bình thường</span>
+                            @endif
+                        </td>
+                        <td>
+                            @if ($account->mfa_enabled_at)
+                                <span class="badge text-bg-success" title="Đã bật xác thực 2 yếu tố">
+                                    <i class="bi bi-shield-check me-1"></i>Đã bật
+                                </span>
+                            @elseif ($account->mfa_reset_at)
+                                <span class="badge text-bg-warning" title="Quản trị đã reset — tài khoản phải thiết lập lại">
+                                    <i class="bi bi-shield-exclamation me-1"></i>Cần thiết lập lại
+                                </span>
+                            @else
+                                <span class="badge text-bg-light border">Chưa bật</span>
                             @endif
                         </td>
                         <td class="text-end">
@@ -74,6 +88,18 @@
                                             <i class="bi bi-key me-2"></i>
                                             Đặt lại mật khẩu
                                         </button>
+                                    @endif
+
+                                    @if ($canResetMfa && $account->mfa_enabled_at)
+                                        <form method="POST"
+                                              action="{{ route('mfa.reset', $account) }}"
+                                              onsubmit="return confirm('Reset xác thực 2 yếu tố cho \'{{ $account->name }}\'?\n\nTài khoản sẽ phải thiết lập lại ứng dụng xác thực ở lần đăng nhập kế tiếp.');">
+                                            @csrf
+                                            <button class="dropdown-item" type="submit">
+                                                <i class="bi bi-shield-exclamation me-2"></i>
+                                                Reset xác thực 2 yếu tố
+                                            </button>
+                                        </form>
                                     @endif
 
                                     @if ($canManageAccounts)

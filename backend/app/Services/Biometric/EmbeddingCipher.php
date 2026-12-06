@@ -10,17 +10,17 @@ use RuntimeException;
  * Mã hóa/giải mã embedding khuôn mặt bằng AES-256-GCM.
  *
  * Yêu cầu bảo mật:
- *  - Khoá mã hóa tách biệt khỏi `APP_KEY` (`BIOMETRIC_ENC_KEY`), xoay vòng
- *    định kỳ mà không ảnh hưởng tới phiên đăng nhập.
- *  - Mỗi bản ghi dùng IV ngẫu nhiên 12 byte — IV được lưu kèm ciphertext.
- *  - GCM kèm auth tag phát hiện thao tác sửa đổi trên ciphertext.
- *  - AAD (Additional Authenticated Data) gắn với `organization_id` +
- *    `member_id` để một template không thể bị "di chuyển" sang thành viên
- *    hoặc tổ chức khác.
+ * - Khoá mã hóa tách biệt khỏi `APP_KEY` (`BIOMETRIC_ENC_KEY`), xoay vòng
+ * định kỳ mà không ảnh hưởng tới phiên đăng nhập.
+ * - Mỗi bản ghi dùng IV ngẫu nhiên 12 byte — IV được lưu kèm ciphertext.
+ * - GCM kèm auth tag phát hiện thao tác sửa đổi trên ciphertext.
+ * - AAD (Additional Authenticated Data) gắn với `organization_id` +
+ * `member_id` để một template không thể bị "di chuyển" sang thành viên
+ * hoặc tổ chức khác.
  *
  * Định dạng lưu trữ (binary, base64 khi truyền tải):
- *   [version:1][iv:12][auth_tag:16][ciphertext:N]
- */
+ * [version:1][iv:12][auth_tag:16][ciphertext:N]
+*/
 class EmbeddingCipher
 {
     protected const CIPHER = 'aes-256-gcm';
@@ -42,7 +42,7 @@ class EmbeddingCipher
      *
      * @param  array<int, float>  $embedding
      * @param  string  $aad  Dữ liệu gắn kèm để chống hoán đổi bản ghi.
-     */
+    */
     public function encrypt(array $embedding, string $aad = ''): string
     {
         if ($embedding === []) {
@@ -74,7 +74,7 @@ class EmbeddingCipher
      * Giải mã embedding.
      *
      * @return array<int, float>
-     */
+    */
     public function decrypt(string $payload, string $aad = ''): array
     {
         if (strlen($payload) < 1 + 12 + 16) {
@@ -110,7 +110,7 @@ class EmbeddingCipher
 
     /**
      * Dữ liệu gắn kèm (AAD) cho một template cụ thể.
-     */
+    */
     public function aadFor(int $organizationId, int $memberId, int $templateId = 0): string
     {
         return implode(':', [
@@ -123,7 +123,7 @@ class EmbeddingCipher
 
     /**
      * Khoá mã hóa lấy từ cấu hình. Nếu chưa cấu hình thì dùng `APP_KEY`.
-     */
+    */
     public static function keyFromConfig(): string
     {
         $configured = (string) (config('ai_service.embedding_encryption_key') ?? '');
@@ -161,7 +161,7 @@ class EmbeddingCipher
      * Đóng gói vector float32 thành chuỗi byte nhỏ gọn.
      *
      * @param  array<int, float>  $embedding
-     */
+    */
     protected function pack(array $embedding): string
     {
         $values = array_map(static fn ($value): float => (float) $value, array_values($embedding));
@@ -173,7 +173,7 @@ class EmbeddingCipher
      * Giải nén chuỗi byte thành vector float32.
      *
      * @return array<int, float>
-     */
+    */
     protected function unpack(string $binary): array
     {
         $count = unpack('N', substr($binary, 0, 4))[1] ?? 0;

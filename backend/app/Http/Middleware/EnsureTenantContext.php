@@ -16,19 +16,19 @@ use Symfony\Component\HttpFoundation\Response;
  * không nhận organization_id từ client, test tự động).
  *
  * Thứ tự chạy: `auth` → `tenant` → `SubstituteBindings`.
- *  - Phải chạy SAU `auth` để biết người dùng hiện tại (fallback về tổ chức
- *    gắn với tài khoản).
- *  - Phải chạy TRƯỚC `SubstituteBindings` để route model binding
- *    (ví dụ `reports/exports/{exportJob}`) được áp dụng global scope tenant
- *    đúng tổ chức hiện tại. Nếu không, binding sẽ dùng `TenantContext` còn
- *    sót từ request trước và trả 404 sai.
+ * - Phải chạy SAU `auth` để biết người dùng hiện tại (fallback về tổ chức
+ * gắn với tài khoản).
+ * - Phải chạy TRƯỚC `SubstituteBindings` để route model binding
+ * (ví dụ `reports/exports/{exportJob}`) được áp dụng global scope tenant
+ * đúng tổ chức hiện tại. Nếu không, binding sẽ dùng `TenantContext` còn
+ * sót từ request trước và trả 404 sai.
  *
  * Hành vi:
- *  - Route nền tảng (Super Admin) và healthcheck không cần tenant → bỏ qua.
- *  - Xác định tổ chức từ nhiều nguồn; luôn xác thực lại qua DB.
- *  - Người đã đăng nhập nhưng không thuộc tổ chức nào → 403.
- *  - Không xác định được tổ chức → 404 (không rò rỉ thông tin).
- */
+ * - Route nền tảng (Super Admin) và healthcheck không cần tenant → bỏ qua.
+ * - Xác định tổ chức từ nhiều nguồn; luôn xác thực lại qua DB.
+ * - Người đã đăng nhập nhưng không thuộc tổ chức nào → 403.
+ * - Không xác định được tổ chức → 404 (không rò rỉ thông tin).
+*/
 class EnsureTenantContext
 {
     public function __construct(
@@ -72,7 +72,7 @@ class EnsureTenantContext
 
     /**
      * Route nền tảng không cần ngữ cảnh tenant.
-     */
+    */
     protected function isPlatformRoute(Request $request): bool
     {
         return $request->routeIs('platform.*')
@@ -82,7 +82,7 @@ class EnsureTenantContext
 
     /**
      * Xác định tổ chức hiện tại từ request (luôn xác thực lại qua DB).
-     */
+    */
     protected function resolve(Request $request): ?Organization
     {
         $organization = $this->resolver->resolveFromRequest($request);
@@ -117,7 +117,7 @@ class EnsureTenantContext
      * - Super Admin nền tảng: được phép xem mọi tổ chức.
      * - Tài khoản gắn với tổ chức: tenant phải khớp.
      * - Tài khoản không gắn tổ chức: không được truy cập tenant nào theo header.
-     */
+    */
     protected function isCrossTenant(Request $request, Organization $organization): bool
     {
         $user = $request->user();
@@ -140,7 +140,7 @@ class EnsureTenantContext
 
     /**
      * Đưa tổ chức vào ngữ cảnh + attributes của request.
-     */
+    */
     protected function bind(Request $request, Organization $organization): void
     {
         $this->context->set($organization);

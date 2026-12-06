@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ config('app.name') }} — Nền tảng quản lý điểm danh thông minh đa tổ chức</title>
-    <meta name="description" content="Nền tảng quản lý điểm danh thông minh cho đại học, trường học, trung tâm đào tạo và doanh nghiệp — QR động, nhận diện khuôn mặt, GPS và báo cáo thời gian thực.">
+    <meta name="description" content="Nền tảng quản lý điểm danh thông minh cho đại học, trường học, trung tâm đào tạo và doanh nghiệp — nhận diện khuôn mặt, GPS và báo cáo thời gian thực.">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet">
@@ -47,7 +47,7 @@
             <div class="row align-items-center g-5">
                 <div class="col-lg-7">
                     <span class="sap-landing-badge">
-                        <i class="bi bi-stars me-1"></i>QR động · Nhận diện khuôn mặt · GPS · Realtime
+                        <i class="bi bi-stars me-1"></i>Nhận diện khuôn mặt · GPS · Realtime
                     </span>
 
                     <h1 class="sap-landing-title">
@@ -98,19 +98,7 @@
                             <span class="small text-muted">Buổi học buổi sáng — Lớp KH01</span>
                         </div>
 
-                        <div class="sap-landing-qr">
-                            <div class="sap-landing-qr-grid">
-                                @for ($i = 0; $i < 64; $i++)
-                                    <span class="{{ ($i * 7 + 3) % 5 < 2 ? 'is-dark' : '' }}"></span>
-                                @endfor
-                            </div>
-                            <div class="sap-landing-qr-caption">
-                                <i class="bi bi-phone me-1"></i>Quét mã để điểm danh
-                            </div>
-                        </div>
-
                         <ul class="sap-landing-methods">
-                            <li><i class="bi bi-qr-code-scan"></i><span>QR động</span><small>Chống phát lại</small></li>
                             <li><i class="bi bi-person-bounding-box"></i><span>Khuôn mặt</span><small>Liveness</small></li>
                             <li><i class="bi bi-geo-alt-fill"></i><span>GPS</span><small>Geofence</small></li>
                             <li><i class="bi bi-pencil-square"></i><span>Thủ công</span><small>Có lý do</small></li>
@@ -137,14 +125,13 @@
                 @php
                     $features = [
                         ['bi-diagram-3', 'Cơ cấu tổ chức dạng cây', 'Khoa / phòng ban / bộ môn lồng nhau, phân quyền phạm vi dữ liệu theo từng đơn vị.'],
-                        ['bi-shield-lock', 'Phân quyền 2 tầng', 'Quản trị nền tảng và tổ chức độc lập, 7 vai trò chuẩn cùng vai trò tùy chỉnh.'],
-                        ['bi-qr-code-scan', 'Điểm danh QR động', 'Mã ký HMAC-SHA256, TTL ngắn, nonce chống chụp màn hình và phát lại.'],
-                        ['bi-person-bounding-box', 'Nhận diện khuôn mặt', 'InsightFace + liveness chống giả mạo, embedding mã hóa AES-256-GCM.'],
-                        ['bi-geo-alt', 'Điểm danh GPS', 'Geofence Haversine, phát hiện GPS giả lập 5 lớp, kiểm tra hoàn toàn phía máy chủ.'],
-                        ['bi-broadcast', 'Cập nhật realtime', 'Kết quả điểm danh hiển thị tức thì trên màn hình giảng viên, có fallback polling.'],
-                        ['bi-bar-chart-line', 'Báo cáo & xuất Excel', 'Tổng hợp theo đơn vị/lớp/khóa học, xuất Excel nền, so sánh 2 kỳ bằng snapshot.'],
-                        ['bi-cash-stack', 'Gói dịch vụ & hạn mức', 'Theo dõi hạn dùng, cảnh báo hạn dùng 7/3/1 ngày, tự khoá khi quá hạn.'],
-                        ['bi-shield-check', 'Bảo mật & tuân thủ', 'MFA TOTP, IP whitelist, mã hóa cột nhạy cảm, nhật ký kiểm toán, CSP.'],
+                        ['bi-shield-lock', 'Phân quyền nhiều tầng', 'Quản trị nền tảng và tổ chức độc lập, nhiều vai trò chuẩn cùng vai trò tùy chỉnh.'],
+                        ['bi-person-bounding-box', 'Nhận diện khuôn mặt', 'Chống giả mạo bằng thử thách quay đầu, dữ liệu khuôn mặt được mã hóa.'],
+                        ['bi-geo-alt', 'Điểm danh GPS', 'Giới hạn theo bán kính, phát hiện vị trí giả lập, kiểm tra phía máy chủ.'],
+                        ['bi-broadcast', 'Cập nhật tức thì', 'Kết quả điểm danh hiển thị ngay trên màn hình giảng viên.'],
+                        ['bi-bar-chart-line', 'Báo cáo & xuất Excel', 'Tổng hợp theo đơn vị/lớp/khóa học, xuất Excel và so sánh 2 kỳ.'],
+                        ['bi-cash-stack', 'Gói dịch vụ & hạn mức', 'Theo dõi hạn dùng, cảnh báo trước khi hết hạn, tự khoá khi quá hạn.'],
+                        ['bi-shield-check', 'Bảo mật & tuân thủ', 'Xác thực 2 bước, giới hạn IP, mã hóa dữ liệu nhạy cảm, nhật ký kiểm toán.'],
                     ];
                 @endphp
 
@@ -172,7 +159,7 @@
             <div class="row g-4">
                 @php
                     $audiences = [
-                        ['bi-mortarboard', 'Trường Đại học / Cao đẳng', 'Theo dõi chuyên cần theo lớp, khoa và học kỳ; đối soát chuyên cần khi học kỳ kết thúc.'],
+                        ['bi-mortarboard', 'Trường Đại học / Cao đẳng', 'Theo dõi điểm danh đúng giờ theo lớp, khoa và học kỳ; đối soát kết quả điểm danh khi học kỳ kết thúc.'],
                         ['bi-backpack', 'Trường Phổ thông', 'Điểm danh theo tiết học, kết hợp điểm danh gương mặt cho học sinh nhỏ tuổi.'],
                         ['bi-mortarboard-fill', 'Trung tâm đào tạo', 'Quản lý học viên theo khóa học, thu thập ý kiến và chứng nhận hoàn thành.'],
                         ['bi-building', 'Doanh nghiệp', 'Chấm công theo ca / khu vực làm việc, tích hợp GPS và điểm danh khuôn mặt.'],
@@ -205,7 +192,7 @@
                     $steps = [
                         ['1', 'Đăng ký tổ chức', 'Gửi hồ sơ tổ chức kèm thông tin liên hệ. Super Admin duyệt và kích hoạt.', 'bi-building-add'],
                         ['2', 'Thiết lập cơ cấu & thành viên', 'Tạo khoa/phòng ban, lớp, khóa học; nhập thành viên bằng CSV hoặc mã mời.', 'bi-diagram-3'],
-                        ['3', 'Bắt đầu điểm danh', 'Mở phiên điểm danh, sinh mã QR hoặc bật nhận diện khuôn mặt / GPS cho lớp.', 'bi-qr-code-scan'],
+                        ['3', 'Bắt đầu điểm danh', 'Mở phiên điểm danh, bật nhận diện khuôn mặt / GPS cho lớp.', 'bi-person-bounding-box'],
                     ];
                 @endphp
 

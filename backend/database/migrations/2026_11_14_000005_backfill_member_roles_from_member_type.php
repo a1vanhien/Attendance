@@ -7,15 +7,15 @@ use Illuminate\Support\Facades\DB;
  * Gán vai trò cho mọi thành viên / tài khoản dựa trên `member_type` cũ.
  *
  * Ánh xạ `member_type` → vai trò:
- *   - `student`, `trainee`   → `student`    (Sinh viên)
- *   - `lecturer`, `employee` → `instructor` (Giảng viên)
- *   - `manager`              → `dept-head`  (Trưởng khoa)
- *   - `other`                → `student`
+ * - `student`, `trainee`   → `student`    (Sinh viên)
+ * - `lecturer`, `employee` → `instructor` (Giảng viên)
+ * - `manager`              → `dept-head`  (Trưởng khoa)
+ * - `other`                → `student`
  *
  * Quy tắc: **mỗi tài khoản / thành viên chỉ có đúng 1 vai trò** — vai trò cũ
  * bị xoá, vai trò mới được gán. Chủ tổ chức (`org-owner`) được giữ nguyên
  * (không bị hạ cấp dù `member_type` là `student`).
- */
+*/
 return new class extends Migration
 {
     /** @var array<string, string> */

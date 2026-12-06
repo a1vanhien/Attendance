@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Organization;
 
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
 use App\Http\Controllers\Controller;
 use App\Models\ClassRoom;
 use App\Models\Course;
@@ -14,9 +15,12 @@ use Illuminate\Validation\Rule;
 
 /**
  * Quản lý khóa học / môn học.
+ * /
  */
 class CourseController extends Controller
 {
+    use RendersUnpaginatedLists;
+
     public function index(Request $request)
     {
         $organization = $this->organization($request);
@@ -32,9 +36,9 @@ class CourseController extends Controller
             })
             ->when($request->filled('type'), fn ($query) => $query->where('type', $request->input('type')))
             ->when($request->filled('department_id'), fn ($query) => $query->where('department_id', $request->input('department_id')))
-            ->orderBy('name')
-            ->paginate(20)
-            ->withQueryString();
+            ->orderBy('name');
+
+        $courses = $this->listResults($courses);
 
         return view('organization.courses.index', [
             'organization' => $organization,
@@ -142,6 +146,7 @@ class CourseController extends Controller
 
     /**
      * @return array<string, mixed>
+     * /
      */
     protected function validated(Request $request, Organization $organization, ?Course $ignore = null): array
     {
@@ -165,6 +170,7 @@ class CourseController extends Controller
 
     /**
      * @return Collection<int, Department>
+     * /
      */
     protected function departments(Organization $organization)
     {

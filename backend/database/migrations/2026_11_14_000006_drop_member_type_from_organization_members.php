@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * "Loại thành viên" đã được gộp vào "Vai trò": mỗi vai trò hệ thống mang sẵn
  * `roles.member_kind` (`student` / `teacher` / `staff`), nên cột này thừa.
- */
+*/
 return new class extends Migration
 {
     public function up(): void

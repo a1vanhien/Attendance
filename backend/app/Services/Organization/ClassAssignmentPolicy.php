@@ -16,40 +16,40 @@ use App\Models\OrganizationProfile;
  *
  * Cấu hình được lưu trong `organization_profiles.settings_json` (cùng chỗ
  * với cờ `avatar_auto_from_face`) — không cần migration mới.
- */
+*/
 class ClassAssignmentPolicy
 {
     /**
      * Key cấu hình trong `organization_profiles.settings_json`.
-     */
+    */
     public const SETTING_KEY = 'max_classes_per_teacher';
 
     /**
      * Key cấu hình số giảng viên chủ nhiệm tối đa mỗi lớp trong
      * `organization_profiles.settings_json`.
-     */
+    */
     public const SETTING_MAX_TEACHERS_PER_CLASS = 'max_teachers_per_class';
 
     /**
      * Giá trị mặc định khi tổ chức chưa cấu hình.
-     */
+    */
     public const DEFAULT_MAX = 1;
 
     /**
      * Giá trị tối đa cho phép cấu hình.
-     */
+    */
     public const MAX_ALLOWED = 50;
 
     /**
      * Giá trị tối đa cho phép cấu hình số giảng viên mỗi lớp.
-     */
+    */
     public const MAX_TEACHERS_PER_CLASS_ALLOWED = 10;
 
     /**
      * Số lớp tối đa mà 1 giảng viên được phụ trách.
      *
      * Đọc trực tiếp qua quan hệ để tránh cache cũ.
-     */
+    */
     public function maxClassesPerTeacher(Organization $organization): int
     {
         $settings = $organization->profile()->first()?->settings_json ?? [];
@@ -65,7 +65,7 @@ class ClassAssignmentPolicy
 
     /**
      * Lưu cấu hình số lớp tối đa.
-     */
+    */
     public function setMaxClassesPerTeacher(Organization $organization, int $max): void
     {
         $profile = $organization->profile()->first();
@@ -90,7 +90,7 @@ class ClassAssignmentPolicy
      *
      * Mặc định là 1 — tổ chức có thể cấu hình trong tab "Cài đặt tổ chức"
      * → "Cấu trúc" (cho phép 1 lớp có nhiều giảng viên chủ nhiệm).
-     */
+    */
     public function maxTeachersPerClass(Organization $organization): int
     {
         $settings = $organization->profile()->first()?->settings_json ?? [];
@@ -106,7 +106,7 @@ class ClassAssignmentPolicy
 
     /**
      * Lưu cấu hình số giảng viên chủ nhiệm tối đa mỗi lớp.
-     */
+    */
     public function setMaxTeachersPerClass(Organization $organization, int $max): void
     {
         $profile = $organization->profile()->first();
@@ -134,7 +134,7 @@ class ClassAssignmentPolicy
      *
      * @param  int  $count  Số lớp đang được chọn.
      * @return string|null Thông báo lỗi, hoặc `null` nếu hợp lệ.
-     */
+    */
     public function validateCount(Organization $organization, int $count): ?string
     {
         $max = $this->maxClassesPerTeacher($organization);
@@ -155,7 +155,7 @@ class ClassAssignmentPolicy
      *
      * @param  int  $count  Số lớp đang được chọn.
      * @return string|null Thông báo lỗi, hoặc `null` nếu hợp lệ.
-     */
+    */
     public function validateStudentClassCount(int $count): ?string
     {
         if ($count <= 1) {
@@ -170,7 +170,7 @@ class ClassAssignmentPolicy
      *
      * @param  int  $count  Số giảng viên đang phụ trách lớp (đã tính cả người mới).
      * @return string|null Thông báo lỗi, hoặc `null` nếu hợp lệ.
-     */
+    */
     public function validateClassTeacherCount(Organization $organization, int $count): ?string
     {
         $max = $this->maxTeachersPerClass($organization);

@@ -17,12 +17,12 @@ use Illuminate\Validation\ValidationException;
  *
  * Mô hình 4 tầng:
  *
- *   Super Admin  → duyệt yêu cầu thuê bao, kích hoạt tổ chức
- *   Tổ chức      → tự chọn gói và gửi yêu cầu
+ * Super Admin  → duyệt yêu cầu thuê bao, kích hoạt tổ chức
+ * Tổ chức      → tự chọn gói và gửi yêu cầu
  *
  * Yêu cầu được tạo ở trạng thái `pending`; Super Admin duyệt thì thuê bao
  * chuyển sang `active` và tổ chức được kích hoạt (nếu đang chờ duyệt).
- */
+*/
 class SubscriptionRequestService
 {
     public function __construct(
@@ -35,8 +35,8 @@ class SubscriptionRequestService
      * Tổ chức gửi yêu cầu thuê bao.
      *
      * @throws ValidationException khi tổ chức đã có yêu cầu đang chờ hoặc
-     *                            thuê bao đang hiệu lực.
-     */
+     * thuê bao đang hiệu lực.
+    */
     public function request(Organization $organization, Plan $plan, ?User $requestedBy = null, ?string $notes = null): Subscription
     {
         if (! $plan->is_active) {
@@ -84,7 +84,7 @@ class SubscriptionRequestService
 
     /**
      * Super Admin duyệt yêu cầu thuê bao.
-     */
+    */
     public function approve(Subscription $subscription, ?int $approvedBy = null): Subscription
     {
         DB::transaction(function () use ($subscription, $approvedBy): void {
@@ -131,7 +131,7 @@ class SubscriptionRequestService
 
     /**
      * Super Admin từ chối yêu cầu thuê bao.
-     */
+    */
     public function reject(Subscription $subscription, ?string $reason = null): Subscription
     {
         $subscription->update([
@@ -151,7 +151,7 @@ class SubscriptionRequestService
 
     /**
      * Thông báo tới chủ tổ chức.
-     */
+    */
     protected function notifyOwner(Organization $organization, Subscription $subscription, string $result, ?string $reason = null): void
     {
         $owner = $organization->owner;
@@ -186,7 +186,7 @@ class SubscriptionRequestService
 
     /**
      * Thông báo tới các Super Admin nền tảng.
-     */
+    */
     protected function notifyPlatformAdmins(Organization $organization, Plan $plan, Subscription $subscription): void
     {
         $admin = User::query()->where('is_platform_admin', true)->first();

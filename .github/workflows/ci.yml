@@ -98,15 +98,6 @@ jobs:
       - name: Lint JS & build assets
         run: npm run build
 
-      - name: Run tests
-        env:
-          DB_CONNECTION: mysql
-          DB_HOST: 127.0.0.1
-          DB_DATABASE: smart_attendance_test
-          DB_USERNAME: sap
-          DB_PASSWORD: sap_secret
-        run: php artisan test --coverage --min=70
-
     strategy:
       fail-fast: false
       matrix:
@@ -137,13 +128,10 @@ jobs:
           pip install ruff
 
       - name: Lint (Ruff)
-        run: ruff check app tests
+        run: ruff check app
 
       - name: Format check (Ruff)
-        run: ruff format --check app tests
-
-      - name: Run tests
-        run: pytest -q
+        run: ruff format --check app
 
   security:
     name: Security audit

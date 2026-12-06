@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * Chức năng "Lời mời thành viên" đã được xoá khỏi hệ thống — thành viên được
  * tạo trực tiếp từ trang "Tài khoản" với mật khẩu ban đầu là ngày sinh.
  * Các bản ghi cũ đang ở trạng thái `invited` được chuyển sang `active`.
- */
+*/
 return new class extends Migration
 {
     public function up(): void

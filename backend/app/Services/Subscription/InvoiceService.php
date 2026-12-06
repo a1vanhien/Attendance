@@ -21,17 +21,17 @@ use Illuminate\Support\Facades\Storage;
  * tổ chức chuyển khoản, Super Admin ghi nhận thanh toán kèm biên nhận.
  *
  * Quy tắc:
- *  - Số hóa đơn `INV-{yyyymm}-{seq}` — duy nhất toàn hệ thống.
- *  - Biên nhận lưu trên disk `local` (private), tải xuống qua route có
- *    kiểm tra quyền (không phục vụ trực tiếp qua `public/`).
- *  - Ghi nhận thanh toán tự động gia hạn thuê bao nếu hóa đơn gắn với
- *    một subscription đang hoạt động.
- */
+ * - Số hóa đơn `INV-{yyyymm}-{seq}` — duy nhất toàn hệ thống.
+ * - Biên nhận lưu trên disk `local` (private), tải xuống qua route có
+ * kiểm tra quyền (không phục vụ trực tiếp qua `public/`).
+ * - Ghi nhận thanh toán tự động gia hạn thuê bao nếu hóa đơn gắn với
+ * một subscription đang hoạt động.
+*/
 class InvoiceService
 {
     /**
      * Định dạng số tiền theo chuẩn VND.
-     */
+    */
     public static function formatAmount(float $amount, string $currency = 'VND'): string
     {
         if ($currency === 'VND') {
@@ -45,7 +45,7 @@ class InvoiceService
      * Tạo hóa đơn từ gói dịch vụ.
      *
      * @param  array{items?: array<int, array{description: string, quantity?: int, unit_price?: float}>, period_start?: string|null, period_end?: string|null, due_at?: string|null, discount?: float|null, tax_amount?: float|null, payment_method?: string|null, note?: string|null, subscription_id?: int|null}  $data
-     */
+    */
     public function createForSubscription(
         Organization $organization,
         Subscription $subscription,
@@ -110,7 +110,7 @@ class InvoiceService
      * Ghi nhận thanh toán thủ công.
      *
      * @param  array{reference_code?: string|null, note?: string|null, renew_days?: int|null}  $data
-     */
+    */
     public function markPaid(Invoice $invoice, array $data = [], ?int $paidBy = null): Invoice
     {
         DB::transaction(function () use ($invoice, $data): void {
@@ -141,9 +141,18 @@ class InvoiceService
 
     /**
      * Đính kèm biên nhận thanh toán.
+     *
+     * @throws \App\Exceptions\QuotaExceededException khi vượt hạn mức dung
+     *         lượng lưu trữ của gói dịch vụ.
      */
     public function attachEvidence(Invoice $invoice, UploadedFile $file, ?int $uploadedBy = null): InvoiceEvidence
     {
+        $organization = $invoice->organization;
+
+        if ($organization !== null) {
+            app(StorageQuotaService::class)->assertCanStore($organization, (int) $file->getSize());
+        }
+
         $path = $file->store('invoices/'.$invoice->getKey(), 'local');
 
         return InvoiceEvidence::query()->create([
@@ -160,7 +169,7 @@ class InvoiceService
      * Danh sách biên nhận của hóa đơn.
      *
      * @return Collection<int, InvoiceEvidence>
-     */
+    */
     public function evidences(Invoice $invoice): Collection
     {
         return InvoiceEvidence::query()
@@ -171,7 +180,7 @@ class InvoiceService
 
     /**
      * Đường dẫn tuyệt đối của biên nhận trên disk private.
-     */
+    */
     public static function evidencePath(InvoiceEvidence $evidence): string
     {
         return Storage::disk('local')->path($evidence->path);
@@ -179,7 +188,7 @@ class InvoiceService
 
     /**
      * Đánh dấu hóa đơn quá hạn (job định kỳ).
-     */
+    */
     public function markOverdue(int $graceDays = 0): int
     {
         $cutoff = now()->subDays($graceDays)->toDateString();
@@ -194,7 +203,7 @@ class InvoiceService
 
     /**
      * Sinh số hóa đơn dạng INV-{yyyymm}-{seq}.
-     */
+    */
     public function nextInvoiceNumber(): string
     {
         $prefix = 'INV-'.now()->format('Ym');
@@ -212,7 +221,7 @@ class InvoiceService
      * Tổng hợp doanh thu theo tháng (dashboard nền tảng).
      *
      * @return array<string, float>
-     */
+    */
     public function revenueByMonth(int $months = 6): array
     {
         $result = [];

@@ -19,19 +19,19 @@ use Illuminate\Support\Str;
  * Quản lý vòng đời phiên điểm danh (Giai đoạn 3).
  *
  * Trách nhiệm:
- *  - Tạo phiên với mã ngắn duy nhất trong tổ chức.
- *  - Mở / đóng / huỷ phiên.
- *  - Khi đóng phiên: đánh dấu `absent` cho thành viên chưa điểm danh.
- *  - Đảm bảo danh sách thành viên dự kiến của phiên được ghi vào
- *    `attendance_records` (trạng thái `pending`).
- */
+ * - Tạo phiên với mã ngắn duy nhất trong tổ chức.
+ * - Mở / đóng / huỷ phiên.
+ * - Khi đóng phiên: đánh dấu `absent` cho thành viên chưa điểm danh.
+ * - Đảm bảo danh sách thành viên dự kiến của phiên được ghi vào
+ * `attendance_records` (trạng thái `pending`).
+*/
 class AttendanceSessionService
 {
     /**
      * Tạo phiên điểm danh mới.
      *
      * @param  array<string, mixed>  $data
-     */
+    */
     public function create(Organization $organization, array $data, ?int $createdBy = null): AttendanceSession
     {
         $allowedMethods = $this->normalizeMethods(
@@ -41,7 +41,6 @@ class AttendanceSessionService
         return DB::transaction(function () use ($organization, $data, $createdBy, $allowedMethods): AttendanceSession {
             $session = AttendanceSession::query()->create([
                 'organization_id' => $organization->getKey(),
-                'class_id' => $data['class_id'] ?? null,
                 'teaching_course_id' => $data['teaching_course_id'] ?? null,
                 'session_code' => $this->uniqueSessionCode($organization),
                 'title' => $data['title'],
@@ -55,7 +54,6 @@ class AttendanceSessionService
                 'gps_radius_m' => $data['gps_radius_m'] ?? config('attendance.geofence.default_radius_m'),
                 'gps_latitude' => $data['gps_latitude'] ?? null,
                 'gps_longitude' => $data['gps_longitude'] ?? null,
-                'qr_ttl_seconds' => $data['qr_ttl_seconds'] ?? config('attendance.qr.ttl_seconds'),
                 'status' => 'scheduled',
                 'created_by' => $createdBy,
             ]);
@@ -71,7 +69,7 @@ class AttendanceSessionService
 
     /**
      * Mở phiên điểm danh.
-     */
+    */
     public function open(AttendanceSession $session): AttendanceSession
     {
         abort_if($session->status === 'closed', 422, 'Phiên điểm danh đã đóng.');
@@ -90,7 +88,7 @@ class AttendanceSessionService
 
     /**
      * Đóng phiên và đánh dấu vắng mặt cho thành viên chưa điểm danh.
-     */
+    */
     public function close(AttendanceSession $session, ?int $closedBy = null): AttendanceSession
     {
         abort_if($session->status === 'cancelled', 422, 'Phiên điểm danh đã bị huỷ.');
@@ -107,7 +105,7 @@ class AttendanceSessionService
 
     /**
      * Huỷ phiên — không đánh dấu vắng mặt.
-     */
+    */
     public function cancel(AttendanceSession $session): AttendanceSession
     {
         abort_if($session->status === 'closed', 422, 'Phiên điểm danh đã đóng, không thể huỷ.');
@@ -122,7 +120,7 @@ class AttendanceSessionService
 
     /**
      * Đánh dấu vắng mặt cho các record còn `pending`.
-     */
+    */
     public function markAbsentForPending(AttendanceSession $session, ?int $changedBy = null): int
     {
         $records = AttendanceRecord::query()
@@ -157,7 +155,7 @@ class AttendanceSessionService
      * Đồng bộ danh sách thành viên dự kiến của phiên.
      *
      * @param  array<int, int>|null  $participantIds
-     */
+    */
     public function syncParticipants(AttendanceSession $session, ?array $participantIds): void
     {
         $memberIds = $this->resolveParticipantIds($session, $participantIds);
@@ -183,7 +181,7 @@ class AttendanceSessionService
 
     /**
      * Bảo đảm record `pending` tồn tại cho mọi thành viên dự kiến.
-     */
+    */
     public function ensurePendingRecords(AttendanceSession $session): int
     {
         $memberIds = $this->resolveParticipantIds($session, null);
@@ -217,7 +215,7 @@ class AttendanceSessionService
      * Thống kê nhanh một phiên.
      *
      * @return array{total: int, present: int, late: int, absent: int, excused: int, pending: int}
-     */
+    */
     public function statistics(AttendanceSession $session): array
     {
         $counts = AttendanceRecord::query()
@@ -237,8 +235,61 @@ class AttendanceSessionService
     }
 
     /**
+     * Thống kê theo PHƯƠNG THỨC điểm danh của một phiên.
+     *
+     * Trả về danh sách dùng để hiển thị icon (khuôn mặt / GPS) kèm số lượt
+     * điểm danh theo từng phương thức.
+     *
+     * KHÔNG hiển thị "thủ công" vì giảng viên luôn có thể điểm danh thủ công
+     * từ lưới kết quả — đó là chức năng sẵn có, không phải phương thức
+     * được cấu hình khi tạo phiên.
+     *
+     * @return array<int, array{key: string, label: string, icon: string, count: int, enabled: bool}>
+    */
+    public function methodStatistics(AttendanceSession $session): array
+    {
+        $counts = AttendanceRecord::query()
+            ->where('session_id', $session->getKey())
+            ->whereNotNull('method')
+            ->selectRaw('method, COUNT(*) as total')
+            ->groupBy('method')
+            ->pluck('total', 'method');
+
+        $allowed = $session->allowed_methods ?: [];
+
+        // Thứ tự hiển thị cố định: khuôn mặt → GPS.
+        $definitions = [
+            'face' => ['label' => 'Khuôn mặt', 'icon' => 'bi-person-bounding-box'],
+            'gps' => ['label' => 'GPS', 'icon' => 'bi-geo-alt-fill'],
+        ];
+
+        $result = [];
+
+        foreach ($definitions as $key => $meta) {
+            $count = (int) ($counts[$key] ?? 0);
+
+            // Chỉ hiện phương thức đã bật cho phiên HOẶC đã có lượt điểm danh.
+            $enabled = in_array($key, $allowed, true);
+
+            if (! $enabled && $count === 0) {
+                continue;
+            }
+
+            $result[] = [
+                'key' => $key,
+                'label' => $meta['label'],
+                'icon' => $meta['icon'],
+                'count' => $count,
+                'enabled' => $enabled,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
      * Sinh mã phiên ngắn, duy nhất trong tổ chức.
-     */
+    */
     public function uniqueSessionCode(Organization $organization): string
     {
         $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -270,7 +321,7 @@ class AttendanceSessionService
      *
      * @param  array<int, int>|null  $participantIds
      * @return array<int, int>
-     */
+    */
     protected function resolveParticipantIds(AttendanceSession $session, ?array $participantIds): array
     {
         if (is_array($participantIds) && $participantIds !== []) {
@@ -282,28 +333,15 @@ class AttendanceSessionService
             return $this->resolveTeachingCourseParticipantIds($session);
         }
 
-        if ($session->class_id === null) {
-            return [];
-        }
-
-        $classroom = ClassRoom::query()->find($session->class_id);
-
-        if ($classroom === null) {
-            return [];
-        }
-
-        return $classroom->members()
-            ->wherePivot('role', 'student')
-            ->pluck('organization_members.id')
-            ->map(fn ($id): int => (int) $id)
-            ->all();
+        // Không có danh sách sinh viên được chọn → không có ai.
+        return [];
     }
 
     /**
      * Sinh viên tham gia khóa học (nguồn sự thật `teaching_course_members`).
      *
      * @return array<int, int>
-     */
+    */
     protected function resolveTeachingCourseParticipantIds(AttendanceSession $session): array
     {
         return TeachingCourseMember::query()
@@ -322,7 +360,7 @@ class AttendanceSessionService
      * Chuẩn hoá danh sách phương thức điểm danh được phép.
      *
      * @return array<int, string>
-     */
+    */
     public function normalizeMethods(mixed $methods): array
     {
         if (is_string($methods)) {
@@ -333,7 +371,12 @@ class AttendanceSessionService
             $methods = [];
         }
 
-        $allowed = config('attendance.methods', ['qr', 'face', 'gps', 'manual']);
+        // "manual" vẫn được chấp nhận (tương thích phiên cũ) nhưng không
+        // hiển thị cho người dùng khi chọn phương thức khi tạo phiên.
+        $allowed = array_merge(
+            config('attendance.methods', ['face', 'gps']),
+            config('attendance.internal_methods', ['manual']),
+        );
 
         $normalized = array_values(array_unique(array_filter(
             array_map(fn ($item): string => strtolower(trim((string) $item)), $methods),
@@ -347,7 +390,7 @@ class AttendanceSessionService
      * Phương thức mặc định của tổ chức (theo cấu hình `attendance_methods`).
      *
      * @return array<int, string>
-     */
+    */
     public function defaultMethods(Organization $organization): array
     {
         $configured = AttendanceMethod::query()
@@ -357,7 +400,7 @@ class AttendanceSessionService
             ->all();
 
         if ($configured === []) {
-            return ['qr', 'manual'];
+            return ['manual'];
         }
 
         return $this->normalizeMethods($configured);
@@ -367,7 +410,7 @@ class AttendanceSessionService
      * Các phương thức đang được bật của tổ chức.
      *
      * @return Collection<int, AttendanceMethod>
-     */
+    */
     public function enabledMethods(Organization $organization): Collection
     {
         return AttendanceMethod::query()
@@ -378,12 +421,12 @@ class AttendanceSessionService
 
     /**
      * Thành viên hợp lệ có thể điểm danh trong phiên.
-     */
+    */
     public function participant(AttendanceSession $session, int $memberId): ?OrganizationMember
     {
         $member = OrganizationMember::query()
             ->where('organization_id', $session->organization_id)
-            ->where('status', 'active')
+            ->whereIn('status', OrganizationMember::accessibleStatuses())
             ->find($memberId);
 
         if ($member === null) {
@@ -401,23 +444,12 @@ class AttendanceSessionService
             }
         }
 
-        if ($session->class_id !== null) {
-            $inClass = ClassRoom::query()
-                ->whereKey($session->class_id)
-                ->whereHas('members', fn ($query) => $query->where('organization_members.id', $memberId))
-                ->exists();
-
-            if (! $inClass) {
-                return null;
-            }
-        }
-
         return $member;
     }
 
     /**
      * Nhãn tiếng Việt của trạng thái phiên.
-     */
+    */
     public static function statusLabel(?string $status): string
     {
         return match ($status) {

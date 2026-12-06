@@ -171,6 +171,31 @@
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
         </div>
+
+        {{-- Ngành: BẮT BUỘC — ngành thuộc khoa đã chọn. Chỉ hiện các ngành
+             thuộc khoa đang chọn (JS lọc theo khoa). --}}
+        @if (($majors ?? collect())->isNotEmpty())
+            <div class="col-12 col-md-6">
+                <label for="mf_major_id" class="form-label small fw-medium">
+                    Ngành <span class="text-danger">*</span>
+                </label>
+                <select name="major_id" id="mf_major_id" required
+                        class="form-select form-select-sm @error('major_id') is-invalid @enderror"
+                        data-sap-major-select>
+                    <option value="">— Chọn khoa trước —</option>
+                    @foreach ($majors as $major)
+                        <option value="{{ $major->getKey() }}"
+                                data-parent-id="{{ $major->parent_id ?? '' }}"
+                                @selected((int) old('major_id', $member?->department_id) === $major->getKey())>
+                            {{ $major->name }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('major_id')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+        @endif
     @endif
 
     {{-- Trạng thái: luôn mặc định "Đang hoạt động" — không cho chọn.
@@ -209,8 +234,7 @@
         </div>
     @elseif ($vertical->hasClasses ?? false)
         {{-- Chọn lớp: giáo viên (phụ trách) hoặc sinh viên (đang học).
-             Dùng dropdown đơn giản, đồng bộ với ô chọn Khoa.
-             Với vai trò "Trưởng khoa" → ẩn khối này (JS tự ẩn). --}}
+             Dùng dropdown đơn giản, đồng bộ với ô chọn Khoa. --}}
         <div class="col-12" data-sap-role-block="classes">
             <label for="mf_classes_select" class="form-label small fw-medium"
                    data-sap-role-label="classes"

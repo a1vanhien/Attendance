@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
 use Illuminate\Contracts\View\View;
@@ -17,9 +18,12 @@ use Illuminate\Http\Request;
  * Khác với `member.notifications.index` (chỉ dành cho cổng thành viên),
  * route này không yêu cầu permission cụ thể nên mọi vai trò đã đăng nhập
  * đều truy cập được.
+ * /
  */
 class NotificationInboxController extends Controller
 {
+    use RendersUnpaginatedLists;
+
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -45,9 +49,9 @@ class NotificationInboxController extends Controller
                     ? $query->whereNull('read_at')
                     : $query->whereNotNull('read_at');
             })
-            ->orderByDesc('created_at')
-            ->paginate(20)
-            ->withQueryString();
+            ->orderByDesc('created_at');
+
+        $notifications = $this->listResults($notifications);
 
         return view('notifications.index', [
             'organization' => $organization,
@@ -58,6 +62,7 @@ class NotificationInboxController extends Controller
 
     /**
      * Đánh dấu đã đọc một thông báo.
+     * /
      */
     public function markAsRead(Request $request, Notification $notification): RedirectResponse
     {
@@ -73,6 +78,7 @@ class NotificationInboxController extends Controller
 
     /**
      * Đánh dấu đã đọc toàn bộ.
+     * /
      */
     public function markAllAsRead(Request $request): RedirectResponse
     {

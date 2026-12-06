@@ -11,6 +11,7 @@ use App\Http\Controllers\Web\NotificationBadgeController;
 use App\Http\Controllers\Web\NotificationInboxController;
 use App\Http\Controllers\Web\PasswordChangeController;
 use App\Http\Controllers\Web\PasswordResetController;
+use App\Http\Controllers\Web\Payment\PaymentWebhookController;
 use App\Http\Controllers\Web\RegisterController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,7 +48,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'mfa'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // Đổi mật khẩu bắt buộc (khi quản trị viên đặt lại mật khẩu) — GĐ9 bổ sung
@@ -88,8 +89,18 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/mfa/setup', [MfaController::class, 'setup'])->name('mfa.setup');
     Route::post('/mfa/setup', [MfaController::class, 'confirm'])->name('mfa.confirm');
-    Route::post('/mfa/verify', [MfaController::class, 'verify'])->name('mfa.verify');
+    Route::get('/mfa/verify', [MfaController::class, 'showVerify'])->name('mfa.verify');
+    Route::post('/mfa/verify', [MfaController::class, 'verify'])->name('mfa.verify.submit');
     Route::post('/mfa/disable', [MfaController::class, 'disable'])->name('mfa.disable');
+
+    // RESET 2FA cho tài khoản cấp dưới.
+    //
+    // Quyền được kiểm tra trong controller (`MfaController::canResetMfa`):
+    //  - Super Admin nền tảng -> reset được cho mọi tài khoản.
+    //  - Chủ tổ chức / quản trị có `organization.security.manage` -> reset
+    //    được cho tài khoản thuộc tổ chức của họ.
+    Route::post('/mfa/reset/{user}', [MfaController::class, 'reset'])
+        ->name('mfa.reset');
 });
 
 /*
@@ -119,7 +130,7 @@ Route::middleware('auth')->group(function () {
 
 Route::get('/', HomeController::class)->name('home');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'mfa'])->group(function () {
     // Badge & danh sách nhanh thông báo (GĐ9 — bổ sung)
     Route::get('/notifications/unread-count', [NotificationBadgeController::class, 'unread'])->name('notifications.unread-count');
     Route::get('/notifications/recent', [NotificationBadgeController::class, 'recent'])->name('notifications.recent');
@@ -130,7 +141,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/{notification}/read', [NotificationInboxController::class, 'markAsRead'])->name('notifications.read');
 });
 
-Route::middleware(['auth', 'tenant'])->group(function () {
+Route::middleware(['auth', 'tenant', 'mfa'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::prefix(config('tenant.path_prefix', 'org'))
@@ -161,6 +172,23 @@ Route::get('/manifest.webmanifest', function () {
 Route::get('/offline', function () {
     return view('offline');
 })->name('pwa.offline');
+
+/*
+|--------------------------------------------------------------------------
+| Webhook thanh toán (MoMo / ZaloPay)
+|--------------------------------------------------------------------------
+|
+| Cổng thanh toán gọi trực tiếp từ server bên ngoài → route nằm NGOÀI
+| middleware `auth`. Đã được miễn CSRF trong `bootstrap/app.php`.
+|
+| Bảo mật dựa trên xác thực chữ ký HMAC-SHA256 do cổng gửi kèm, cộng
+| với đối soát `amount` + `order_id` trước khi kích hoạt gói.
+|
+*/
+
+Route::post('/payment/webhook/{gateway}', [PaymentWebhookController::class, 'handle'])
+    ->where('gateway', 'momo|zalopay')
+    ->name('payment.webhook');
 
 /*
 |--------------------------------------------------------------------------

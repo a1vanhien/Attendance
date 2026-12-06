@@ -89,9 +89,11 @@
             </table>
         </div>
 
-        @if ($notifications->hasPages())
+        @if ($notifications instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $notifications->hasPages())
             <div class="sap-card-body border-top">
-                {{ $notifications->links() }}
+                @if ($notifications instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+                    {{ $notifications->links() }}
+                @endif
             </div>
         @endif
     </div>

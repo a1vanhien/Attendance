@@ -14,15 +14,15 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * Bảng `teaching_assignments` là nguồn sự thật cho "giáo viên này phụ trách
  * lớp này" — dùng để:
  *
- *   - giới hạn phạm vi giáo viên duyệt yêu cầu điều chỉnh điểm danh;
- *   - xây dựng màn hình "Lớp của tôi";
- *   - hiển thị giáo viên phụ trách trong danh sách thành viên lớp.
+ * - giới hạn phạm vi giáo viên duyệt yêu cầu điều chỉnh điểm danh;
+ * - xây dựng màn hình "Lớp của tôi";
+ * - hiển thị giáo viên phụ trách trong danh sách thành viên lớp.
  *
  * `class_members.role = 'lecturer'` vẫn được giữ để tương thích ngược,
  * nhưng hai bảng được đồng bộ khi gán/huỷ giáo viên khỏi lớp.
  *
  * Bảng này KHÔNG có cột `deleted_at` nên model không dùng SoftDeletes.
- */
+*/
 class TeachingAssignment extends BaseModel
 {
     use BelongsToOrganization;
@@ -40,7 +40,7 @@ class TeachingAssignment extends BaseModel
 
     /**
      * Cô lập tenant.
-     */
+    */
     protected static function booted(): void
     {
         static::addGlobalScope(new OrganizationScope);
@@ -66,7 +66,7 @@ class TeachingAssignment extends BaseModel
 
     /**
      * Phân công còn hiệu lực tại ngày $date không?
-     */
+    */
     public function isActiveOn(?string $date = null): bool
     {
         $date = $date ?? now()->toDateString();

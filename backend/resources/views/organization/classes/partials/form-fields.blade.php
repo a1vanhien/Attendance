@@ -5,18 +5,25 @@
 
     Giữ ID trường ổn định (không thêm hậu tố) vì chỉ có MỘT modal trên trang.
 --}}
+@php
+    $selectedMajorId = (int) old('department_id', $classroom?->department_id);
+    $selectedMajorRow = collect($majors ?? [])->firstWhere('id', $selectedMajorId);
+    $selectedFacultyId = (int) old('faculty_id', $selectedMajorRow['faculty_id'] ?? 0);
+@endphp
+
 <div class="row g-3">
-    <div class="col-12 col-md-4">
+    {{-- Hàng 1: Mã + Tên lớp --}}
+    <div class="col-12 col-md-3">
         <label for="mf_class_code" class="form-label small fw-medium">Mã lớp</label>
         <input type="text" name="code" id="mf_class_code" value="{{ old('code', $classroom?->code) }}"
                class="form-control form-control-sm @error('code') is-invalid @enderror"
-               placeholder="Bỏ trống để hệ thống tự sinh">
+               placeholder="Tự sinh">
         @error('code')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
     </div>
 
-    <div class="col-12 col-md-8">
+    <div class="col-12 col-md-5">
         <label for="mf_class_name" class="form-label small fw-medium">
             Tên lớp <span class="text-danger">*</span>
         </label>
@@ -28,17 +35,56 @@
         @enderror
     </div>
 
-    <div class="col-12 col-md-6">
-        <label for="mf_class_department" class="form-label small fw-medium">
+    <div class="col-12 col-md-4">
+        <label for="mf_class_program" class="form-label small fw-medium">Khóa</label>
+        <select name="course_program_id" id="mf_class_program"
+                class="form-select form-select-sm @error('course_program_id') is-invalid @enderror">
+            <option value="">— Chưa gán —</option>
+            @foreach ($coursePrograms ?? [] as $program)
+                <option value="{{ $program->getKey() }}"
+                        @selected((int) old('course_program_id', $classroom?->course_program_id) === $program->getKey())>
+                    {{ $program->name }}
+                </option>
+            @endforeach
+        </select>
+        @error('course_program_id')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+    </div>
+
+    {{-- Hàng 2: Khoa → Ngành (lọc động) --}}
+    <div class="col-12 col-md-4">
+        <label for="mf_class_faculty" class="form-label small fw-medium">
             {{ $vertical->unitLabel ?? 'Khoa' }} <span class="text-danger">*</span>
         </label>
-        <select name="department_id" id="mf_class_department" required
-                class="form-select form-select-sm @error('department_id') is-invalid @enderror">
+        <select name="faculty_id" id="mf_class_faculty" required
+                class="form-select form-select-sm @error('faculty_id') is-invalid @enderror"
+                data-class-faculty>
             <option value="">— Chọn {{ strtolower($vertical->unitLabel ?? 'khoa') }} —</option>
-            @foreach ($departments as $department)
-                <option value="{{ $department->getKey() }}"
-                        @selected((int) old('department_id', $classroom?->department_id) === $department->getKey())>
-                    {{ $department->name }}
+            @foreach ($faculties ?? [] as $faculty)
+                <option value="{{ $faculty->getKey() }}" @selected($selectedFacultyId === $faculty->getKey())>
+                    {{ $faculty->name }}
+                </option>
+            @endforeach
+        </select>
+        @error('faculty_id')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+    </div>
+
+    <div class="col-12 col-md-4">
+        <label for="mf_class_department" class="form-label small fw-medium">
+            Ngành <span class="text-danger">*</span>
+        </label>
+        <select name="department_id" id="mf_class_department" required
+                class="form-select form-select-sm @error('department_id') is-invalid @enderror"
+                data-class-major>
+            <option value="">— Chọn ngành —</option>
+            @foreach ($majors ?? [] as $major)
+                <option value="{{ $major['id'] }}"
+                        data-faculty-id="{{ $major['faculty_id'] ?? '' }}"
+                        @selected($selectedMajorId === $major['id'])>
+                    {{ $major['name'] }}
                 </option>
             @endforeach
         </select>
@@ -47,7 +93,7 @@
         @enderror
     </div>
 
-    <div class="col-12 col-md-6">
+    <div class="col-12 col-md-4">
         <label for="mf_class_teacher" class="form-label small fw-medium">
             {{ $vertical->teacherLabel ?? 'Giáo viên' }} chủ nhiệm
         </label>
@@ -66,7 +112,8 @@
         @enderror
     </div>
 
-    <div class="col-12 col-md-4">
+    {{-- Hàng 3: Trạng thái --}}
+    <div class="col-12 col-md-3">
         <label for="mf_class_status" class="form-label small fw-medium">
             Trạng thái <span class="text-danger">*</span>
         </label>

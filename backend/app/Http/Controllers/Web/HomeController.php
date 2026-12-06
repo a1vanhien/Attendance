@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Auth;
  * `/` là route CÔNG KHAI: khách chưa đăng nhập thấy trang giới thiệu với
  * các lối vào (đăng nhập, đăng ký tổ chức, cổng thành viên). Người đã đăng
  * nhập thì được chuyển thẳng tới khu vực làm việc của vai trò tương ứng.
- */
+*/
 class HomeController extends Controller
 {
     public function __invoke(Request $request): View|RedirectResponse
@@ -34,7 +34,7 @@ class HomeController extends Controller
      * Số liệu trang chủ (chỉ đọc, không rò rỉ dữ liệu tổ chức nào).
      *
      * @return array<string, int>
-     */
+    */
     protected function publicStats(): array
     {
         return [

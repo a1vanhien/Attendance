@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Platform;
 
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\PlatformNotification;
@@ -12,6 +13,8 @@ use Illuminate\Http\Request;
 
 class NotificationController extends Controller
 {
+    use RendersUnpaginatedLists;
+
     public function __construct(
         protected PlatformBroadcastService $broadcast,
     ) {}
@@ -21,9 +24,9 @@ class NotificationController extends Controller
         $notifications = PlatformNotification::query()
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
             ->orderByDesc('published_at')
-            ->orderByDesc('created_at')
-            ->paginate(15)
-            ->withQueryString();
+            ->orderByDesc('created_at');
+
+        $notifications = $this->listResults($notifications);
 
         return view('platform.notifications.index', [
             'notifications' => $notifications,
@@ -52,6 +55,7 @@ class NotificationController extends Controller
 
     /**
      * Phát thông báo tới một nhóm tổ chức (GĐ8 — hạng mục 8.7).
+     * /
      */
     public function broadcast(Request $request): RedirectResponse
     {

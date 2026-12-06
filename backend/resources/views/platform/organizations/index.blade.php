@@ -35,8 +35,8 @@
     </div>
 
     <div class="sap-card mb-4">
-        <div class="sap-card-header">
-            <form method="GET" class="row g-2 flex-grow-1" style="max-width: 720px;">
+        <div class="sap-card-header sap-list-filter">
+            <form method="GET" class="row g-2 flex-grow-1" style="max-width: 720px;" data-list-filter>
                 <div class="col-md-5">
                     <input type="search" name="search" value="{{ request('search') }}"
                            class="form-control form-control-sm" placeholder="Tìm theo tên, slug, email...">
@@ -69,7 +69,7 @@
             </form>
         </div>
 
-        <div class="table-responsive">
+        <div class="table-responsive" data-live-search>
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
@@ -159,14 +159,16 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">Chưa có tổ chức nào.</td>
+                            <td colspan="6" class="p-0 border-0">
+                                <x-empty-state :message="'Chưa có tổ chức nào.'" icon="bi-building" :colspan="6" />
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($organizations->hasPages())
+        @if ($organizations instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $organizations->hasPages())
             <div class="sap-card-body border-top">
                 {{ $organizations->links() }}
             </div>

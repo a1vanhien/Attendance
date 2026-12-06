@@ -19,8 +19,8 @@ use Illuminate\Queue\SerializesModels;
  * queue `realtime` để giảm tải web server.
  *
  * Kênh: `private-organization.{organizationId}` và
- *      `private-attendance.session.{sessionId}`.
- */
+ * `private-attendance.session.{sessionId}`.
+*/
 class RecordCheckedIn implements ShouldBroadcastNow
 {
     use Dispatchable;
@@ -33,7 +33,7 @@ class RecordCheckedIn implements ShouldBroadcastNow
 
     /**
      * @return array<int, Channel>
-     */
+    */
     public function broadcastOn(): array
     {
         return [
@@ -44,7 +44,7 @@ class RecordCheckedIn implements ShouldBroadcastNow
 
     /**
      * Tên sự kiện phát ra cho client.
-     */
+    */
     public function broadcastAs(): string
     {
         return 'record.checked-in';
@@ -52,7 +52,7 @@ class RecordCheckedIn implements ShouldBroadcastNow
 
     /**
      * Dữ liệu gửi kèm cho client.
-     */
+    */
     public function broadcastWith(): array
     {
         $session = $this->record->session;

@@ -15,16 +15,16 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Khác với `EnsureTenantContext` (dùng cho web), middleware này chạy TRƯỚC
  * `auth:sanctum`:
- *  - Một request API không hợp lệ (không token / không tenant) phải trả 404
- *    "không tìm thấy tổ chức" thay vì 401, để không rò rỉ trạng thái tài
- *    khoản và hành vi của tổ chức (xem `docs/threat-model.md`, T-01).
- *  - Sau khi xác thực tenant, nếu tài khoản đã đăng nhập nhưng không thuộc
- *    tổ chức nào -> 403.
+ * - Một request API không hợp lệ (không token / không tenant) phải trả 404
+ * "không tìm thấy tổ chức" thay vì 401, để không rò rỉ trạng thái tài
+ * khoản và hành vi của tổ chức (xem `docs/threat-model.md`, T-01).
+ * - Sau khi xác thực tenant, nếu tài khoản đã đăng nhập nhưng không thuộc
+ * tổ chức nào -> 403.
  *
  * Sau khi middleware này chạy, `EnsureTenantContext` (alias `tenant`) sẽ
  * chạy lại và ghi nhận ngữ cảnh — nhưng vì `TenantResolver` đã xác thực tổ
  * chức qua header/path/subdomain, kết quả là nhất quán.
- */
+*/
 class EnsureApiTenantContext
 {
     public function __construct(
@@ -76,8 +76,8 @@ class EnsureApiTenantContext
      * - Super Admin nền tảng: được phép (đã có `Gate::before` cho quyền).
      * - Tài khoản gắn với tổ chức: tenant phải khớp.
      * - Tài khoản không gắn tổ chức (thành viên tự do): bị từ chối vì không
-     *   xác định được tenant hợp lệ.
-     */
+     * xác định được tenant hợp lệ.
+    */
     protected function mustRejectCrossTenant(Request $request, Organization $organization): bool
     {
         // Middleware này chạy TRƯỚC `auth:sanctum`, nên `$request->user()`

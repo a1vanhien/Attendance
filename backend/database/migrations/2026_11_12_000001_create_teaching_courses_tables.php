@@ -10,12 +10,12 @@ use Illuminate\Support\Facades\Schema;
  * Phân biệt với `courses` (danh mục môn học của tổ chức) và `classes`
  * (lớp học do tổ chức tạo):
  *
- *   courses         → Môn học / Học phần (catalog của tổ chức)
- *   classes         → Lớp học (tổ chức tạo, chứa sinh viên)
- *   teaching_courses→ Khóa học (GIẢNG VIÊN tạo, gom sinh viên từ NHIỀU lớp)
+ * courses         → Môn học / Học phần (catalog của tổ chức)
+ * classes         → Lớp học (tổ chức tạo, chứa sinh viên)
+ * teaching_courses→ Khóa học (GIẢNG VIÊN tạo, gom sinh viên từ NHIỀU lớp)
  *
  * Phiên điểm danh được mở trực tiếp từ khóa học (`teaching_course_id`).
- */
+*/
 return new class extends Migration
 {
     public function up(): void

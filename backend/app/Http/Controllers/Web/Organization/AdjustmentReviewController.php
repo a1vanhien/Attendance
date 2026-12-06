@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Organization;
 
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
 use App\Http\Controllers\Controller;
 use App\Models\AdjustmentRequest;
 use App\Models\Organization;
@@ -20,9 +21,12 @@ use Illuminate\Http\Request;
  * Phạm vi: giáo viên chỉ thấy yêu cầu của các lớp mình phụ trách
  * (`teaching_assignments`); quản trị tổ chức có `adjustment.request.view-all`
  * thì xem được toàn bộ.
+ * /
  */
 class AdjustmentReviewController extends Controller
 {
+    use RendersUnpaginatedLists;
+
     public function __construct(
         protected AdjustmentRequestService $adjustments,
         protected AdjustmentReviewScope $scope,
@@ -35,15 +39,15 @@ class AdjustmentReviewController extends Controller
         $user = $request->user();
 
         $requests = AdjustmentRequest::query()
-            ->with(['member', 'record.session', 'reviewer'])
+            ->with(['member', 'member.classes', 'record.session', 'reviewer'])
             ->where('organization_id', $organization->getKey())
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
             ->when($request->filled('member_id'), fn ($query) => $query->where('member_id', $request->input('member_id')))
             ->tap(fn ($query) => $this->scope->apply($query, $user, $organization))
             ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
-            ->orderByDesc('created_at')
-            ->paginate(20)
-            ->withQueryString();
+            ->orderByDesc('created_at');
+
+        $requests = $this->listResults($requests);
 
         $counts = AdjustmentRequest::query()
             ->where('organization_id', $organization->getKey())
@@ -68,6 +72,7 @@ class AdjustmentReviewController extends Controller
 
     /**
      * Chi tiết yêu cầu.
+     * /
      */
     public function show(Request $request, AdjustmentRequest $adjustmentRequest): View
     {
@@ -78,7 +83,7 @@ class AdjustmentReviewController extends Controller
         // Ngoài phạm vi → 404 (không rò rỉ sự tồn tại của bản ghi).
         abort_unless($this->scope->canReview($adjustmentRequest, $request->user()), 404);
 
-        $adjustmentRequest->load(['member', 'record.session', 'attachments', 'reviewer']);
+        $adjustmentRequest->load(['member', 'member.classes', 'record.session', 'attachments', 'reviewer']);
 
         return view('organization.adjustments.show', [
             'organization' => $organization,
@@ -92,6 +97,7 @@ class AdjustmentReviewController extends Controller
      *
      * Có thể duyệt đúng đề xuất, hoặc điều chỉnh sang trạng thái khác
      * bằng cách gửi `final_status`.
+     * /
      */
     public function approve(Request $request, AdjustmentRequest $adjustmentRequest): RedirectResponse
     {
@@ -130,6 +136,7 @@ class AdjustmentReviewController extends Controller
 
     /**
      * Từ chối yêu cầu.
+     * /
      */
     public function reject(Request $request, AdjustmentRequest $adjustmentRequest): RedirectResponse
     {
@@ -159,6 +166,7 @@ class AdjustmentReviewController extends Controller
 
     /**
      * Tổ chức hiện tại của request.
+     * /
      */
     protected function organization(Request $request): Organization
     {

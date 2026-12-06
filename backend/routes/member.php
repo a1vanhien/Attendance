@@ -53,7 +53,7 @@ Route::middleware(['auth', 'tenant', 'activity'])
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'tenant', 'activity'])
+Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
     ->prefix('member')
     ->name('member.')
     ->group(function (): void {

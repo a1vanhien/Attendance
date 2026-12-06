@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Nhật ký hoạt động.
  *
  * `organization_id` NULL = hành động phạm vi nền tảng.
- */
+*/
 class ActivityLog extends BaseModel
 {
     use HasFactory;
@@ -18,7 +18,7 @@ class ActivityLog extends BaseModel
 
     /**
      * Nhật ký chỉ ghi thêm (append-only) -> không có cột `updated_at`.
-     */
+    */
     public const UPDATED_AT = null;
 
     protected $fillable = [

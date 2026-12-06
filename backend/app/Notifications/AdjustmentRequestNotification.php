@@ -14,7 +14,7 @@ use Illuminate\Queue\SerializesModels;
  *
  * Kênh: `database` (thông báo trong ứng dụng) + `mail` (gửi email nếu có
  * cấu hình mailer; mặc định mailer `log` trong môi trường phát triển).
- */
+*/
 class AdjustmentRequestNotification extends Notification
 {
     use Queueable;
@@ -30,7 +30,7 @@ class AdjustmentRequestNotification extends Notification
      * Kênh gửi.
      *
      * @return array<int, string>
-     */
+    */
     public function via(object $notifiable): array
     {
         return ['database', 'mail'];
@@ -40,7 +40,7 @@ class AdjustmentRequestNotification extends Notification
      * Dữ liệu thông báo trong ứng dụng.
      *
      * @return array<string, mixed>
-     */
+    */
     public function toArray(object $notifiable): array
     {
         $request = $this->adjustmentRequest;
@@ -59,7 +59,7 @@ class AdjustmentRequestNotification extends Notification
 
     /**
      * Nội dung email.
-     */
+    */
     public function toMail(object $notifiable): MailMessage
     {
         $request = $this->adjustmentRequest;
@@ -91,7 +91,7 @@ class AdjustmentRequestNotification extends Notification
 
     /**
      * Gửi thông báo cho người duyệt trong tổ chức.
-     */
+    */
     public static function sendToReviewers(AdjustmentRequest $request, int $userId): void
     {
         app(NotificationService::class)->notify(
@@ -109,7 +109,7 @@ class AdjustmentRequestNotification extends Notification
 
     /**
      * Gửi kết quả xét duyệt cho thành viên gửi yêu cầu.
-     */
+    */
     public static function sendToMember(AdjustmentRequest $request, int $userId, string $outcome, ?string $note): void
     {
         $title = $outcome === 'approved'

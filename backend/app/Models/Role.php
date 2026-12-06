@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Vai trò (role). NULL organization_id = role nền tảng.
- */
+*/
 class Role extends BaseModel
 {
     use HasFactory;
@@ -39,7 +39,7 @@ class Role extends BaseModel
      * - `self`         : chỉ bản thân
      *
      * @var array<int, string>
-     */
+    */
     public const SCOPE_LEVELS = ['organization', 'department', 'class', 'self'];
 
     protected function casts(): array
@@ -57,14 +57,14 @@ class Role extends BaseModel
      * - `student` : sinh viên / học sinh
      * - `teacher` : giảng viên / giáo viên / trưởng đơn vị
      * - `staff`   : nhân sự văn phòng, chủ tổ chức
-     */
+    */
     public const KINDS = ['student', 'teacher', 'staff'];
 
     /**
      * Nhãn tiếng Việt của các nhóm người.
      *
      * @var array<string, string>
-     */
+    */
     public const KIND_LABELS = [
         'student' => 'Sinh viên',
         'teacher' => 'Giảng viên',
@@ -75,7 +75,7 @@ class Role extends BaseModel
      * Tiền tố mã thành viên theo nhóm người.
      *
      * @var array<string, string>
-     */
+    */
     public const CODE_PREFIXES = [
         'student' => 'SV',
         'teacher' => 'GV',
@@ -84,7 +84,7 @@ class Role extends BaseModel
 
     /**
      * Nhóm người của vai trò (fallback về `staff` nếu dữ liệu cũ chưa có).
-     */
+    */
     public function kind(): string
     {
         $kind = $this->member_kind
@@ -95,7 +95,7 @@ class Role extends BaseModel
 
     /**
      * Vai trò này dành cho sinh viên?
-     */
+    */
     public function isStudentKind(): bool
     {
         return $this->kind() === 'student';
@@ -103,7 +103,7 @@ class Role extends BaseModel
 
     /**
      * Vai trò này dành cho giảng viên (gồm cả trưởng đơn vị)?
-     */
+    */
     public function isTeacherKind(): bool
     {
         return $this->kind() === 'teacher';
@@ -111,7 +111,7 @@ class Role extends BaseModel
 
     /**
      * Tiền tố mã thành viên (`GV`, `SV`, `NV`).
-     */
+    */
     public function codePrefix(): string
     {
         return self::CODE_PREFIXES[$this->kind()] ?? 'NV';
@@ -119,7 +119,7 @@ class Role extends BaseModel
 
     /**
      * Nhãn hiển thị của nhóm người.
-     */
+    */
     public function kindLabel(): string
     {
         return self::KIND_LABELS[$this->kind()] ?? 'Nhân sự';
@@ -127,7 +127,7 @@ class Role extends BaseModel
 
     /**
      * Vai trò này là chủ tổ chức không?
-     */
+    */
     public function isOwner(): bool
     {
         if ($this->is_owner) {
@@ -139,7 +139,7 @@ class Role extends BaseModel
 
     /**
      * Vai trò này có phạm vi dữ liệu hợp lệ không?
-     */
+    */
     public static function isValidScopeLevel(?string $scope): bool
     {
         return $scope !== null && in_array($scope, self::SCOPE_LEVELS, true);
@@ -149,7 +149,7 @@ class Role extends BaseModel
      * Nhãn tiếng Việt của các mức phạm vi dữ liệu.
      *
      * @var array<string, string>
-     */
+    */
     public const SCOPE_LABELS = [
         'organization' => 'Toàn tổ chức',
         'department' => 'Trong đơn vị của tôi',
@@ -159,7 +159,7 @@ class Role extends BaseModel
 
     /**
      * Nhãn hiển thị của một mức phạm vi.
-     */
+    */
     public static function scopeLabel(?string $scope): string
     {
         return self::SCOPE_LABELS[$scope ?? ''] ?? ($scope ?? '—');
@@ -170,7 +170,7 @@ class Role extends BaseModel
      *
      * Vai trò chưa được đặt `scope_level` tường minh → suy ra từ catalog
      * (vai trò hệ thống) hoặc mặc định hẹp nhất.
-     */
+    */
     public function effectiveScopeLevel(): string
     {
         if (Role::isValidScopeLevel($this->scope_level)) {
@@ -187,7 +187,7 @@ class Role extends BaseModel
 
     /**
      * Tài khoản quản trị được gán trực tiếp vai trò này (`user_roles`).
-     */
+    */
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_roles', 'role_id', 'user_id')
@@ -197,7 +197,7 @@ class Role extends BaseModel
 
     /**
      * Hồ sơ thành viên được gán vai trò này (`organization_member_roles`).
-     */
+    */
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(OrganizationMember::class, 'organization_member_roles', 'role_id', 'member_id')

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Organization;
 
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
 use App\Http\Controllers\Controller;
 use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
@@ -16,9 +17,12 @@ use Illuminate\Validation\Rule;
 
 /**
  * Điểm danh thủ công & ghi đè trạng thái (Giai đoạn 3 — hạng mục 3.7).
+ * /
  */
 class AttendanceRecordController extends Controller
 {
+    use RendersUnpaginatedLists;
+
     public function __construct(
         protected AttendanceCheckInService $checkIn,
         protected AttendanceSessionService $sessions,
@@ -26,6 +30,7 @@ class AttendanceRecordController extends Controller
 
     /**
      * Danh sách kết quả điểm danh của một phiên.
+     * /
      */
     public function index(Request $request, AttendanceSession $session)
     {
@@ -41,9 +46,9 @@ class AttendanceRecordController extends Controller
                 $query->whereHas('member', fn ($inner) => $inner->where('full_name', 'like', "%{$search}%"));
             })
             ->orderBy('status')
-            ->orderBy('checked_in_at')
-            ->paginate(config('attendance.per_page', 20))
-            ->withQueryString();
+            ->orderBy('checked_in_at');
+
+        $records = $this->listResults($records);
 
         return view('organization.attendance.records.index', [
             'organization' => $organization,
@@ -55,8 +60,9 @@ class AttendanceRecordController extends Controller
 
     /**
      * Điểm danh thủ công — bắt buộc có lý do.
+     * /
      */
-    public function markManually(Request $request, AttendanceSession $session): RedirectResponse
+    public function markManually(Request $request, AttendanceSession $session): RedirectResponse|JsonResponse
     {
         $organization = $this->organization($request);
 
@@ -87,6 +93,36 @@ class AttendanceRecordController extends Controller
             $request->user(),
         );
 
+        // AJAX (lưới điểm danh) → trả JSON, không tải lại trang.
+        if ($request->expectsJson()) {
+            if (! $result['ok']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $result['message'],
+                ], 422);
+            }
+
+            $record = $result['record'] ?? null;
+
+            return response()->json([
+                'success' => true,
+                'message' => $result['message'],
+                'data' => $record === null ? null : [
+                    'record_id' => $record->getKey(),
+                    'session_id' => $record->session_id,
+                    'organization_id' => $record->organization_id,
+                    'member_id' => $record->member_id,
+                    'member_name' => $record->member?->full_name,
+                    'member_code' => $record->member?->member_code,
+                    'status' => $record->status,
+                    'method' => $record->method,
+                    'source' => $record->source,
+                    'note' => $record->note,
+                    'checked_in_at' => $record->checked_in_at?->toIso8601String(),
+                ],
+            ]);
+        }
+
         if (! $result['ok']) {
             return back()->with('error', $result['message']);
         }
@@ -96,6 +132,7 @@ class AttendanceRecordController extends Controller
 
     /**
      * Ghi đè trạng thái của một kết quả đã có.
+     * /
      */
     public function override(Request $request, AttendanceSession $session, AttendanceRecord $record): RedirectResponse
     {
@@ -134,53 +171,12 @@ class AttendanceRecordController extends Controller
     }
 
     /**
-     * Điểm danh bằng QR từ phía giảng viên (mã do thành viên nhập).
-     */
-    public function checkInByCode(Request $request, AttendanceSession $session): JsonResponse
-    {
-        $organization = $this->organization($request);
-
-        abort_unless((int) $session->organization_id === (int) $organization->getKey(), 404);
-
-        $data = $request->validate([
-            'token' => ['required', 'string', 'max:1000'],
-            'member_id' => ['nullable', 'integer'],
-        ]);
-
-        $member = isset($data['member_id'])
-            ? $this->member($organization, (int) $data['member_id'])
-            : null;
-
-        if ($member === null) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Không xác định được thành viên.',
-                'code' => 'MEMBER_REQUIRED',
-            ], 422);
-        }
-
-        $result = $this->checkIn->checkInWithQr($session, $data['token'], $member, [
-            'ip_address' => $request->ip(),
-        ]);
-
-        return response()->json([
-            'success' => $result['ok'],
-            'message' => $result['message'],
-            'code' => $result['code'],
-            'data' => $result['record'] === null ? null : [
-                'status' => $result['record']->status,
-                'member' => $member->full_name,
-                'checked_in_at' => $result['record']->checked_in_at?->toIso8601String(),
-            ],
-        ], $result['ok'] ? 200 : 422);
-    }
-
-    /**
      * Endpoint polling fallback cho realtime (GĐ5 — hạng mục 5.7).
      *
      * Trả về các bản ghi điểm danh được tạo sau mốc thời gian `since`
      * (Unix timestamp, milliseconds). Client dùng endpoint này khi WebSocket
      * không khả dụng.
+     * /
      */
     public function recent(Request $request, AttendanceSession $session): JsonResponse
     {

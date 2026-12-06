@@ -9,7 +9,7 @@ use App\Models\Organization;
  *
  * Được thiết lập bởi EnsureTenantContext middleware và bởi các service
  * nền tảng khi cần thao tác trên một tổ chức cụ thể.
- */
+*/
 class TenantContext
 {
     protected ?Organization $organization = null;

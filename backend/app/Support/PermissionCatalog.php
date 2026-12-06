@@ -9,12 +9,12 @@ use App\Support\Vertical\VerticalProfile;
 
 /**
  * Catalog permission chuẩn của hệ thống (docs/authorization.md).
- */
+*/
 class PermissionCatalog
 {
     /**
      * @var array<string, array{module: string, description: string}>
-     */
+    */
     public const PERMISSIONS = [
         // Nền tảng — chỉ Super Admin
         'platform.organizations.view' => ['module' => 'platform', 'description' => 'Xem danh sách tổ chức'],
@@ -27,6 +27,9 @@ class PermissionCatalog
         'platform.plans.manage' => ['module' => 'platform', 'description' => 'Quản lý gói dịch vụ'],
         'platform.subscriptions.manage' => ['module' => 'platform', 'description' => 'Quản lý thuê bao và thời hạn'],
         'platform.invoices.manage' => ['module' => 'platform', 'description' => 'Quản lý thanh toán và hóa đơn'],
+        'platform.payments.view' => ['module' => 'platform', 'description' => 'Xem giao dịch thanh toán online'],
+        'platform.payments.manage' => ['module' => 'platform', 'description' => 'Đối soát / hoàn tiền giao dịch thanh toán'],
+        'platform.paymentgateways.manage' => ['module' => 'platform', 'description' => 'Cài đặt & cấu hình cổng thanh toán (MoMo / ZaloPay)'],
         'platform.admins.manage' => ['module' => 'platform', 'description' => 'Quản lý tài khoản quản trị nền tảng'],
         'platform.notifications.broadcast' => ['module' => 'platform', 'description' => 'Gửi thông báo toàn hệ thống'],
         'platform.logs.view' => ['module' => 'platform', 'description' => 'Xem nhật ký hoạt động'],
@@ -37,6 +40,8 @@ class PermissionCatalog
         'organization.profile.update' => ['module' => 'organization', 'description' => 'Cập nhật hồ sơ tổ chức'],
         'organization.subscription.view' => ['module' => 'organization', 'description' => 'Xem gói dịch vụ & hạn mức của tổ chức'],
         'organization.subscription.request' => ['module' => 'organization', 'description' => 'Gửi yêu cầu thuê bao / gia hạn gói dịch vụ'],
+        'organization.subscription.pay' => ['module' => 'organization', 'description' => 'Thanh toán online (MoMo / ZaloPay) gói dịch vụ'],
+        'organization.subscription.manage' => ['module' => 'organization', 'description' => 'Bật/tắt tự gia hạn & nâng cấp gói của tổ chức'],
         'organization.branding.manage' => ['module' => 'organization', 'description' => 'Quản lý logo, màu sắc thương hiệu'],
         'organization.domains.manage' => ['module' => 'organization', 'description' => 'Quản lý tên miền phụ'],
         'organization.departments.view' => ['module' => 'organization', 'description' => 'Xem cơ cấu tổ chức'],
@@ -68,14 +73,13 @@ class PermissionCatalog
         'attendance.manual.mark' => ['module' => 'attendance', 'description' => 'Điểm danh thủ công'],
         'attendance.records.override' => ['module' => 'attendance', 'description' => 'Ghi đè trạng thái kết quả'],
         'attendance.records.export' => ['module' => 'attendance', 'description' => 'Xuất Excel kết quả'],
-        'attendance.qr.issue' => ['module' => 'attendance', 'description' => 'Phát hành QR động'],
         'attendance.face.checkin' => ['module' => 'attendance', 'description' => 'Điểm danh bằng khuôn mặt'],
         'attendance.gps.verify' => ['module' => 'attendance', 'description' => 'Điểm danh bằng vị trí GPS'],
-        'attendance.gps.manage' => ['module' => 'attendance', 'description' => 'Quản lý vị trí điểm danh (geo fence)'],
 
         // Sinh trắc học
         'biometric.face.enroll' => ['module' => 'biometric', 'description' => 'Đăng ký khuôn mặt của bản thân'],
         'biometric.face.manage' => ['module' => 'biometric', 'description' => 'Quản lý template khuôn mặt'],
+        'biometric.face.review' => ['module' => 'biometric', 'description' => 'Duyệt / xác minh khuôn mặt của sinh viên phụ trách'],
         'biometric.face.view-logs' => ['module' => 'biometric', 'description' => 'Xem nhật ký truy cập sinh trắc học'],
         'biometric.data.export' => ['module' => 'biometric', 'description' => 'Xuất dữ liệu sinh trắc học'],
 
@@ -89,7 +93,6 @@ class PermissionCatalog
         'reports.view.department' => ['module' => 'reports', 'description' => 'Xem báo cáo theo đơn vị'],
         'reports.view.all' => ['module' => 'reports', 'description' => 'Xem báo cáo toàn tổ chức'],
         'reports.export' => ['module' => 'reports', 'description' => 'Xuất báo cáo'],
-        'reports.snapshot.manage' => ['module' => 'reports', 'description' => 'Quản lý snapshot báo cáo'],
 
         // Cổng thành viên
         'member.portal.access' => ['module' => 'member', 'description' => 'Truy cập cổng thành viên'],
@@ -100,29 +103,29 @@ class PermissionCatalog
 /**
  * Vai trò chuẩn của một tổ chức.
  *
- * Hệ thống chỉ có **5 vai trò cố định** — chủ tổ chức tự tạo vai trò mới
+ * Hệ thống chỉ có **4 vai trò cố định** — chủ tổ chức tự tạo vai trò mới
  * là không có (đã gỡ trang "Vai trò & Quyền"). Mỗi vai trò mang sẵn:
-     *
-     * - `level`  : cấp bậc (dùng để sắp xếp, chặn leo thang khi gán quyền).
+ *
+ * - `level`  : cấp bậc (dùng để sắp xếp, chặn leo thang khi gán quyền).
  * - `scope`  : PHẠM VI DỮ LIỆU mặc định:
-     *   - `organization` : toàn bộ tổ chức
-     *   - `department`   : đơn vị của thành viên + các đơn vị con
-     *   - `class`        : các lớp được phân công phụ trách
-     *   - `self`         : chỉ bản thân
-     * - `kind`   : NHÓM NGƯỜI của vai trò — `student` / `teacher` / `staff`.
- *   Thay cho cột `organization_members.member_type` đã bị gỡ.
-     * - `owner`  : true cho duy nhất chủ tổ chức (quyền `*`).
+ * - `organization` : toàn bộ tổ chức
+ * - `department`   : đơn vị của thành viên + các đơn vị con
+ * - `class`        : các lớp được phân công phụ trách
+ * - `self`         : chỉ bản thân
+ * - `kind`   : NHÓM NGƯỜI của vai trò — `student` / `teacher` / `staff`.
+ * Thay cho cột `organization_members.member_type` đã bị gỡ.
+ * - `owner`  : true cho duy nhất chủ tổ chức (quyền `*`).
  * - `permissions` : danh sách quyền (hằng số trong code — không sửa được từ UI).
  *
  * Lưu ý phân quyền tài khoản quản trị:
- *   - `org-owner` (Chủ tổ chức) : wildcard `*` → có `organization.accounts.manage`
- *     (tạo/sửa/xoá tài khoản Quản trị viên) + `organization.accounts.reset-password`.
- *   - `org-admin` (Quản trị viên) : quản lý TOÀN TRƯỜNG (giảng viên, sinh viên,
- *     các khoa) nhưng **KHÔNG** có `organization.accounts.manage` →
- *     không thêm/sửa/xoá tài khoản quản trị.
-     *
-     * @var array<string, array{level: int, scope: string, kind: string, owner: bool, name: string, permissions: array<int, string>}>
-     */
+ * - `org-owner` (Chủ tổ chức) : wildcard `*` → có `organization.accounts.manage`
+ * (tạo/sửa/xoá tài khoản Quản trị viên) + `organization.accounts.reset-password`.
+ * - `org-admin` (Quản trị viên) : quản lý TOÀN TRƯỜNG (giảng viên, sinh viên,
+ * các khoa) nhưng **KHÔNG** có `organization.accounts.manage` →
+ * không thêm/sửa/xoá tài khoản quản trị.
+ *
+ * @var array<string, array{level: int, scope: string, kind: string, owner: bool, name: string, permissions: array<int, string>}>
+*/
     public const ORGANIZATION_ROLES = [
         'org-owner' => [
             'level' => 50,
@@ -146,39 +149,16 @@ class PermissionCatalog
                 'organization.teaching_courses.view', 'organization.teaching_courses.manage',
                 'organization.classes.view', 'organization.classes.manage', 'organization.courses.manage',
                 'organization.settings.manage',
+                'organization.subscription.view', 'organization.subscription.pay',
+                'organization.subscription.manage',
                 'attendance.sessions.view', 'attendance.sessions.create', 'attendance.sessions.update',
                 'attendance.sessions.close', 'attendance.sessions.cancel',
                 'attendance.records.view', 'attendance.manual.mark', 'attendance.records.override',
-                'attendance.records.export', 'attendance.qr.issue', 'attendance.face.checkin',
-                'attendance.gps.verify', 'attendance.gps.manage',
+                'attendance.records.export', 'attendance.face.checkin',
+                'attendance.gps.verify',
                 'biometric.face.enroll', 'biometric.face.manage',
                 'adjustment.request.create', 'adjustment.request.review', 'adjustment.request.view-all',
                 'reports.view.own', 'reports.view.department', 'reports.view.all', 'reports.export',
-                'member.portal.access', 'member.history.view', 'member.notification.view',
-            ],
-        ],
-        'dept-head' => [
-            'level' => 30,
-            'scope' => 'department',
-            'kind' => 'teacher',
-            'owner' => false,
-            'name' => 'Trưởng đơn vị',
-            'permissions' => [
-                'organization.profile.view',
-                'organization.departments.view', 'organization.departments.manage',
-                'organization.members.view', 'organization.members.manage', 'organization.members.import',
-                'organization.teachers.manage', 'organization.students.manage', 'organization.teachers.assign',
-                'organization.teaching_courses.view', 'organization.teaching_courses.manage',
-                'organization.classes.view', 'organization.classes.manage', 'organization.courses.manage',
-                'organization.settings.manage',
-                'attendance.sessions.view', 'attendance.sessions.create', 'attendance.sessions.update',
-                'attendance.sessions.close', 'attendance.sessions.cancel',
-                'attendance.records.view', 'attendance.manual.mark', 'attendance.records.override',
-                'attendance.records.export', 'attendance.qr.issue', 'attendance.face.checkin',
-                'attendance.gps.verify', 'attendance.gps.manage',
-                'biometric.face.enroll', 'biometric.face.manage',
-                'adjustment.request.create', 'adjustment.request.review', 'adjustment.request.view-all',
-                'reports.view.own', 'reports.view.department', 'reports.export',
                 'member.portal.access', 'member.history.view', 'member.notification.view',
             ],
         ],
@@ -197,9 +177,9 @@ class PermissionCatalog
                 'attendance.sessions.view', 'attendance.sessions.create', 'attendance.sessions.update',
                 'attendance.sessions.close',
                 'attendance.records.view', 'attendance.manual.mark', 'attendance.records.override',
-                'attendance.records.export', 'attendance.qr.issue', 'attendance.face.checkin',
+                'attendance.records.export', 'attendance.face.checkin',
                 'attendance.gps.verify',
-                'biometric.face.enroll',
+                'biometric.face.enroll', 'biometric.face.review',
                 'adjustment.request.create', 'adjustment.request.review',
                 'reports.view.own', 'reports.view.department', 'reports.export',
                 'member.portal.access', 'member.history.view', 'member.notification.view',
@@ -210,7 +190,7 @@ class PermissionCatalog
             'scope' => 'self',
             'kind' => 'student',
             'owner' => false,
-            'name' => 'Sinh viên / Học viên',
+            'name' => 'Sinh viên',
             'permissions' => [
                 'attendance.face.checkin',
                 'attendance.gps.verify',
@@ -225,12 +205,15 @@ class PermissionCatalog
     /**
      * Danh sách role chuẩn có hiệu lực với vertical của tổ chức.
      *
-     * Hệ thống chỉ có 5 vai trò cố định — mọi tổ chức đều có đủ, kể cả
+     * Hệ thống chỉ có 4 vai trò cố định — mọi tổ chức đều có đủ, kể cả
      * vertical `organization` (tổ chức chung): nhân viên dùng `instructor`,
      * "sinh viên" dùng `student`.
      *
+     * LƯU Ý: vai trò "Trưởng đơn vị / Trưởng khoa" đã được gộp vào
+     * `instructor` → danh sách này KHÔNG có `dept-head`.
+     *
      * @return array<int, string>
-     */
+    */
     public static function roleSlugsFor(?VerticalProfile $vertical = null): array
     {
         return array_keys(self::ORGANIZATION_ROLES);
@@ -240,7 +223,7 @@ class PermissionCatalog
      * Nhóm người mặc định của một vai trò chuẩn.
      *
      * @return string `student` | `teacher` | `staff`
-     */
+    */
     public static function roleKindFor(string $slug): string
     {
         return self::ORGANIZATION_ROLES[$slug]['kind'] ?? 'staff';
@@ -248,7 +231,7 @@ class PermissionCatalog
 
     /**
      * Vai trò này có phải chủ tổ chức không?
-     */
+    */
     public static function isOwnerSlug(string $slug): bool
     {
         return (bool) (self::ORGANIZATION_ROLES[$slug]['owner'] ?? false);
@@ -259,7 +242,7 @@ class PermissionCatalog
      *
      * VD: `instructor` → "Giáo viên" (trường phổ thông), "Giảng viên" (đại học);
      * `student` → "Học sinh" / "Sinh viên" / "Nhân viên" (tổ chức chung).
-     */
+    */
     public static function roleNameFor(string $slug, ?VerticalProfile $vertical = null): string
     {
         $vertical ??= OrganizationVertical::university();
@@ -269,16 +252,13 @@ class PermissionCatalog
         return match ($slug) {
             'instructor' => $vertical->teacherLabel,
             'student' => $vertical->studentLabel,
-            'dept-head' => $vertical->key === OrganizationVertical::KEY_ORGANIZATION
-                ? 'Quản lý phòng ban'
-                : ($vertical->key === OrganizationVertical::KEY_UNIVERSITY ? 'Trưởng khoa' : 'Trưởng khối'),
             default => $default,
         };
     }
 
     /**
      * Phạm vi dữ liệu mặc định của một vai trò chuẩn.
-     */
+    */
     public static function roleScopeFor(string $slug): string
     {
         return self::ORGANIZATION_ROLES[$slug]['scope'] ?? 'self';
@@ -286,7 +266,7 @@ class PermissionCatalog
 
     /**
      * @return array<int, string>
-     */
+    */
     public static function allNames(): array
     {
         return array_keys(self::PERMISSIONS);
@@ -300,7 +280,7 @@ class PermissionCatalog
      *
      * @param  array<int, string>  $permissions
      * @return array<int, string>
-     */
+    */
     public static function expand(array $permissions): array
     {
         if (in_array('*', $permissions, true)) {

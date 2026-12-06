@@ -15,12 +15,12 @@ use Illuminate\Support\Facades\Schema;
  * sinh viên của tổ chức.
  *
  * Migration này:
- *  1. Gán lại phạm vi đúng theo `PermissionCatalog` cho từng slug vai trò
- *     hệ thống (chỉ khi phạm vi hiện tại vẫn là giá trị mặc định `class`
- *     → không ghi đè chỉnh sửa tường minh của chủ tổ chức).
- *  2. Đổi cột thành nullable + bỏ default, để vai trò tùy chỉnh mới có thể
- *     để trống và được suy ra từ catalog (xem `Role::effectiveScopeLevel()`).
- */
+ * 1. Gán lại phạm vi đúng theo `PermissionCatalog` cho từng slug vai trò
+ * hệ thống (chỉ khi phạm vi hiện tại vẫn là giá trị mặc định `class`
+ * → không ghi đè chỉnh sửa tường minh của chủ tổ chức).
+ * 2. Đổi cột thành nullable + bỏ default, để vai trò tùy chỉnh mới có thể
+ * để trống và được suy ra từ catalog (xem `Role::effectiveScopeLevel()`).
+*/
 return new class extends Migration
 {
     public function up(): void
@@ -44,7 +44,7 @@ return new class extends Migration
     /**
      * Gán phạm vi cho vai trò hệ thống, nhưng KHÔNG ghi đè lựa chọn tường minh
      * của chủ tổ chức (chỉ sửa khi còn null hoặc còn giá trị mặc định `class`).
-     */
+    */
     protected function fixScope(string $slug, string $scope): void
     {
         DB::table('roles')

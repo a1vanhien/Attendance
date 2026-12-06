@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Quyền (permission) — catalog dùng chung cho mọi tổ chức.
- */
+*/
 class Permission extends BaseModel
 {
     use HasFactory;

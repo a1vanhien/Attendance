@@ -30,8 +30,8 @@
     </div>
 
     <div class="sap-card">
-        <div class="sap-card-header">
-            <form method="GET" class="row g-2 flex-grow-1" style="max-width: 860px;">
+        <div class="sap-card-header sap-list-filter">
+            <form method="GET" class="row g-2 flex-grow-1" style="max-width: 860px;" data-list-filter>
                 <div class="col-md-3">
                     <input type="search" name="search" value="{{ request('search') }}"
                            class="form-control form-control-sm" placeholder="Tìm tên hoặc mã lớp...">
@@ -64,12 +64,13 @@
             </form>
         </div>
 
-        <div class="table-responsive">
+        <div class="table-responsive" data-live-search>
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
                         <th>Mã</th>
                         <th>Tên lớp</th>
+                        <th>Khóa</th>
                         <th>{{ $vertical->unitLabel ?? 'Đơn vị' }}</th>
                         <th>{{ $vertical->teacherLabel ?? 'Giáo viên' }} chủ nhiệm</th>
                         <th class="text-center">Thành viên</th>
@@ -83,6 +84,13 @@
                             <td><code class="small">{{ $classroom->code }}</code></td>
                             <td>
                                 <span class="fw-medium">{{ $classroom->name }}</span>
+                            </td>
+                            <td class="small text-muted">
+                                @if ($classroom->courseProgram)
+                                    {{ $classroom->courseProgram->name }}
+                                @else
+                                    —
+                                @endif
                             </td>
                             <td class="small text-muted">{{ $classroom->department?->name ?? '—' }}</td>
                             <td class="small">
@@ -195,6 +203,8 @@
                                                     'code' => $classroom->code,
                                                     'name' => $classroom->name,
                                                     'department_id' => $classroom->department_id,
+                                                    'faculty_id' => $classroom->department?->parent_id,
+                                                    'course_program_id' => $classroom->course_program_id,
                                                     'homeroom_teacher_id' => $classroom->homeroom_teacher_id,
                                                     'status' => $classroom->status,
                                                 ], JSON_HEX_APOS | JSON_HEX_QUOT) }}">
@@ -220,16 +230,20 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">Chưa có lớp học nào.</td>
+                            <td colspan="8" class="p-0 border-0">
+                                <x-empty-state :message="'Chưa có lớp học nào.'" icon="bi-journal-bookmark" :colspan="8" />
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($classes->hasPages())
+        @if ($classes instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $classes->hasPages())
             <div class="sap-card-body border-top">
-                {{ $classes->links() }}
+                @if ($classes instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+                    {{ $classes->links() }}
+                @endif
             </div>
         @endif
     </div>
@@ -266,8 +280,8 @@
                                 <div>
                                     Lớp: <strong id="sap-session-class-name">—</strong><br>
                                     Phiên sẽ được <strong>tạo &amp; mở ngay</strong>, sau đó bạn
-                                    được chuyển tới màn hình điểm danh trực tiếp (mã QR +
-                                    điểm danh thủ công).
+                                    được chuyển tới trang chi tiết phiên để theo dõi kết quả
+                                    điểm danh.
                                 </div>
                             </div>
 
@@ -317,7 +331,6 @@
                                     @foreach ($methodOptions as $method)
                                         @php
                                             $label = match ($method) {
-                                                'qr' => 'QR',
                                                 'face' => 'Khuôn mặt',
                                                 'gps' => 'GPS',
                                                 'manual' => 'Thủ công',
@@ -443,8 +456,55 @@
         const classCodeEl = document.getElementById('mf_class_code');
         const classNameInput = document.getElementById('mf_class_name');
         const classDeptEl = document.getElementById('mf_class_department');
+        const classFacultyEl = document.getElementById('mf_class_faculty');
+        const classProgramEl = document.getElementById('mf_class_program');
         const classTeacherEl = document.getElementById('mf_class_teacher');
         const classStatusEl = document.getElementById('mf_class_status');
+
+        // ---------------------------------------------------------------
+        // LỌC NGÀNH THEO KHOA — chọn khoa trước, danh sách ngành chỉ còn
+        // những ngành thuộc khoa đó.
+        // ---------------------------------------------------------------
+        const classMajorHintEl = document.querySelector('[data-class-major-hint]');
+
+        const filterMajorsByFaculty = (keepValue) => {
+            if (! classFacultyEl || ! classDeptEl) {
+                return;
+            }
+
+            const facultyId = classFacultyEl.value;
+            const allOptions = Array.from(classDeptEl.options).filter((option) => option.dataset.facultyId !== undefined);
+
+            // Ẩn / hiện tuỳ theo khoa đã chọn.
+            allOptions.forEach((option) => {
+                const belongs = facultyId !== '' && option.dataset.facultyId === facultyId;
+                option.hidden = ! belongs;
+                option.disabled = ! belongs;
+            });
+
+            // Nếu ngành đang chọn không thuộc khoa -> bỏ chọn.
+            if (classDeptEl.selectedOptions[0]?.disabled) {
+                classDeptEl.value = '';
+            }
+
+            if (keepValue) {
+                const stillValid = allOptions.some(
+                    (option) => option.value === String(keepValue) && ! option.disabled
+                );
+
+                if (stillValid) {
+                    classDeptEl.value = keepValue;
+                }
+            }
+
+            if (classMajorHintEl) {
+                classMajorHintEl.textContent = facultyId === ''
+                    ? 'Chọn khoa trước để lọc danh sách ngành.'
+                    : 'Danh sách ngành đã được lọc theo khoa đã chọn.';
+            }
+        };
+
+        classFacultyEl?.addEventListener('change', () => filterMajorsByFaculty(null));
 
         const resetClassForm = () => {
             if (classForm) {
@@ -457,9 +517,13 @@
             if (classMethodEl) classMethodEl.value = '';
             if (classCodeEl) classCodeEl.value = '';
             if (classNameInput) classNameInput.value = '';
+            if (classFacultyEl) classFacultyEl.value = '';
             if (classDeptEl) classDeptEl.value = '';
+            if (classProgramEl) classProgramEl.value = '';
             if (classTeacherEl) classTeacherEl.value = '';
             if (classStatusEl) classStatusEl.value = 'active';
+
+            filterMajorsByFaculty(null);
 
             if (classTitle) classTitle.textContent = 'Thêm lớp học';
             if (classSubmit) classSubmit.innerHTML = '<i class="bi bi-check-lg me-1"></i>Thêm lớp';
@@ -507,9 +571,14 @@
 
             if (classCodeEl) classCodeEl.value = data.code ?? '';
             if (classNameInput) classNameInput.value = data.name ?? '';
+            if (classFacultyEl) classFacultyEl.value = data.faculty_id ?? '';
             if (classDeptEl) classDeptEl.value = data.department_id ?? '';
+            if (classProgramEl) classProgramEl.value = data.course_program_id ?? '';
             if (classTeacherEl) classTeacherEl.value = data.homeroom_teacher_id ?? '';
             if (classStatusEl) classStatusEl.value = data.status ?? 'active';
+
+            // Lọc lại danh sách ngành theo khoa vừa gán.
+            filterMajorsByFaculty(data.department_id ?? null);
 
             if (classTitle) classTitle.textContent = 'Sửa lớp — ' + (data.name ?? '');
             if (classSubmit) classSubmit.innerHTML = '<i class="bi bi-check-lg me-1"></i>Lưu thay đổi';
@@ -662,17 +731,48 @@
             if (membersRows) {
                 membersRows.innerHTML = members.length
                     ? members.map((m) => (
-                        '<tr>' +
+                        '<tr' + (m.is_graduated ? ' class="table-light"' : '') + '>' +
                         '<td><code class="small">' + escapeHtml(m.member_code) + '</code></td>' +
                         '<td class="fw-medium">' + escapeHtml(m.full_name) +
                         (m.is_homeroom
                             ? ' <span class="badge text-bg-primary">Chủ nhiệm</span>'
+                            : '') +
+                        // Badge tốt nghiệp — sinh viên đã tốt nghiệp vẫn ở lại lớp
+                        // (không tự động gỡ) nhưng được đánh dấu rõ ràng.
+                        (m.is_graduated
+                            ? ' <span class="badge text-bg-success" title="Đã tốt nghiệp' +
+                              (m.graduated_at ? ' ngày ' + escapeHtml(m.graduated_at) : '') + '">' +
+                              '<i class="bi bi-mortarboard-fill me-1"></i>Đã tốt nghiệp</span>'
                             : '') +
                         '</td>' +
                         '<td class="small text-muted">' + escapeHtml(m.department ?? '—') + '</td>' +
                         '<td><span class="badge text-bg-light border">' +
                         escapeHtml(roleLabels[m.role] ?? m.role) + '</span></td>' +
                         '<td class="text-end">' +
+                        // Nút đánh dấu / gỡ tốt nghiệp (chỉ sinh viên).
+                        (m.is_graduated
+                            ? '<button type="button" class="btn btn-sm btn-outline-secondary me-1" ' +
+                              'title="Gỡ trạng thái tốt nghiệp" ' +
+                              'data-sap-confirm="Gỡ trạng thái tốt nghiệp của \'' + escapeHtml(m.full_name).replace(/'/g, '&#39;') + '\'?" ' +
+                              'data-sap-confirm-title="Gỡ tốt nghiệp" ' +
+                              'data-sap-confirm-ok="Gỡ tốt nghiệp" ' +
+                              'data-sap-confirm-variant="warning" ' +
+                              'data-sap-confirm-action="' + (membersModal?.dataset.ungraduateUrlTemplate || '')
+                                .replace('__CLASS_ID__', data.classroom.id)
+                                .replace('__MEMBER_ID__', m.id) + '" ' +
+                              'data-sap-confirm-method="POST">' +
+                              '<i class="bi bi-arrow-counterclockwise"></i></button>'
+                            : '<button type="button" class="btn btn-sm btn-outline-success me-1" ' +
+                              'title="Đánh dấu đã tốt nghiệp" ' +
+                              'data-sap-confirm="Đánh dấu \'' + escapeHtml(m.full_name).replace(/'/g, '&#39;') + '\' đã tốt nghiệp?" ' +
+                              'data-sap-confirm-title="Đánh dấu tốt nghiệp" ' +
+                              'data-sap-confirm-ok="Đánh dấu tốt nghiệp" ' +
+                              'data-sap-confirm-variant="success" ' +
+                              'data-sap-confirm-action="' + (membersModal?.dataset.graduateUrlTemplate || '')
+                                .replace('__CLASS_ID__', data.classroom.id)
+                                .replace('__MEMBER_ID__', m.id) + '" ' +
+                              'data-sap-confirm-method="POST">' +
+                              '<i class="bi bi-mortarboard"></i></button>') +
                         '<button type="button" class="btn btn-sm btn-outline-danger" ' +
                         'title="Gỡ khỏi lớp" ' +
                         'data-sap-confirm="Gỡ \'' + escapeHtml(m.full_name).replace(/'/g, '&#39;') + '\' khỏi lớp?" ' +
@@ -889,8 +989,8 @@
         });
 
         // ---------------------------------------------------------------
-        // Xoá thành viên: sau khi xác nhận thành công → làm mới danh sách
-        // (KHÔNG reload trang, modal "Thành viên lớp" vẫn mở).
+        // Xoá / đánh dấu tốt nghiệp: sau khi xác nhận thành công → làm mới
+        // danh sách (KHÔNG reload trang, modal "Thành viên lớp" vẫn mở).
         // ---------------------------------------------------------------
         document.addEventListener('sap:confirmed', (event) => {
             const detail = event.detail ?? {};
@@ -899,10 +999,21 @@
                 return;
             }
 
-            // Chỉ xử lý thao tác gỡ thành viên trong modal này.
-            const removeTemplate = membersModal?.dataset.removeUrlTemplate || '';
+            // Chỉ xử lý các thao tác thuộc modal này: gỡ thành viên,
+            // đánh dấu tốt nghiệp, gỡ tốt nghiệp.
+            const handledTemplates = [
+                membersModal?.dataset.removeUrlTemplate,
+                membersModal?.dataset.graduateUrlTemplate,
+                membersModal?.dataset.ungraduateUrlTemplate,
+            ].filter(Boolean);
 
-            if (removeTemplate && detail.url && ! detail.url.includes(removeTemplate.split('__CLASS_ID__')[0])) {
+            const isHandled = handledTemplates.some((template) => {
+                const base = template.split('__CLASS_ID__')[0];
+
+                return detail.url && detail.url.includes(base);
+            });
+
+            if (! isHandled) {
                 return;
             }
 

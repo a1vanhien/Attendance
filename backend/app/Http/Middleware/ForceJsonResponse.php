@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Ép buộc response API trả về JSON.
- */
+*/
 class ForceJsonResponse
 {
     public function handle(Request $request, Closure $next): Response

@@ -9,28 +9,28 @@ use Illuminate\Support\Facades\Schema;
  * CẤP LẠI VAI TRÒ "QUẢN TRỊ VIÊN" (`org-admin`) + PERMISSION QUẢN LÝ TÀI KHOẢN.
  *
  * BỐI CẢNH:
- *   Vai trò `org-admin` đã bị gỡ ở migration `2026_11_14_000007` (kèm `hr-staff`
- *   và `staff`) và mọi tài khoản cũ bị chuyển về `org-owner`.
+ * Vai trò `org-admin` đã bị gỡ ở migration `2026_11_14_000007` (kèm `hr-staff`
+ * và `staff`) và mọi tài khoản cũ bị chuyển về `org-owner`.
  *
- *   Nay nhu cầu nghiệp vụ đã đổi — cần lại một tầng quản trị riêng:
+ * Nay nhu cầu nghiệp vụ đã đổi — cần lại một tầng quản trị riêng:
  *
- *     - `org-owner` (Chủ tổ chức) : duy nhất được tạo / sửa / xoá tài khoản
- *       Quản trị viên. Không có vai trò nào khác chạm được vào tài khoản quản trị.
- *     - `org-admin` (Quản trị viên) : quản lý TOÀN TRƯỜNG — giảng viên, sinh viên,
- *       các khoa — nhưng KHÔNG quản lý tài khoản quản trị.
+ * - `org-owner` (Chủ tổ chức) : duy nhất được tạo / sửa / xoá tài khoản
+ * Quản trị viên. Không có vai trò nào khác chạm được vào tài khoản quản trị.
+ * - `org-admin` (Quản trị viên) : quản lý TOÀN TRƯỜNG — giảng viên, sinh viên,
+ * các khoa — nhưng KHÔNG quản lý tài khoản quản trị.
  *
  * THAY ĐỔI:
- *   1. Tạo permission `organization.accounts.manage` (quản lý tài khoản
- *      Quản trị viên) nếu chưa có.
- *   2. Tạo vai trò `org-admin` cho MỌI tổ chức đã tồn tại, gán đúng ma trận
- *      quyền theo catalog (thiếu `organization.accounts.manage` và
- *      `organization.accounts.reset-password` → không quản lý được tài khoản).
+ * 1. Tạo permission `organization.accounts.manage` (quản lý tài khoản
+ * Quản trị viên) nếu chưa có.
+ * 2. Tạo vai trò `org-admin` cho MỌI tổ chức đã tồn tại, gán đúng ma trận
+ * quyền theo catalog (thiếu `organization.accounts.manage` và
+ * `organization.accounts.reset-password` → không quản lý được tài khoản).
  *
  * GHI CHÚ:
- *   - Tổ chức đăng ký / duyệt SAU này sẽ tự có `org-admin` nhờ
- *     `OrganizationRoleService::ensureStandardRoles()` đọc từ catalog.
- *   - Migration này idempotent — chạy lại nhiều lần vẫn cho kết quả như nhau.
- */
+ * - Tổ chức đăng ký / duyệt SAU này sẽ tự có `org-admin` nhờ
+ * `OrganizationRoleService::ensureStandardRoles()` đọc từ catalog.
+ * - Migration này idempotent — chạy lại nhiều lần vẫn cho kết quả như nhau.
+*/
 return new class extends Migration
 {
     public function up(): void
@@ -48,7 +48,7 @@ return new class extends Migration
      *
      * Dùng `insertOrIgnore` — an toàn khi bảng `permissions` đã được đồng bộ
      * bởi `PermissionSyncService` (chạy trước migration) hoặc bởi seeder/test.
-     */
+    */
     protected function ensurePermission(): void
     {
         $name = 'organization.accounts.manage';
@@ -64,7 +64,7 @@ return new class extends Migration
 
     /**
      * Tạo vai trò `org-admin` cho mọi tổ chức + gán ma trận quyền.
-     */
+    */
     protected function ensureOrgAdminRoles(): void
     {
         $definition = PermissionCatalog::ORGANIZATION_ROLES['org-admin'];

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * `source_class_id` lưu lớp gốc của sinh viên — một sinh viên có thể đồng
  * thời nằm trong nhiều khóa học khác nhau, mỗi khóa gom từ một tập lớp khác.
- */
+*/
 class TeachingCourseMember extends BaseModel
 {
     use HasFactory;

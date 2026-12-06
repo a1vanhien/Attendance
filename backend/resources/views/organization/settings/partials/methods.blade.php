@@ -51,6 +51,24 @@
         </small>
     </div>
 
+    {{-- ================= Ngưỡng gửi yêu cầu xác nhận thủ công ================= --}}
+    <div class="py-3 border-bottom">
+        <label class="form-label fw-medium mb-1" for="face_review_threshold">
+            Số lần khuôn mặt không khớp trước khi hỏi gửi yêu cầu
+        </label>
+        <input class="form-control form-control-sm" style="max-width: 160px"
+               type="number" name="face_review_threshold" id="face_review_threshold"
+               min="0" max="{{ $faceReviewThresholdLimit }}"
+               value="{{ old('face_review_threshold', $faceReviewThreshold) }}">
+        <small class="text-muted d-block mt-1">
+            Khi khuôn mặt không khớp đủ số lần này, hệ thống sẽ hỏi thành viên
+            có muốn gửi ảnh cho giảng viên xác nhận thủ công không. Giảng viên
+            sẽ thấy yêu cầu này nhấp nháy trên trang phiên điểm danh và
+            <strong>phải xử lý hết</strong> trước khi đóng được phiên.
+            Đặt <strong>0</strong> để tắt (không bao giờ hỏi).
+        </small>
+    </div>
+
     <div class="d-flex gap-2 mt-4">
         <button type="submit" class="btn btn-primary">
             <i class="bi bi-check-lg me-1"></i>Lưu cấu hình

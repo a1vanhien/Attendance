@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Thuê bao của một tổ chức theo một gói dịch vụ.
- */
+*/
 class Subscription extends BaseModel
 {
     use HasFactory;
@@ -27,12 +27,12 @@ class Subscription extends BaseModel
 
     /**
      * Thuê bao do tổ chức tự xin.
-     */
+    */
     public const SOURCE_ORGANIZATION = 'organization';
 
     /**
      * Thuê bao do Super Admin gán tay.
-     */
+    */
     public const SOURCE_PLATFORM = 'platform';
 
     protected $fillable = [
@@ -40,6 +40,7 @@ class Subscription extends BaseModel
         'plan_id',
         'status',
         'source',
+        'is_trial',
         'requested_by_user_id',
         'notes',
         'starts_at',
@@ -56,6 +57,7 @@ class Subscription extends BaseModel
             'ends_at' => 'date',
             'cancelled_at' => 'datetime',
             'auto_renew' => 'boolean',
+            'is_trial' => 'boolean',
         ];
     }
 
@@ -71,7 +73,7 @@ class Subscription extends BaseModel
 
     /**
      * Người gửi yêu cầu thuê bao (khi tổ chức tự xin).
-     */
+    */
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requested_by_user_id');
@@ -79,7 +81,7 @@ class Subscription extends BaseModel
 
     /**
      * Yêu cầu thuê bao do tổ chức gửi hay do Super Admin gán tay?
-     */
+    */
     public function isRequestedByOrganization(): bool
     {
         return $this->source === self::SOURCE_ORGANIZATION;

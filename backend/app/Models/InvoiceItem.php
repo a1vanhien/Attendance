@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Dòng hóa đơn.
- */
+*/
 class InvoiceItem extends BaseModel
 {
     use HasFactory;

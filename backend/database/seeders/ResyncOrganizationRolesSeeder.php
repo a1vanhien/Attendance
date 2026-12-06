@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Bao gồm cả tổ chức `pending`: chủ tổ chức vừa đăng ký đã có thể đăng nhập
  * ngay và cần đủ quyền từ đầu.
- */
+*/
 class ResyncOrganizationRolesSeeder extends Seeder
 {
     public function run(): void

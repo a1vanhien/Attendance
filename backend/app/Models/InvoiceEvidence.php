@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * File được lưu trên disk private (`local`), không phục vụ trực tiếp qua
  * `public/` — tải xuống đi qua route có kiểm tra quyền.
- */
+*/
 class InvoiceEvidence extends BaseModel
 {
     use HasFactory;

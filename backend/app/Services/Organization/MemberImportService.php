@@ -19,27 +19,27 @@ use Illuminate\Support\Str;
  *
  * Đây là cơ chế CẤP TÀI KHOẢN TỰ ĐỘNG của hệ thống:
  *
- *   - Học sinh / sinh viên / nhân viên: tổ chức tải danh sách email + ngày
- *     sinh lên, hệ thống tự tạo tài khoản với mật khẩu = ngày sinh
- *     (`ddmmyyyy`), bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên.
- *   - Giáo viên / giảng viên / quản lý: tổ chức tạo tự động qua danh sách
- *     (kèm cột `role` và `classes`) hoặc tạo thủ công từ form thành viên.
+ * - Học sinh / sinh viên / nhân viên: tổ chức tải danh sách email + ngày
+ * sinh lên, hệ thống tự tạo tài khoản với mật khẩu = ngày sinh
+ * (`ddmmyyyy`), bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên.
+ * - Giáo viên / giảng viên / quản lý: tổ chức tạo tự động qua danh sách
+ * (kèm cột `role` và `classes`) hoặc tạo thủ công từ form thành viên.
  *
  * Cột bắt buộc: `full_name`, `dob`, `role`. Các cột khác là tuỳ chọn.
- */
+*/
 class MemberImportService
 {
     /**
      * Kết quả import.
      *
      * @var array{created: int, skipped: int, errors: array<int, string>}
-     */
+    */
     protected array $result = ['created' => 0, 'skipped' => 0, 'errors' => [], 'created_classes' => []];
 
     /**
      * @param  string  $csv  Nội dung file CSV.
      * @return array{created: int, skipped: int, errors: array<int, string>}
-     */
+    */
     public function import(Organization $organization, string $csv): array
     {
         $this->result = ['created' => 0, 'skipped' => 0, 'errors' => [], 'created_classes' => []];
@@ -76,7 +76,7 @@ class MemberImportService
 
     /**
      * Nội dung mẫu CSV theo loại tổ chức (vertical).
-     */
+    */
     public static function templateCsv(?VerticalProfile $vertical = null): string
     {
         $vertical ??= \App\Support\Vertical\OrganizationVertical::university();
@@ -93,7 +93,7 @@ class MemberImportService
     /**
      * @param  array<string, int>  $index
      * @param  array<int, string>  $row
-     */
+    */
     protected function importRow(Organization $organization, array $row, array $index, int $line): void
     {
         $fullName = trim((string) ($row[$index['full_name']] ?? ''));
@@ -130,7 +130,7 @@ class MemberImportService
         $roleSlug = $this->resolveRoleSlug($roleSlug);
 
         if ($roleSlug === null) {
-            $this->result['errors'][] = "Dòng {$line}: vai trò không hợp lệ (chỉ nhận: org-owner, dept-head, instructor, student).";
+            $this->result['errors'][] = "Dòng {$line}: vai trò không hợp lệ (chỉ nhận: org-owner, instructor, student).";
 
             return;
         }
@@ -268,7 +268,7 @@ class MemberImportService
      *
      * Lớp được tạo tự động nếu chưa tồn tại (tổ chức chỉ cần cung cấp danh
      * sách sinh viên kèm mã lớp — hệ thống tự sinh tài khoản và lớp).
-     */
+    */
     protected function attachToClass(Organization $organization, OrganizationMember $member, string $classCode, int $line): void
     {
         $classroom = ClassRoom::query()
@@ -301,7 +301,7 @@ class MemberImportService
      *
      * Ưu tiên `dd/mm/yyyy` (mặc định khi nhập tay), sau đó `dd-mm-yyyy`,
      * rồi `yyyy-mm-dd` (định dạng ISO).
-     */
+    */
     protected function parseDate(string $raw): ?string
     {
         $raw = trim($raw);
@@ -323,7 +323,7 @@ class MemberImportService
 
     /**
      * Chuẩn hoá slug vai trò từ CSV (cho phép nhập nhãn tiếng Việt).
-     */
+    */
     protected function resolveRoleSlug(string $raw): ?string
     {
         if ($raw === '') {
@@ -332,13 +332,15 @@ class MemberImportService
 
         $normalized = match (mb_strtolower($raw)) {
             'chủ tổ chức', 'chủ tổ chức', 'chutoc' => 'org-owner',
-            'trưởng khoa', 'trưởng khối', 'trưởng đơn vị', 'quản lý' => 'dept-head',
+            // Vai trò "Trưởng đơn vị / Trưởng khoa" đã được gộp vào
+            // "Giảng viên" → nhập tên này vẫn quy về giảng viên.
+            'trưởng khoa', 'trưởng khối', 'trưởng đơn vị', 'quản lý',
             'giáo viên', 'giảng viên', 'gv' => 'instructor',
             'học sinh', 'sinh viên', 'học viên', 'sv' => 'student',
             default => $raw,
         };
 
-        return in_array($normalized, ['org-owner', 'dept-head', 'instructor', 'student'], true)
+        return in_array($normalized, ['org-owner', 'instructor', 'student'], true)
             ? $normalized
             : null;
     }
@@ -347,7 +349,7 @@ class MemberImportService
      * Đọc CSV (hỗ trợ dấu phẩy và dấu chấm phẩy).
      *
      * @return array<int, array<int, string>>
-     */
+    */
     protected function parse(string $csv): array
     {
         $csv = preg_replace('/^\xEF\xBB\xBF/', '', $csv) ?? $csv;
@@ -372,7 +374,7 @@ class MemberImportService
     /**
      * @param  array<int, string>  $header
      * @return array<string, int>
-     */
+    */
     protected function mapHeader(array $header): array
     {
         $map = [

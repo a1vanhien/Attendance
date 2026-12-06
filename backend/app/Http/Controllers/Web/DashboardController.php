@@ -43,7 +43,7 @@ class DashboardController extends Controller
      * Số liệu tổng quan của tổ chức hiện tại.
      *
      * @return list<array{label: string, value: string, icon: string, tone: string, hint: string}>
-     */
+    */
     protected function stats(Organization $organization): array
     {
         $members = OrganizationMember::query()

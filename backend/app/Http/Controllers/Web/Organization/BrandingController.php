@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * Thương hiệu theo tổ chức (GĐ8 — hạng mục 8.6).
  *
  * Quyền: `organization.branding.manage`.
- */
+*/
 class BrandingController extends Controller
 {
     use RedirectsToSettingsHub;
@@ -69,7 +69,7 @@ class BrandingController extends Controller
 
     /**
      * Upload logo.
-     */
+    */
     public function uploadLogo(Request $request): RedirectResponse
     {
         $organization = $this->organization($request);
@@ -93,7 +93,7 @@ class BrandingController extends Controller
 
     /**
      * Xoá logo.
-     */
+    */
     public function removeLogo(Request $request): RedirectResponse
     {
         $organization = $this->organization($request);
@@ -110,7 +110,7 @@ class BrandingController extends Controller
 
     /**
      * Phục vụ logo (disk private) — route có kiểm tra quyền.
-     */
+    */
     public function logo(Request $request): BinaryFileResponse
     {
         $organization = $this->organization($request);

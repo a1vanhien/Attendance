@@ -1,0 +1,80 @@
+# ============================================================
+#  Repo DEPLOY — chỉ đẩy code chạy được trên server.
+#  Nội dung push: backend/ · ai-service/ · docker/ · .github/ · README.md
+#  Mọi thứ khác (docs, scripts, tài liệu gốc, file tạm) KHÔNG push.
+# ============================================================
+
+# ---- Thư mục gốc: tài liệu & script vận hành (không cần deploy) ----
+/docs/
+/scripts/
+
+# ---- File gốc (binary / tạm) ----
+/*.doc
+/*.docx
+/*.pdf
+/*.sql
+/tmp_*.md
+/tmp_*.txt
+/.refdoc.docx
+/.refdoc.txt
+
+# ---- Thư mục làm việc tạm của công cụ trích xuất tài liệu ----
+/.ref-extract/
+/.docx-build/
+/.refimg/
+/.mmd-validate/
+/.staruml/
+
+# ---- Editor / OS ----
+Thumbs.db
+.DS_Store
+desktop.ini
+/.idea/
+/.vscode/
+
+# ---- Log ----
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# ---- Node ----
+node_modules/
+
+# ---- Secret / khoá ----
+*.pem
+auth.json
+.netrc
+
+# ============================================================
+#  backend/ — KHÔNG push test
+# ============================================================
+/backend/tests/
+/backend/phpstan-raw.txt
+/backend/phpstan-report.json
+/backend/ps.txt
+/backend/check_portal.php
+/backend/dump_users.php
+/backend/patch_roles.py
+/backend/tmp_*
+/backend/scripts/
+/backend/storage/tmp_*
+
+# ============================================================
+#  ai-service/ — KHÔNG push test
+# ============================================================
+/ai-service/tests/
+/ai-service/scripts/
+/ai-service/storage/
+/ai-service/models/
+/ai-service/docs/
+/ai-service/*.png
+/ai-service/_ocr_*
+/ai-service/start-local.ps1

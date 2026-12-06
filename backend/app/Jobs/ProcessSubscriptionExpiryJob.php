@@ -14,7 +14,7 @@ use Illuminate\Queue\SerializesModels;
  *
  * Chạy hàng ngày: gửi cảnh báo ở các mốc 7 / 3 / 1 ngày trước khi hết hạn
  * và khoá tổ chức khi đã quá hạn (kể cả sau thời gian gia hạn ân hạn).
- */
+*/
 class ProcessSubscriptionExpiryJob implements ShouldQueue
 {
     use Dispatchable;
@@ -28,7 +28,7 @@ class ProcessSubscriptionExpiryJob implements ShouldQueue
 
     /**
      * @return array{warnings: int, locked: int}
-     */
+    */
     public function handle(SubscriptionLifecycleService $lifecycle): array
     {
         return $lifecycle->processAll();

@@ -17,7 +17,7 @@ class OrganizationActionController extends Controller
 
     /**
      * Duyệt tổ chức: chuyển trạng thái sang active và ghi nhật thời điểm kích hoạt.
-     */
+    */
     public function approve(Request $request, Organization $organization): RedirectResponse
     {
         $organization->forceFill([
@@ -36,7 +36,7 @@ class OrganizationActionController extends Controller
 
     /**
      * Tạm khóa tổ chức.
-     */
+    */
     public function suspend(Request $request, Organization $organization): RedirectResponse
     {
         $organization->forceFill(['status' => Organization::STATUS_SUSPENDED])->save();
@@ -48,7 +48,7 @@ class OrganizationActionController extends Controller
 
     /**
      * Kích hoạt lại tổ chức.
-     */
+    */
     public function reactivate(Request $request, Organization $organization): RedirectResponse
     {
         $organization->forceFill(['status' => Organization::STATUS_ACTIVE])->save();

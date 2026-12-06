@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  *
  * Token đặt lại được lưu trong bảng `password_reset_tokens` của Laravel,
  * hạn 60 phút. Việc gửi email dùng kênh `mail` (môi trường dev ghi log).
- */
+*/
 class PasswordResetController extends Controller
 {
     public function showRequestForm(): View

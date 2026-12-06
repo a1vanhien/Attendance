@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 /**
  * Thông báo gửi tới toàn hệ thống (Super Admin).
- */
+*/
 class PlatformNotification extends BaseModel
 {
     use HasFactory;

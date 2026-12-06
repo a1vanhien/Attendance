@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Lịch sử thay đổi trạng thái một kết quả điểm danh.
- */
+*/
 class AttendanceRecordLog extends BaseTenantModel
 {
     use HasFactory;

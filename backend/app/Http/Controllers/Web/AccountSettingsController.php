@@ -19,12 +19,12 @@ use Illuminate\Validation\ValidationException;
  * sinh viên, Super Admin).
  *
  * 3 khu vực:
- *  1. Ảnh đại diện (upload thủ công hoặc dùng ảnh khuôn mặt đã đăng ký).
- *  2. Thông tin cá nhân (họ tên, số điện thoại).
- *  3. Bảo mật (đổi mật khẩu tự do, 2FA).
+ * 1. Ảnh đại diện (upload thủ công hoặc dùng ảnh khuôn mặt đã đăng ký).
+ * 2. Thông tin cá nhân (họ tên, số điện thoại).
+ * 3. Bảo mật (đổi mật khẩu tự do, 2FA).
  *
  * Route này KHÔNG yêu cầu permission riêng — chỉ cần đã đăng nhập.
- */
+*/
 class AccountSettingsController extends Controller
 {
     public function __construct(
@@ -49,7 +49,7 @@ class AccountSettingsController extends Controller
 
     /**
      * Cập nhật thông tin cá nhân.
-     */
+    */
     public function updateProfile(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -84,7 +84,7 @@ class AccountSettingsController extends Controller
      * Luồng bắt buộc (`must_change_password = true`) vẫn nằm ở
      * `PasswordChangeController` — middleware `EnsurePasswordChanged` chuyển
      * hướng người dùng tới đó.
-     */
+    */
     public function updatePassword(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -126,7 +126,7 @@ class AccountSettingsController extends Controller
      *
      * Nhận EITHER file upload thông thường, EITHER chuỗi base64 đã crop ở
      * client (canvas 256x256) — ưu tiên base64 để ảnh luôn vuông.
-     */
+    */
     public function updateAvatar(Request $request): JsonResponse|RedirectResponse
     {
         $user = $request->user();
@@ -178,7 +178,7 @@ class AccountSettingsController extends Controller
 
     /**
      * Xoá ảnh đại diện.
-     */
+    */
     public function destroyAvatar(Request $request): JsonResponse|RedirectResponse
     {
         $user = $request->user();
@@ -205,7 +205,7 @@ class AccountSettingsController extends Controller
 
     /**
      * Hồ sơ thành viên ứng với tài khoản đang đăng nhập (nếu có).
-     */
+    */
     protected function member(Request $request): ?OrganizationMember
     {
         $user = $request->user();

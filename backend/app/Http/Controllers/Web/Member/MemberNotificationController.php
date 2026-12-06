@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Member;
 
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
 use App\Models\Organization;
@@ -14,9 +15,12 @@ use Illuminate\Http\Request;
 
 /**
  * Trang thông báo của thành viên (GĐ6 — hạng mục 6.6).
+ * /
  */
 class MemberNotificationController extends Controller
 {
+    use RendersUnpaginatedLists;
+
     public function __construct(
         protected NotificationService $notifications,
     ) {}
@@ -36,9 +40,9 @@ class MemberNotificationController extends Controller
                     ? $query->whereNull('read_at')
                     : $query->whereNotNull('read_at');
             })
-            ->orderByDesc('created_at')
-            ->paginate(20)
-            ->withQueryString();
+            ->orderByDesc('created_at');
+
+        $notifications = $this->listResults($notifications);
 
         return view('member.notifications.index', [
             'organization' => $organization,
@@ -49,6 +53,7 @@ class MemberNotificationController extends Controller
 
     /**
      * Đánh dấu đã đọc một thông báo.
+     * /
      */
     public function markAsRead(Request $request, Notification $notification): JsonResponse
     {
@@ -70,6 +75,7 @@ class MemberNotificationController extends Controller
 
     /**
      * Đánh dấu đã đọc toàn bộ.
+     * /
      */
     public function markAllAsRead(Request $request): RedirectResponse
     {

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * @extends Factory<Department>
- */
+*/
 class DepartmentFactory extends Factory
 {
     protected $model = Department::class;
@@ -47,7 +47,8 @@ class DepartmentFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'parent_id' => $parent->getKey(),
-            'type' => 'department',
+            // Đơn vị con của 1 Khoa là 1 Ngành.
+            'type' => 'major',
         ]);
     }
 }

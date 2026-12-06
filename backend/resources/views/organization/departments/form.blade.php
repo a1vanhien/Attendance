@@ -77,10 +77,12 @@
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <label for="parent_id" class="form-label small fw-medium">Đơn vị cha</label>
+                                <label for="parent_id" class="form-label small fw-medium">
+                                    Đơn vị cha <span id="parent-required-mark" class="text-danger d-none">*</span>
+                                </label>
                                 <select name="parent_id" id="parent_id"
                                         class="form-select @error('parent_id') is-invalid @enderror">
-                                    <option value="">— Không có (đơn vị cấp cao nhất) —</option>
+                                    <option value="">— Chọn đơn vị cha —</option>
                                     @foreach ($parentOptions as $option)
                                         <option value="{{ $option['id'] }}"
                                                 @selected((int) old('parent_id', $department?->parent_id) === (int) $option['id'])>
@@ -91,7 +93,9 @@
                                 @error('parent_id')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
-                                <small class="text-muted">Để trống nếu đây là đơn vị cấp cao nhất.</small>
+                                <small class="text-muted" id="parent-hint">
+                                    Danh sách đơn vị cha sẽ thay đổi theo loại đơn vị đã chọn.
+                                </small>
                             </div>
 
                             <div class="col-12 col-md-4">
@@ -127,7 +131,13 @@
                 <div class="sap-card-body">
                     <ul class="small text-muted ps-3 mb-0 d-flex flex-column gap-2">
                         <li>Mã đơn vị là duy nhất trong phạm vi tổ chức.</li>
-                        <li>Cơ cấu phân cấp không giới hạn cấp; đơn vị cha không thể là chính nó hoặc hậu duệ của nó.</li>
+                        <li>
+                            Cơ cấu <strong>Khoa → Ngành</strong>:
+                            <ul class="ps-3 mb-0 mt-1">
+                                <li><strong>Khoa</strong> — cấp cao nhất, không có đơn vị cha.</li>
+                                <li><strong>Ngành</strong> — phải thuộc đúng 1 Khoa.</li>
+                            </ul>
+                        </li>
                         <li>Không thể xoá đơn vị còn đơn vị con hoặc còn thành viên.</li>
                     </ul>
                 </div>
@@ -135,3 +145,97 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        (function () {
+            const typeSelect = document.getElementById('type');
+            const parentSelect = document.getElementById('parent_id');
+            const hint = document.getElementById('parent-hint');
+            const requiredMark = document.getElementById('parent-required-mark');
+
+            if (! typeSelect || ! parentSelect ) {
+                return;
+            }
+
+            // Danh sách đơn vị cha hợp lệ cho từng loại đơn vị.
+            const optionsByType = @json($parentOptionsByType ?? []);
+            const currentType = typeSelect.value;
+            const currentParent = parentSelect.value;
+
+            // Nhãn loại đơn vị -> để hiển thị hint cho người dùng.
+            const typeLabels = @json(collect($types ?? [])->mapWithKeys(fn ($type) => [
+                $type => \App\Models\Department::typeLabel($type, $vertical ?? null),
+            ])->all());
+
+            // Loại cấp cao nhất -> KHÔNG được chọn đơn vị cha.
+            const ROOT_TYPES = ['faculty'];
+
+            // Loại bắt buộc phải có cha -> danh sách chỉ có các khoa/ngành tương ứng.
+            const PARENT_LABEL = {
+                major: 'Khoa',
+            };
+
+            function rebuildParentOptions() {
+                const type = typeSelect.value;
+                const options = optionsByType[type] || [];
+
+                parentSelect.innerHTML = '';
+
+                // Khoa (cấp cao nhất) -> không có đơn vị cha.
+                if ( ROOT_TYPES.includes(type) ) {
+                    const empty = document.createElement('option');
+                    empty.value = '';
+                    empty.textContent = '— Không có (đơn vị cấp cao nhất) —';
+                    parentSelect.appendChild(empty);
+                    parentSelect.disabled = true;
+                    parentSelect.value = '';
+
+                    if ( hint ) {
+                        hint.textContent = 'Khoa là đơn vị cấp cao nhất nên không có đơn vị cha.';
+                    }
+
+                    if ( requiredMark ) {
+                        requiredMark.classList.add('d-none');
+                    }
+
+                    return;
+                }
+
+                parentSelect.disabled = false;
+
+                const placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.textContent = '— Chọn đơn vị cha —';
+                parentSelect.appendChild(placeholder);
+
+                options.forEach(function (option) {
+                    const el = document.createElement('option');
+                    el.value = option.id;
+                    el.textContent = option.name + ' (' + option.code + ')';
+                    parentSelect.appendChild(el);
+                });
+
+                // Giữ lại lựa chọn cũ nếu vẫn hợp lệ.
+                if ( currentParent && options.some(o => String(o.id) === String(currentParent)) ) {
+                    parentSelect.value = currentParent;
+                }
+
+                if ( hint ) {
+                    const label = PARENT_LABEL[type];
+                    hint.textContent = label
+                        ? 'Bắt buộc chọn 1 ' + label + ' (mỗi ' + typeLabels[type].toLowerCase() + ' chỉ thuộc 1 ' + label.toLowerCase() + ').'
+                        : 'Danh sách đơn vị cha sẽ thay đổi theo loại đơn vị đã chọn.';
+                }
+
+                if ( requiredMark ) {
+                    requiredMark.classList.toggle('d-none', ! label);
+                }
+            }
+
+            typeSelect.addEventListener('change', rebuildParentOptions);
+
+            rebuildParentOptions();
+        })();
+    </script>
+@endpush

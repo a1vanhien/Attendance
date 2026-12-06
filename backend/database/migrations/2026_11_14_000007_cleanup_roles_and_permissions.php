@@ -9,11 +9,11 @@ use Illuminate\Support\Facades\Schema;
  *
  * 1. Xoá bảng `permission_user` (quyền riêng cho tài khoản).
  * 2. Chuyển người dùng khỏi vai trò bị gỡ (`org-admin`, `hr-staff`, `staff`)
- *    và vai trò tùy chỉnh (`is_system = 0`) sang vai trò hệ thống còn lại.
+ * và vai trò tùy chỉnh (`is_system = 0`) sang vai trò hệ thống còn lại.
  * 3. Xoá các vai trò đó.
  * 4. Xoá 2 quyền `organization.roles.*` (không còn màn hình phân quyền).
  * 5. Dọn dòng trùng để mỗi tài khoản / thành viên có đúng 1 vai trò.
- */
+*/
 return new class extends Migration
 {
     /** Vai trò bị gỡ → vai trò đích. */

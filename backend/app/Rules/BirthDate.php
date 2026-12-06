@@ -11,12 +11,12 @@ use Illuminate\Support\Carbon;
  * thống) và `yyyy-mm-dd` (định dạng ISO, dùng cho import CSV / API).
  *
  * Bổ sung: ngày sinh phải nằm trong quá khứ và không vượt quá 120 tuổi.
- */
+*/
 class BirthDate implements ValidationRule
 {
     /**
      * @param  string|null  $maxAge  Số năm tối đa (mặc định 120).
-     */
+    */
     public function __construct(
         private readonly ?int $maxAge = 120,
     ) {}
@@ -25,7 +25,7 @@ class BirthDate implements ValidationRule
      * Các định dạng được chấp nhận (theo thứ tự ưu tiên).
      *
      * @var array<int, string>
-     */
+    */
     public const FORMATS = ['d/m/Y', 'd-m-Y', 'd.m.Y', 'Y-m-d'];
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -61,7 +61,7 @@ class BirthDate implements ValidationRule
      * Chuyển chuỗi ngày (dd/mm/yyyy hoặc yyyy-mm-dd) thành `Y-m-d`.
      *
      * Trả về `null` khi không hợp lệ.
-     */
+    */
     public static function normalize(mixed $value): ?string
     {
         $parsed = self::parse(is_string($value) ? trim($value) : '');
@@ -71,7 +71,7 @@ class BirthDate implements ValidationRule
 
     /**
      * Chuyển chuỗi ngày thành Carbon (null khi không hợp lệ).
-     */
+    */
     public static function parse(string $value): ?Carbon
     {
         foreach (self::FORMATS as $format) {

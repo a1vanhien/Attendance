@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
  * tổ chức mình — ví dụ thông báo thay đổi lịch điểm danh, nhắc nhở hồ sơ.
  *
  * Nhóm đối tượng được chọn theo nhóm người (`member_kind`) hoặc theo slug vai trò.
- */
+*/
 class OrganizationNotificationService
 {
     public function __construct(
@@ -28,7 +28,7 @@ class OrganizationNotificationService
      * @param  array<int, string>  $memberKinds  nhóm người (student / teacher / staff)
      * @param  array<int, string>  $roleSlugs  slug vai trò
      * @return int số người dùng đã nhận
-     */
+    */
     public function broadcast(
         Organization $organization,
         string $title,
@@ -65,7 +65,7 @@ class OrganizationNotificationService
      * @param  array<int, string>  $memberKinds
      * @param  array<int, string>  $roleSlugs
      * @return array<int, int>
-     */
+    */
     public function resolveAudience(
         Organization $organization,
         array $memberKinds = [],
@@ -100,7 +100,7 @@ class OrganizationNotificationService
      * Các nhóm đối tượng có sẵn để chọn.
      *
      * @return array<string, array{label: string, member_kinds: array<int, string>}>
-     */
+    */
     public function audienceGroups(): array
     {
         return [
@@ -109,11 +109,11 @@ class OrganizationNotificationService
                 'member_kinds' => [],
             ],
             'students' => [
-                'label' => 'Sinh viên / Học viên',
+                'label' => 'Sinh viên',
                 'member_kinds' => ['student'],
             ],
             'lecturers' => [
-                'label' => 'Giảng viên / Trưởng đơn vị',
+                'label' => 'Giảng viên',
                 'member_kinds' => ['teacher'],
             ],
             'staff' => [
@@ -127,7 +127,7 @@ class OrganizationNotificationService
      * Vai trò có sẵn trong tổ chức (để chọn theo slug).
      *
      * @return Collection<int, Role>
-     */
+    */
     public function roles(Organization $organization)
     {
         return Role::query()

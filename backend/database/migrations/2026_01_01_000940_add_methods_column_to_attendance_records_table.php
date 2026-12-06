@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * khuôn mặt + QR). Cột `method` (enum) chỉ giữ được một giá trị nên không
  * mô tả được luồng kết hợp; cột `methods` lưu danh sách đầy đủ, ví dụ
  * `gps,face,qr`.
- */
+*/
 return new class extends Migration
 {
     public function up(): void

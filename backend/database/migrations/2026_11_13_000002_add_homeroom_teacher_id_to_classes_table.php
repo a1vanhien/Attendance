@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
  * Ghi chú: các cột `academic_year`, `term`, `capacity` vẫn được giữ lại trong
  * CSDL (nullable) để không phá vỡ dữ liệu cũ — chỉ ngừng sử dụng chúng ở
  * form Thêm/Sửa lớp.
- */
+*/
 return new class extends Migration
 {
     public function up(): void

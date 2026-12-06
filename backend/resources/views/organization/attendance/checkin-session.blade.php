@@ -6,8 +6,7 @@
     @php
         $needsGps = in_array('gps', $methods, true);
         $needsFace = in_array('face', $methods, true);
-        $needsQr = in_array('qr', $methods, true);
-        $needsManual = ! $needsGps && ! $needsFace && ! $needsQr;
+        $needsManual = ! $needsGps && ! $needsFace;
     @endphp
 
     @if ($alreadyCheckedIn)
@@ -18,34 +17,9 @@
                     <i class="bi bi-check-lg"></i>
                 </div>
 
-                <h1 class="sap-checkin-done-title">Bạn đã điểm danh phiên này</h1>
+                <h1 class="sap-checkin-done-title">Đã điểm danh thành công</h1>
 
                 <p class="sap-checkin-done-session">{{ $session->title }}</p>
-
-                <div class="sap-checkin-done-meta">
-                    <span class="sap-checkin-done-chip
-                        @if ($record?->status === 'late') is-late @endif">
-                        @if ($record?->status === 'late')
-                            <i class="bi bi-clock-history"></i> Đi muộn
-                        @else
-                            <i class="bi bi-person-check-fill"></i> Chuyên cần
-                        @endif
-                    </span>
-
-                    <span class="sap-checkin-done-chip">
-                        <i class="bi bi-calendar-event"></i>
-                        {{ $checkedInAt?->format('d/m/Y H:i') ?? '—' }}
-                    </span>
-
-                    <span class="sap-checkin-done-chip">
-                        <i class="bi bi-upc-scan"></i>
-                        {{ $session->session_code }}
-                    </span>
-                </div>
-
-                <p class="sap-checkin-done-note">
-                    Mỗi phiên chỉ ghi nhận một lần điểm danh. Bạn không cần làm gì thêm.
-                </p>
 
                 <a class="btn btn-primary btn-lg w-100" href="{{ route('member.portal.index') }}">
                     <i class="bi bi-house-door me-1"></i>Về cổng thành viên
@@ -68,13 +42,19 @@
             <div class="sap-stage-media">
                 <div class="sap-scan-frame">
                     <face-capture id="sap-checkin-capture"
-                                  total-samples="1"
-                                  liveness-frames="20"
-                                  auto-start="true"
-                                  auto-capture="true"></face-capture>
+                                  detect-endpoint="{{ route('organization.biometric.face.detect') }}"
+                                  auto-start="true"></face-capture>
                 </div>
 
-                @unless ($hasFaceTemplate)
+                @if ($pendingFaceTemplate)
+                    <div class="sap-stage-notice" id="sap-stage-notice">
+                        <i class="bi bi-hourglass-split"></i>
+                        <span>
+                            Khuôn mặt của bạn đang chờ giảng viên xác minh —
+                            <a href="{{ route('organization.biometric.face.index') }}">xem trạng thái</a>
+                        </span>
+                    </div>
+                @elseif (! $hasFaceTemplate)
                     <div class="sap-stage-notice" id="sap-stage-notice">
                         <i class="bi bi-exclamation-triangle-fill"></i>
                         <span>
@@ -82,7 +62,7 @@
                             <a href="{{ route('organization.biometric.face.index') }}">đăng ký ngay</a>
                         </span>
                     </div>
-                @endunless
+                @endif
             </div>
 
             {{-- Nút trạng thái vị trí chỉ giữ làm "trạng thái" logic;
@@ -140,16 +120,6 @@
                  được hiển thị NGAY TRONG khung camera (JS đẩy vào lớp phủ). --}}
             <div class="alert d-none mb-0 small py-2 px-3" id="sap-checkin-result"></div>
 
-            @if ($needsQr && ! $fromQr)
-                <div class="alert alert-info d-flex gap-2 align-items-start py-2 px-3 mb-2 small">
-                    <i class="bi bi-qr-code"></i>
-                    <div>
-                        <strong class="d-block">Quét mã QR của giảng viên để vào phiên</strong>
-                        Mã có thời gian hiệu lực — hết hạn thì quét lại.
-                    </div>
-                </div>
-            @endif
-
             {{-- Trạng thái quy trình tự động — KHÔNG cần bấm nút.
                  Với phiên dùng camera, trạng thái này hiển thị trong camera. --}}
             <div class="sap-auto-status @if ($needsFace) d-none @endif"
@@ -165,6 +135,54 @@
             </button>
         </div>
     </div>
+
+    {{-- ================= MODAL: HỎI XÁC NHẬN KHI ĐIỀU KIỆN KHÔNG ĐẠT ================= --}}
+    {{--  - Vị trí GPS không chính xác / ngoài vùng điểm danh.
+         - Khuôn mặt không khớp quá N lần.
+         Thành viên đồng ý -> gửi yêu cầu cho giảng viên xác nhận thủ công. --}}
+    <div class="modal fade" id="sap-review-modal" tabindex="-1"
+         aria-labelledby="sap-review-title" aria-hidden="true"
+         data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="sap-review-title">
+                        <i class="bi bi-question-circle me-1"></i>
+                        <span id="sap-review-title-text">Bạn có muốn điểm danh không?</span>
+                    </h5>
+                </div>
+
+                <div class="modal-body">
+                    <p class="mb-0" id="sap-review-message"></p>
+
+                    {{-- Trạng thái nhận diện khuôn mặt — hiển thị rõ mặt đã
+                         khớp hay chưa, để thành viên biết chính xác tình hình. --}}
+                    <div class="alert small mt-3 mb-0 d-none" id="sap-review-face-status">
+                        <i class="bi bi-person-check me-1"></i>
+                        <span id="sap-review-face-status-text"></span>
+                    </div>
+
+                    <div class="alert alert-warning small mt-3 mb-0 d-none" id="sap-review-fail-note">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        <span id="sap-review-fail-note-text"></span>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    {{-- Cho phép lấy vị trí mới, điền vào hồ sơ rồi gửi luôn. --}}
+                    <button type="button" class="btn btn-outline-primary d-none" id="sap-review-retry-gps">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Xác minh lại vị trí
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" id="sap-review-cancel">
+                        <i class="bi bi-x-lg me-1"></i>Không
+                    </button>
+                    <button type="button" class="btn btn-primary" id="sap-review-confirm">
+                        <i class="bi bi-send me-1"></i><span id="sap-review-confirm-text">Gửi yêu cầu</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
     @endif
 @endsection
 
@@ -173,10 +191,12 @@
     <script type="module">
         const checkInEndpoint = @json(route('organization.attendance.member.checkin.session.store', $session));
         const verifyEndpoint = @json(route('organization.attendance.member.checkin.session.verify', $session));
+        const reviewEndpoint = @json(route('organization.attendance.member.checkin.session.request-review', $session));
+        const faceSessionEndpoint = @json(route('organization.biometric.face.session'));
         const needsGps = @json($needsGps);
         const needsFace = @json($needsFace);
-        const needsQr = @json($needsQr);
         const redirectUrl = @json($redirectUrl);
+        const faceReviewThreshold = @json($faceReviewThreshold);
 
         const submitBtn = document.getElementById('sap-checkin-submit');
         const resultEl = document.getElementById('sap-checkin-result');
@@ -188,16 +208,72 @@
         const faceMaxRetries = @json((int) $faceMaxRetries);
         const faceRetryDelay = @json((int) config('attendance.face.retry_delay_ms', 1200));
 
-        // Chữ ký của link điểm danh — có sẵn khi thành viên quét QR bằng
-        // camera điện thoại. Đây là CỔNG vào phiên, không phải một bước kiểm
-        // tra nên không hiện trong giao diện.
-        const qrSignature = new URLSearchParams(window.location.search).get('sig');
-
         let currentPosition = null;
-        let faceFrames = [];
+        let faceNonce = null;
         let faceSample = null;
+        // Ảnh chụp ở LẦN THỬ CUỐI — giữ lại để gửi cho giảng viên khi
+        // hệ thống hỏi "có muốn gửi yêu cầu điểm danh không?".
+        // (retryFace() xoá faceSample/faceDirectionFrames mỗi lần thử lại).
+        let lastFaceSample = null;
         let submitting = false;
         let autoSubmitted = false;
+
+        // Thử thách quay hướng (gesture challenge) là nguồn kiểm tra sống DUY
+        // NHẤT — thay cho chuỗi frame đếm chớm mắt. `faceReady` = đã nhận
+        // được chuỗi frame quay hướng hợp lệ.
+        let faceReady = false;
+
+        // --- Thử thách quay hướng (gesture challenge) ---
+        //
+        // Ảnh in là MẶT PHẲNG — tỷ lệ giữa các mốc trên khuôn mặt KHÔNG
+        // BAO GIỜ đổi. Nên ảnh in không thể tạo ra chuỗi hành động ngẫu nhiên
+        // mà server yêu cầu. Video quay trước cũng không thể chứa được chuỗi
+        // hướng mới sinh ra sau đó.
+        let faceDirections = [];
+        let faceDirectionFrames = [];
+        let faceGestureDurationMs = 4000;
+        // Tư thế trung tính của người dùng — mốc so sánh góc quay.
+        let faceNeutralPose = null;
+
+        /**
+         * Có nên chạy thử thách quay hướng hay không?
+         *
+         * Chạy trên MỌI thiết bị (điện thoại, tablet, PC/laptop, webcam) —
+         * khác với nháy màu, thử thách quay hướng KHÔNG phụ thuộc vị trí
+         * camera so với màn hình.
+         *
+         * Nếu người dùng không làm đúng hướng, server trả `inconclusive` và
+         * KHÔNG chặn — nên vẫn an toàn cho người thật, trong khi ảnh in /
+         * video phát lại vẫn bị chặn.
+         *
+         * Điều kiện duy nhất: server phải cấp được chuỗi hướng.
+        */
+        const faceGestureSupported = () => {
+            return Array.isArray(faceDirections) && faceDirections.length > 0;
+        };
+
+        /**
+         * Xin nonce + chuỗi hướng cho phiên kiểm tra sống từ server.
+         *
+         * Nonce dùng MỘT lần — mỗi lần bắt đầu quay lại đều phải xin nonce
+         * mới. Nhờ vậy kẻ tấn công ghi lại được một chuỗi frame hợp lệ thì
+         * cũng không phát lại được lần thứ hai.
+         *
+         * Server còn trả về `directions` — thứ tự hướng phải quay.
+        */
+        async function requestFaceSession() {
+            try {
+                const response = await window.axios.post(faceSessionEndpoint);
+                const data = response.data?.data ?? {};
+
+                faceNonce = data.nonce ?? null;
+                faceDirections = Array.isArray(data.directions) ? data.directions : [];
+                faceGestureDurationMs = data.gesture_duration_ms ?? 4000;
+            } catch (error) {
+                faceNonce = null;
+                faceDirections = [];
+            }
+        }
 
         // Đếm số lần nhận diện lại khuôn mặt đã dùng.
         let faceRetryCount = 0;
@@ -206,7 +282,6 @@
         // Icon SVG hiển thị TRÊN màn hình camera
         // ---------------------------------------------------------------
         const ICON_PIN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 0 1 9.5 9 2.5 2.5 0 0 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
-        const ICON_FACE = '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.33 0-8 1.67-8 4v2h16v-2c0-2.33-4.67-4-8-4z"/></svg>';
         const BADGE_OK = '<span class="stage-icon-badge">&#10003;</span>';
         const BADGE_NO = '<span class="stage-icon-badge">&#10007;</span>';
 
@@ -259,8 +334,317 @@
         }
 
         // ---------------------------------------------------------------
+        // HỎI XÁC NHẬN KHI ĐIỀU KIỆN TỰ ĐỘNG KHÔNG ĐẠT
+        // ---------------------------------------------------------------
+        //  - GPS không chính xác / ngoài vùng điểm danh.
+        //  - Khuôn mặt không khớp quá `faceReviewThreshold` lần.
+        //
+        // Thành viên đồng ý -> gửi yêu cầu cho giảng viên xác nhận thủ công.
+        const reviewModalEl = document.getElementById('sap-review-modal');
+        const reviewTitleText = document.getElementById('sap-review-title-text');
+        const reviewMessage = document.getElementById('sap-review-message');
+        const reviewConfirmText = document.getElementById('sap-review-confirm-text');
+        const reviewFailNote = document.getElementById('sap-review-fail-note');
+        const reviewFailNoteText = document.getElementById('sap-review-fail-note-text');
+        const reviewConfirm = document.getElementById('sap-review-confirm');
+        const reviewCancel = document.getElementById('sap-review-cancel');
+        const reviewRetryGps = document.getElementById('sap-review-retry-gps');
+        const reviewFaceStatus = document.getElementById('sap-review-face-status');
+        const reviewFaceStatusText = document.getElementById('sap-review-face-status-text');
+
+        let reviewModal = null;
+        let pendingReviewPayload = null;
+
+        // Thông báo / đường dẫn quay về sau khi gửi yêu cầu thành công.
+        let reviewSuccessMessage = 'Đã gửi yêu cầu — giảng viên sẽ kiểm tra giúp bạn.';
+        let reviewRedirectUrl = null;
+
+        /**
+         * Gửi yêu cầu xác nhận lên server.
+         *
+         * @param {Object} payload
+         * @return {Promise<Object>}
+        */
+        async function sendReviewRequest(payload) {
+            const response = await window.axios.post(reviewEndpoint, payload);
+
+            reviewSuccessMessage = response.data?.message ?? 'Đã gửi yêu cầu.';
+            reviewRedirectUrl = response.data?.data?.redirect_url ?? null;
+
+            return response;
+        }
+
+        /**
+         * Gửi yêu cầu xác nhận vì VỊ TRÍ (dùng sau khi thành viên bấm
+         * "Xác minh lại vị trí" -> vị trí mới đã được điền vào hồ sơ).
+        */
+        async function submitGpsReview() {
+            if (! pendingGpsIssue) return;
+
+            const issue = pendingGpsIssue;
+
+            const payload = {
+                reason_type: 'gps',
+                latitude: issue.position?.latitude ?? null,
+                longitude: issue.position?.longitude ?? null,
+                accuracy: issue.position?.accuracy ?? null,
+                distance_m: issue.distanceM ?? null,
+                gps_code: issue.code ?? null,
+                similarity: issue.similarity ?? null,
+            };
+
+            setNotice('Đang gửi yêu cầu xác nhận cho giảng viên…', 'info', 'spinner');
+
+            try {
+                await sendReviewRequest(payload);
+
+                pendingGpsIssue = null;
+
+                window.sapToast?.(reviewSuccessMessage, 'success');
+                setNotice(reviewSuccessMessage, 'success', 'check');
+                setAutoStatus('ok', 'Đã gửi yêu cầu xác nhận.');
+
+                window.setTimeout(() => {
+                    window.location.href = reviewRedirectUrl || redirectUrl;
+                }, 1800);
+            } catch (error) {
+                const message = error?.response?.data?.message ?? 'Không gửi được yêu cầu.';
+
+                window.sapToast?.(message, 'danger');
+                setNotice(message, 'danger', 'cross');
+            }
+        }
+
+        // Thông tin lỗi GPS đang chờ — CHƯA hỏi thành viên ngay.
+        //
+        // Quy trình: kiểm tra vị trí -> nếu không đạt thì ghi nhớ lại, tiếp tục
+        // nhận diện khuôn mặt -> sau khi nhận diện xong mới hỏi thành viên
+        // "vị trí chưa đạt, bạn vẫn muốn điểm danh không?".
+        let pendingGpsIssue = null;
+
+        if (reviewModalEl && window.bootstrap) {
+            reviewModal = new window.bootstrap.Modal(reviewModalEl, {
+                backdrop: 'static',
+                keyboard: false,
+            });
+        }
+
+        /**
+         * Mở popup hỏi thành viên.
+         *
+         * @param {Object} options
+        */
+        function askReview(options) {
+            if (! reviewModal) return;
+
+            pendingReviewPayload = options.payload ?? null;
+
+            if (reviewTitleText) {
+                reviewTitleText.textContent = options.title ?? 'Bạn có muốn điểm danh không?';
+            }
+
+            if (reviewMessage) {
+                reviewMessage.textContent = options.message ?? '';
+            }
+
+            if (reviewConfirmText) {
+                reviewConfirmText.textContent = options.confirmText ?? 'Gửi yêu cầu';
+            }
+
+            if (reviewFailNote && reviewFailNoteText) {
+                if (options.failNote) {
+                    reviewFailNoteText.textContent = options.failNote;
+                    reviewFailNote.classList.remove('d-none');
+                } else {
+                    reviewFailNote.classList.add('d-none');
+                }
+            }
+
+            // Nút "Kiểm tra lại vị trí" — chỉ hiện khi lỗi do vị trí.
+            if (reviewRetryGps) {
+                reviewRetryGps.classList.toggle('d-none', ! options.retryGps);
+            }
+
+            // Trạng thái nhận diện khuôn mặt — cho thành viên biết mặt đã
+            // khớp hay chưa trước khi quyết định.
+            if (reviewFaceStatus && reviewFaceStatusText) {
+                if (options.faceStatus) {
+                    reviewFaceStatusText.textContent = options.faceStatus;
+                    reviewFaceStatus.classList.remove('d-none');
+                    reviewFaceStatus.classList.remove('alert-success', 'alert-danger', 'alert-warning');
+                    reviewFaceStatus.classList.add('alert-' + (options.faceStatusTone ?? 'info'));
+                } else {
+                    reviewFaceStatus.classList.add('d-none');
+                }
+            }
+
+            reviewModal.show();
+        }
+
+        // Nút "Xác minh lại vị trí" trong popup.
+        //
+        // Đóng popup -> lấy vị trí MỚI -> điền vào hồ sơ yêu cầu -> GỬI LUÔN
+        // cho giảng viên (không hỏi lại lần nữa).
+        //
+        // Mục đích: thành viên ở ngoài vùng nhưng GPS lúc nãy bị lệch (độ
+        // chính xác kém) -> lấy lại thường sẽ cho tọa độ tốt hơn, và nếu vẫn
+        // lệch thì hồ sơ yêu cầu mang toạ độ mới nhất cho giảng viên xem.
+        reviewRetryGps?.addEventListener('click', async () => {
+            reviewModal?.hide();
+
+            const issue = pendingGpsIssue;
+
+            pendingReviewPayload = null;
+
+            reviewRetryGps.disabled = true;
+            setNotice('Đang lấy lại vị trí của bạn…', 'info', 'spinner');
+
+            try {
+                // Lấy vị trí mới (bỏ qua kiểm tra tức thời để không mở popup lần nữa).
+                const position = await window.sapGeolocation.getCurrentPosition();
+
+                currentPosition = position;
+
+                // Điền vị trí MỚI vào hồ sơ yêu cầu.
+                issue.position = {
+                    latitude: position.latitude,
+                    longitude: position.longitude,
+                    accuracy: position.accuracy,
+                };
+
+                // Kiểm tra lại vị trí mới có đạt không (để cập nhật thông báo).
+                const response = await window.axios.post(verifyEndpoint, {
+                    latitude: position.latitude,
+                    longitude: position.longitude,
+                    accuracy: position.accuracy,
+                    timestamp: position.timestamp,
+                    is_mocked: position.is_mocked,
+                    is_emulator: position.is_emulator,
+                });
+
+                const data = response.data?.data ?? {};
+
+                issue.code = response.data?.code ?? issue.code;
+                issue.message = response.data?.message ?? issue.message;
+                issue.distanceM = data?.distance_m ?? null;
+
+                if (response.data?.success) {
+                    setGpsState('ok', 'Đúng vị trí · cách ' + window.sapGeolocation.formatDistance(data?.distance_m));
+                } else {
+                    setGpsState(
+                        'fail',
+                        issue.code === 'ACCURACY_TOO_LOW'
+                            ? 'Độ chính xác GPS chưa tốt'
+                            : 'Ngoài vùng điểm danh'
+                    );
+                }
+            } catch (error) {
+                const message = error?.response?.data?.message ?? error?.message ?? 'Không lấy được vị trí.';
+
+                issue.message = message;
+                issue.code = error?.response?.data?.code ?? issue.code;
+
+                setGpsState('fail', 'Không lấy được vị trí');
+                setNotice(message, 'danger', 'cross');
+
+                reviewRetryGps.disabled = false;
+
+                return;
+            } finally {
+                reviewRetryGps.disabled = false;
+            }
+
+            // Gửi luôn yêu cầu với vị trí vừa xác minh.
+            submitGpsReview();
+        });
+
+        reviewCancel?.addEventListener('click', () => {
+            pendingReviewPayload = null;
+            reviewModal?.hide();
+
+            // Thành viên không muốn điểm danh với vị trí chưa đạt -> huỷ
+            // luôn thông tin đang chờ để không hỏi lại.
+            pendingGpsIssue = null;
+
+            setNotice('Đã huỷ yêu cầu điểm danh. Bạn có thể thử lại.', 'info', 'info');
+            setAutoStatus('error', 'Đã huỷ yêu cầu điểm danh.');
+        });
+
+        reviewConfirm?.addEventListener('click', async () => {
+            if (! pendingReviewPayload) return;
+
+            reviewConfirm.disabled = true;
+
+            const original = reviewConfirm.innerHTML;
+            reviewConfirm.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang gửi...';
+
+            try {
+                await sendReviewRequest(pendingReviewPayload);
+
+                pendingReviewPayload = null;
+                reviewModal?.hide();
+
+                window.sapToast?.(reviewSuccessMessage, 'success');
+                setNotice(reviewSuccessMessage, 'success', 'check');
+                setAutoStatus('ok', 'Đã gửi yêu cầu xác nhận.');
+
+                // Quay về cổng thành viên.
+                window.setTimeout(() => {
+                    window.location.href = reviewRedirectUrl || redirectUrl;
+                }, 1800);
+            } catch (error) {
+                const message = error?.response?.data?.message ?? 'Không gửi được yêu cầu.';
+                window.sapToast?.(message, 'danger');
+            } finally {
+                reviewConfirm.disabled = false;
+                reviewConfirm.innerHTML = original;
+            }
+        });
+
+        // ---------------------------------------------------------------
         // Trạng thái vị trí — hiển thị BOTH trong camera và trong panel
         // ---------------------------------------------------------------
+        /**
+         * Hỏi thành viên: vị trí không đạt, có muốn điểm danh không?
+         *
+         * Icon vị trí giữ nguyên màu lỗi (đỏ) -> giảng viên nhìn thấy ngay
+         * trên phiên điểm danh là có thành viên cần xác nhận.
+         *
+         * CHỈ gọi hàm này SAU khi nhận diện khuôn mặt đã xong.
+        */
+        function askGpsReview() {
+            if (! pendingGpsIssue) {
+                return;
+            }
+
+            const issue = pendingGpsIssue;
+
+            askReview({
+                title: 'Vị trí chưa đạt yêu cầu',
+                message: issue.message
+                    + ' Bạn vẫn muốn điểm danh phiên này không? Yêu cầu sẽ được gửi cho giảng viên xác nhận.',
+                failNote: 'Giảng viên sẽ xem vị trí của bạn và xác nhận thủ công.',
+                confirmText: 'Vẫn điểm danh',
+                // Cho thành viên thử lại GPS ngay tại đây.
+                retryGps: true,
+                // Trạng thái nhận diện khuôn mặt — đã khớp hay chưa.
+                faceStatus: needsFace
+                    ? (issue.faceMatched
+                        ? 'Khuôn mặt đã được nhận diện và khớp với hồ sơ của bạn.'
+                        : 'Khuôn mặt chưa được nhận diện thành công.')
+                    : null,
+                faceStatusTone: needsFace ? (issue.faceMatched ? 'success' : 'warning') : null,
+                payload: {
+                    reason_type: 'gps',
+                    latitude: issue.position?.latitude ?? null,
+                    longitude: issue.position?.longitude ?? null,
+                    accuracy: issue.position?.accuracy ?? null,
+                    distance_m: issue.distanceM ?? null,
+                    gps_code: issue.code ?? null,
+                    similarity: issue.similarity ?? null,
+                },
+            });
+        }
         const gpsState = document.getElementById('sap-gps-state');
         const gpsStateText = document.getElementById('sap-gps-state-text');
         const gpsStateHint = document.getElementById('sap-gps-state-hint');
@@ -284,12 +668,14 @@
             }
         }
 
-        // Trạng thái khuôn mặt — icon ngay trên khung camera.
+        // Trạng thái khuôn mặt — KHÔNG hiện icon trên camera (chỉ hiện thông báo).
+        //
+        // Icon khuôn mặt đã bị bỏ: khuôn mặt luôn ở giữa khung camera nên icon
+        // trạng thái chỉ che mất khuôn mặt, không mang thêm thông tin.
         function setFaceState(state, title) {
-            if (capture && needsFace) {
-                const icon = state === 'ok' ? ICON_FACE + BADGE_OK : (state === 'fail' ? ICON_FACE + BADGE_NO : ICON_FACE);
-                capture.mountIcon('face', icon, state, title);
-            }
+            // KHÔNG hiện icon trạng thái khuôn mặt trên camera — khuôn mặt
+            // luôn ở giữa khung nên icon chỉ che mất, không mang thêm thông tin.
+            // Trạng thái vẫn được thông báo qua `setNotice()`.
         }
 
         async function locate() {
@@ -367,6 +753,27 @@
                     );
                     setNotice(response.data.message, 'warning', 'warn');
                     setResult(response.data.message, 'warning');
+
+                    // Vị trí không đạt -> GHI NHẠN lại, chưa hỏi ngay.
+                    // Popup hỏi sẽ hiện SAU khi server đã nhận diện khuôn mặt
+                    // (để người dùng biết mặt đã khớp rồi mới quyết định).
+                    pendingGpsIssue = {
+                        position,
+                        code: response.data.code,
+                        message: response.data.message,
+                        distanceM: data?.distance_m ?? null,
+                        // Chưa xác minh mặt ở bước này.
+                        faceMatched: false,
+                        similarity: null,
+                    };
+
+                    // Phiên KHÔNG dùng khuôn mặt -> không có bước nhận diện để
+                    // chờ, hỏi luôn sau khi kiểm tra vị trí.
+                    if (! needsFace) {
+                        askGpsReview();
+
+                        return;
+                    }
                 }
             } catch (error) {
                 const message = error?.response?.data?.message ?? error?.message ?? 'Không lấy được vị trí.';
@@ -380,6 +787,25 @@
                         'fail',
                         code === 'OUT_OF_RANGE' ? 'Ngoài vùng điểm danh' : 'Độ chính xác GPS chưa tốt'
                     );
+
+                    // Vị trí không đạt -> GHI NHẠN lại, chưa hỏi ngay.
+                    // Popup hỏi sẽ hiện sau khi server đã nhận diện khuôn mặt.
+                    pendingGpsIssue = {
+                        position,
+                        code,
+                        message,
+                        distanceM: null,
+                        faceMatched: false,
+                        similarity: null,
+                    };
+
+                    // Phiên KHÔNG dùng khuôn mặt -> không có bước nhận diện để
+                    // chờ, hỏi luôn sau khi kiểm tra vị trí.
+                    if (! needsFace) {
+                        askGpsReview();
+
+                        return;
+                    }
                 } else if (code === 'MOCK_LOCATION') {
                     setGpsState('fail', 'Vị trí không hợp lệ');
                 } else {
@@ -410,23 +836,50 @@
             }
         });
 
-        capture?.addEventListener('sap:samples-done', (event) => {
-            faceSample = event.detail?.samples?.[0] ?? null;
+        // Khung hình đã đạt chất lượng → bắt đầu thử thách quay hướng.
+        //
+        // Thử thách quay hướng là nguồn kiểm tra sống DUY NHẤT (thay cho chuỗi
+        // frame đếm chớm mắt) — và là nơi lấy ảnh để nhận diện.
+        capture?.addEventListener('sap:ready', async () => {
+            if (faceDirectionFrames.length || faceReady) return;
 
-            setFaceState('loading', 'Đã chụp ảnh — đang kiểm tra sống');
-            setNotice('Đã chụp ảnh. Hãy chớm mắt và nghiêng đầu nhẹ…', 'info', 'spinner');
+            setFaceState('loading', 'Đang kiểm tra sống');
+            setNotice('Làm theo hướng dẫn trên màn hình', 'info', 'spinner');
+
+            await requestFaceSession();
+
+            if (! faceDirections.length) {
+                setFaceState('fail', 'Không nhận được thử thách quay hướng');
+                setNotice('Không nhận được thử thách quay hướng — vui lòng tải lại trang.', 'danger', 'cross');
+
+                return;
+            }
+
+            await capture.startGestureChallenge(faceDirections, faceGestureDurationMs);
         });
 
-        capture?.addEventListener('sap:frames', (event) => {
-            faceFrames = event.detail.frames;
+        capture?.addEventListener('sap:gesture', (event) => {
+            faceDirectionFrames = event.detail?.frames ?? [];
+            faceNeutralPose = event.detail?.neutralPose ?? null;
+            faceSample = faceDirectionFrames[0]?.image ?? null;
+            lastFaceSample = faceSample;
+            faceReady = true;
 
             setFaceState('ok', 'Khuôn mặt đã sẵn sàng');
 
             if (! needsGps || gpsStatus === 'ok') {
                 setNotice('Đã xác minh khuôn mặt. Đang ghi điểm danh…', 'success', 'check');
+            } else {
+                // Vị trí chưa đạt -> vẫn gửi lên server để nhận diện khuôn mặt
+                // (server chạy MẶT TRƯỚC rồi mới tới vị trí). Kết quả trả về
+                // sẽ cho biết mặt đã khớp hay chưa -> mới mở popup hỏi.
+                setNotice('Đã chụp xong. Đang xác minh khuôn mặt…', 'info', 'spinner');
             }
 
-            tryAutoSubmit();
+            // Gửi lên server -> server chạy nhận diện khuôn mặt TRƯỚC, rồi mới
+            // tới vị trí. Nếu vị trí không đạt, server báo lại kèm cờ
+            // `face_matched` để mở popup hỏi (lúc đó đã biết mặt khớp hay chưa).
+            doSubmit();
         });
 
         // Tự lấy vị trí ngay khi mở trang (điện thoại đã hỏi quyền).
@@ -441,14 +894,9 @@
             if (autoSubmitted || submitting) return;
 
             const gpsReady = ! needsGps || gpsStatus === 'ok';
-            const faceReady = ! needsFace || (faceSample !== null && faceFrames.length > 0);
-            const qrReady = ! needsQr || !! qrSignature;
+            const faceIsReady = ! needsFace || faceReady;
 
-            if (! gpsReady || ! faceReady || ! qrReady) {
-                if (! qrReady && needsQr) {
-                    setNotice('Phiên này yêu cầu quét mã QR của giảng viên để vào.', 'warning', 'warn');
-                }
-
+            if (! gpsReady || ! faceIsReady) {
                 return;
             }
 
@@ -460,7 +908,7 @@
          *
          * Camera được khởi động lại (xoá ảnh & frame cũ) rồi tự chụp & thử
          * lại — người dùng KHÔNG cần bấm nút.
-         */
+        */
         function retryFace(message) {
             if (faceRetryCount >= faceMaxRetries) {
                 setNotice(
@@ -470,12 +918,23 @@
                 );
                 setAutoStatus('error', message);
 
+                // Đã thử quá số lần cho phép -> hỏi thành viên có muốn gửi
+                // yêu cầu cho giảng viên xác nhận (kèm ảnh chụp) không.
+                maybeAskFaceReview(message);
+
                 return;
             }
 
+            // Giữ lại ảnh lần thử gần nhất — dùng để gửi giảng viên nếu sau
+            // này hệ thống hỏi "có muốn gửi yêu cầu điểm danh không?".
+            lastFaceSample = faceSample ?? faceDirectionFrames[0]?.image ?? lastFaceSample;
+
             faceRetryCount++;
             faceSample = null;
-            faceFrames = [];
+            faceReady = false;
+            faceNonce = null;
+            faceDirections = [];
+            faceDirectionFrames = [];
 
             setFaceState('loading', 'Đang thử lại lần ' + faceRetryCount);
             setNotice(
@@ -489,15 +948,54 @@
             }, faceRetryDelay);
         }
 
-        async function doSubmit() {
-            if (submitting || autoSubmitted) return;
-
-            if (needsQr && ! qrSignature) {
-                setNotice('Phiên này yêu cầu quét mã QR. Hãy quét mã trên màn hình giảng viên bằng camera điện thoại.', 'warning', 'warn');
-                window.sapToast?.('Phiên này yêu cầu quét mã QR của giảng viên.', 'warning');
-
+        /**
+         * Hỏi thành viên có muốn gửi yêu cầu điểm danh cho giảng viên không.
+         *
+         * Chỉ hỏi khi số lần thất bại đã đạt ngưỡng của tổ chức
+         * (`faceReviewThreshold`). Ảnh chụp được gửi kèm để giảng viên xem.
+        */
+        function maybeAskFaceReview(message) {
+            if (! needsFace || faceReviewThreshold <= 0) {
                 return;
             }
+
+            if (faceRetryCount + 1 < faceReviewThreshold) {
+                return;
+            }
+
+            // Đã hiện popup rồi -> không hiện lại.
+            if (pendingReviewPayload) {
+                return;
+            }
+
+            const image = lastFaceSample
+                ?? faceSample
+                ?? faceDirectionFrames[0]?.image
+                ?? capture?.snapshot();
+
+            askReview({
+                title: 'Khuôn mặt chưa khớp',
+                message: message
+                    + ' Bạn đã thử '
+                    + (faceRetryCount + 1)
+                    + ' lần mà hệ thống vẫn chưa nhận dạng được. Bạn có muốn gửi ảnh cho giảng viên xác nhận giúp không?',
+                failNote: 'Giảng viên sẽ xem ảnh chụp của bạn để xác nhận thủ công.',
+                confirmText: 'Gửi yêu cầu',
+                // Trạng thái nhận diện khuôn mặt — chưa khớp sau N lần thử.
+                faceStatus: 'Khuôn mặt chưa khớp với hồ sơ của bạn (đã thử '
+                    + (faceRetryCount + 1)
+                    + ' lần).',
+                faceStatusTone: 'danger',
+                payload: {
+                    reason_type: 'face',
+                    image: image ?? null,
+                    attempts: faceRetryCount + 1,
+                },
+            });
+        }
+
+        async function doSubmit() {
+            if (submitting || autoSubmitted) return;
 
             submitting = true;
             autoSubmitted = true;
@@ -505,7 +1003,7 @@
             setResult(null);
             setNotice('Đang ghi điểm danh…', 'info', 'spinner');
 
-            const payload = { qr_signature: qrSignature };
+            const payload = {};
 
             if (needsGps && currentPosition) {
                 payload.latitude = currentPosition.latitude;
@@ -517,7 +1015,9 @@
             }
 
             if (needsFace) {
-                const image = faceSample ?? capture?.snapshot();
+                // Ảnh & bằng chứng sống đều đến từ thử thách quay hướng (đã
+                // chạy xong ở listener `sap:gesture`).
+                const image = faceSample ?? faceDirectionFrames[0]?.image ?? capture?.snapshot();
 
                 if (! image) {
                     submitting = false;
@@ -527,8 +1027,23 @@
                     return;
                 }
 
+                if (! faceDirectionFrames.length || ! faceNonce) {
+                    submitting = false;
+                    autoSubmitted = false;
+                    setNotice('Chưa hoàn tất kiểm tra sống — vui lòng thử lại.', 'warning', 'warn');
+
+                    return;
+                }
+
                 payload.image = image;
-                payload.liveness_frames = faceFrames;
+                payload.liveness_nonce = faceNonce;
+                payload.directions = faceDirections;
+                payload.direction_frames = faceDirectionFrames.map((frame) => ({
+                    direction: frame.direction ?? null,
+                    image: frame.image,
+                    t: frame.t ?? null,
+                }));
+                payload.neutral_pose = faceNeutralPose;
             }
 
             try {
@@ -564,9 +1079,36 @@
                 }
 
                 if (code === 'OUT_OF_RANGE' || code === 'ACCURACY_TOO_LOW') {
-                    setGpsState('fail', 'Ngoài vùng điểm danh');
+                    setGpsState(
+                        'fail',
+                        code === 'ACCURACY_TOO_LOW'
+                            ? 'Độ chính xác GPS chưa tốt'
+                            : 'Ngoài vùng điểm danh'
+                    );
                     setNotice(message, 'danger', 'cross');
-                    window.sapToast?.(message, 'error');
+
+                    // Server đã chạy nhận diện khuôn mặt TRƯỚC rồi mới tới vị
+                    // trí -> lúc này đã biết mặt khớp hay chưa. Ghi nhớ lại để
+                    // mở popup hỏi (kèm nút kiểm tra lại vị trí + trạng thái mặt).
+                    const errorData = error?.response?.data?.data ?? {};
+
+                    pendingGpsIssue = {
+                        position: {
+                            latitude: payload.latitude ?? null,
+                            longitude: payload.longitude ?? null,
+                            accuracy: payload.accuracy ?? null,
+                        },
+                        code,
+                        message,
+                        distanceM: errorData.distance_m ?? null,
+                        // Khuôn mặt đã được server xác minh thành công hay chưa.
+                        faceMatched: errorData.face_matched === true,
+                        similarity: errorData.similarity ?? null,
+                    };
+
+                    askGpsReview();
+
+                    return;
                 } else if (code === 'FACE_NOT_MATCHED' || code === 'LIVENESS_FAILED') {
                     // Nhận diện khuôn mặt thất bại -> TỰ ĐỘNG thử lại.
                     setFaceState('fail', 'Khuôn mặt không khớp');
@@ -598,7 +1140,7 @@
         }
 
         // Phiên điểm danh thủ công không có bước kiểm tra nào -> ghi ngay.
-        if (! needsGps && ! needsFace && ! needsQr) {
+        if (! needsGps && ! needsFace) {
             setNotice('Đang ghi điểm danh…', 'info', 'spinner');
             window.setTimeout(tryAutoSubmit, 400);
         }
@@ -616,7 +1158,10 @@
             if (needsFace) {
                 faceRetryCount = 0;
                 faceSample = null;
-                faceFrames = [];
+                faceReady = false;
+                faceNonce = null;
+                faceDirections = [];
+                faceDirectionFrames = [];
                 await capture?.restart();
                 tryAutoSubmit();
 

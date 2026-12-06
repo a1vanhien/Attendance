@@ -7,10 +7,10 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Thêm toạ độ tâm vùng điểm danh cho phiên (GĐ5 — bản đồ trực quan).
  *
- * Phiên có thể gắn toạ độ riêng, độc lập với `geo_fences`. Khi phiên có
- * toạ độ, điểm danh GPS sẽ dùng bán kính `gps_radius_m` quanh tâm đó;
- * nếu phiên không có toạ độ thì vẫn dùng geo fence của tổ chức.
- */
+ * Phiên gắn toạ độ riêng: điểm danh GPS sẽ dùng bán kính `gps_radius_m`
+ * quanh tâm đó. Vùng điểm danh giờ LUÔN lấy từ phiên (tổ chức không còn
+ * cấu hình vị trí riêng — xem migration `drop_geo_fences_table`).
+*/
 return new class extends Migration
 {
     public function up(): void

@@ -26,8 +26,6 @@ return [
     */
     'retry_attempts' => (int) env('AI_SERVICE_RETRIES', 1),
 
-    'verify_tls' => (bool) env('AI_SERVICE_VERIFY_TLS', true),
-
     /*
     |--------------------------------------------------------------------------
     | Model Metadata
@@ -43,24 +41,34 @@ return [
     |
     | Số mẫu khuôn mặt tối thiểu/tối đa cho một lần đăng ký.
     |
+    | Mặc định là 3 ảnh: một ảnh đơn lẻ có thể bị ảnh in, nhiễu sáng hoặc
+    | nhiễu nén — template sinh ra từ 1 ảnh thì không đáng tin, và ngưỡng
+    | cá nhân cũng không có dữ liệu nội bộ để tính (rơi về mặc định chung).
+    |
+    | Với 3-5 mẫu ta dùng **trung vị theo từng chiều** (bền hơn trung bình
+    | khi có một mẫu lạc lõang) và kiểm tra tính nhất quán giữa các mẫu —
+    | nếu các mẫu quá khác nhau thì đăng ký thất bại, bắt người dùng chụp lại.
+    |
+    | Nếu tổ chức muốn nhiều mẫu hơn (độ ổn định cao hơn), đặt
+    | AI_ENROLL_MIN_SAMPLES=5.
+    |
     */
 
     'enroll' => [
         'min_samples' => (int) env('AI_ENROLL_MIN_SAMPLES', 3),
         'max_samples' => (int) env('AI_ENROLL_MAX_SAMPLES', 5),
+        /*
+         * Ngưỡng cosine similarity tối thiểu giữa HAI MẪU bất kỳ khi đăng ký.
+         * Nếu có một mẫu lạc lõang (mặt bị che, chụp sai góc) thì mẫu đó
+         * lệch mạnh so với phần còn lại → coi như đăng ký không đủ nhất quán.
+         */
+        'consistency_threshold' => (float) env('AI_ENROLL_CONSISTENCY_THRESHOLD', 0.45),
+        /*
+         * Yêu cầu liveness mạnh khi đăng ký: bắt buộc cả lớp hình học
+         * (chống ảnh in) chứ không chỉ chớm mắt. Không đạt → đăng ký thất bại.
+         */
+        'require_strong_liveness' => (bool) env('AI_ENROLL_REQUIRE_STRONG_LIVENESS', true),
     ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Reference Image Retention
-    |--------------------------------------------------------------------------
-    |
-    | Ảnh tham chiếu được tự động xóa sau số ngày cấu hình (theo
-    | docs/data-retention.md). Embedding được mã hóa bằng khóa riêng.
-    |
-    */
-
-    'image_retention_days' => (int) env('AI_IMAGE_RETENTION_DAYS', 30),
 
     'embedding_encryption_key' => env('BIOMETRIC_ENC_KEY'),
 
@@ -72,13 +80,36 @@ return [
     | Ngưỡng similarity mặc định. Tổ chức có thể đặt riêng nhưng không vượt
     | quá `max_organization_threshold`.
     |
+    | Đo thực tế trên bộ fixture (6 người × 18 ảnh gồm biến thể mờ/tối/sáng/
+    | nhiễu): similarity nội bộ min = 0.833, giữa hai người khác max = 0.199.
+    | Khoảng phân tách rất rộng nên ngưỡng 0.65 vẫn cho FAR = 0%.
+    |
+    | Xem `ai-service/scripts/evaluate_threshold.py` để đo lại khi có ảnh thật
+    | của tổ chức.
+    |
     */
 
-    'default_threshold' => (float) env('AI_SIMILARITY_THRESHOLD', 0.55),
+    'default_threshold' => (float) env('AI_SIMILARITY_THRESHOLD', 0.65),
 
     'max_organization_threshold' => 0.65,
 
-    'min_quality_score' => (float) env('AI_MIN_QUALITY_SCORE', 0.5),
+    /*
+    |--------------------------------------------------------------------------
+    | Ngưỡng cá nhân theo thành viên
+    |--------------------------------------------------------------------------
+    |
+    | Mỗi người có độ tương đồng nội bộ khác nhau. Ta tính ngưỡng riêng cho
+    | từng thành viên từ độ tương đồng giữa chính các mẫu họ đã đăng ký:
+    |
+    |   ngưỡng_cá_nhân = kẹp( default ≤ x ≤ max, trung_vị_nội_bộ - safety_gap )
+    |
+    | `safety_gap` là khoảng đệm an toàn: một ảnh chụp ở điều kiện khác
+    | (ánh sáng, góc nghiêng) thường lệch vài điểm phần trăm so với ảnh
+    | đăng ký. 0.08 đủ để bao trọn độ lệch đó mà vẫn chặt.
+    |
+    */
+
+    'threshold_safety_gap' => (float) env('AI_THRESHOLD_SAFETY_GAP', 0.08),
 
     /*
     |--------------------------------------------------------------------------
@@ -105,7 +136,5 @@ return [
     */
 
     'log_inference' => (bool) env('AI_LOG_INFERENCE', true),
-
-    'inference_log_retention_days' => (int) env('AI_INFERENCE_LOG_RETENTION_DAYS', 90),
 
 ];

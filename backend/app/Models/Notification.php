@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Thông báo trong ứng dụng.
- */
+*/
 class Notification extends BaseTenantModel
 {
     use HasFactory;

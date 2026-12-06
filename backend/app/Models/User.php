@@ -13,14 +13,14 @@ class User extends Authenticatable
 {
     /**
      * @use HasFactory<UserFactory>
-     */
+    */
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
-     */
+    */
     protected $fillable = [
         'name',
         'email',
@@ -39,7 +39,7 @@ class User extends Authenticatable
      * The attributes that should be hidden for serialization.
      *
      * @var list<string>
-     */
+    */
     protected $hidden = [
         'password',
         'remember_token',
@@ -50,7 +50,7 @@ class User extends Authenticatable
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
-     */
+    */
     protected function casts(): array
     {
         return [
@@ -60,6 +60,7 @@ class User extends Authenticatable
             'must_change_password' => 'boolean',
             'last_login_at' => 'datetime',
             'mfa_enabled_at' => 'datetime',
+            'mfa_reset_at' => 'datetime',
             'locked_until' => 'datetime',
             'password_changed_at' => 'datetime',
             'failed_login_count' => 'integer',
@@ -89,7 +90,7 @@ class User extends Authenticatable
      * Vai trò của tài khoản — mỗi tài khoản có **đúng 1** vai trò.
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasOne<Role, $this>
-     */
+    */
     public function role()
     {
         return $this->hasOne(Role::class, 'user_roles', 'user_id', 'role_id');
@@ -99,7 +100,7 @@ class User extends Authenticatable
      * Tất cả tên permission mà người dùng có (lấy từ vai trò).
      *
      * @return array<int, string>
-     */
+    */
     public function permissionNames(): array
     {
         return $this->roles()
@@ -120,7 +121,7 @@ class User extends Authenticatable
 
     /**
      * Tài khoản này có phải chủ tổ chức không?
-     */
+    */
     public function isOrganizationOwner(): bool
     {
         return $this->roles()->where('is_owner', true)->exists()
@@ -129,7 +130,7 @@ class User extends Authenticatable
 
     /**
      * Super Admin nền tảng bypass mọi kiểm tra quyền.
-     */
+    */
     public function isPlatformAdmin(): bool
     {
         return (bool) $this->is_platform_admin;
@@ -137,7 +138,7 @@ class User extends Authenticatable
 
     /**
      * Tài khoản đang bị khoá tạm thời do quá số lần đăng nhập sai.
-     */
+    */
     public function isLocked(): bool
     {
         return $this->locked_until !== null && $this->locked_until->isFuture();
@@ -145,7 +146,7 @@ class User extends Authenticatable
 
     /**
      * Số phút còn lại của khoá (0 nếu không bị khoá).
-     */
+    */
     public function lockRemainingMinutes(): int
     {
         if (! $this->isLocked()) {
@@ -161,7 +162,7 @@ class User extends Authenticatable
      * Trả về tên vai trò của tài khoản — ví dụ "Chủ tổ chức", "Trưởng khoa",
      * "Giảng viên"… — thay vì nhãn chung chung "Thành viên" khiến chủ tổ
      * chức tưởng bị cấp quyền sai.
-     */
+    */
     public function roleLabel(): string
     {
         if ($this->is_platform_admin) {

@@ -13,15 +13,15 @@ use Illuminate\Support\Facades\Schema;
  * HMAC-SHA256) rồi ghi kèm tiền tố `enc:`. Ciphertext luôn LỚN HƠN nhiều
  * lần so với bản rõ:
  *
- *   plaintext  10 ký tự  -> ciphertext 200 ký tự (204 kèm `enc:`)
- *   plaintext  50 ký tự  -> ciphertext 288 ký tự (292 kèm `enc:`)
- *   plaintext 255 ký tự  -> ciphertext 628 ký tự (632 kèm `enc:`)
+ * plaintext  10 ký tự  -> ciphertext 200 ký tự (204 kèm `enc:`)
+ * plaintext  50 ký tự  -> ciphertext 288 ký tự (292 kèm `enc:`)
+ * plaintext 255 ký tự  -> ciphertext 628 ký tự (632 kèm `enc:`)
  *
  * Trong khi schema GĐ8 khai:
- *   - `organizations.tax_code`      varchar(50)  -> tràn khi ghi 10 ký tự
- *   - `users.phone`                  varchar(30)  -> tràn khi ghi 10 ký tự
- *   - `organization_members.phone`   varchar(30)  -> tràn khi ghi 10 ký tự
- *   - `organization_members.address` varchar(255) -> tràn khi ghi >~90 ký tự
+ * - `organizations.tax_code`      varchar(50)  -> tràn khi ghi 10 ký tự
+ * - `users.phone`                  varchar(30)  -> tràn khi ghi 10 ký tự
+ * - `organization_members.phone`   varchar(30)  -> tràn khi ghi 10 ký tự
+ * - `organization_members.address` varchar(255) -> tràn khi ghi >~90 ký tự
  *
  * Lỗi SQL: `Data too long for column 'tax_code'` (MySQL/MariaDB strict mode).
  *
@@ -31,17 +31,17 @@ use Illuminate\Support\Facades\Schema;
  *
  * Lưu ý: phải khai báo lại `nullable()` vì `change()` sẽ reset thuộc tính cột
  * về mặc định (`NOT NULL`) nếu không chỉ định.
- */
+*/
 return new class extends Migration
 {
     /**
      * Bảng => [cột, độ dài plaintext tối đa, độ dài cột mới].
      *
      * Chỉ liệt kê các cột THỰC SỰ dùng `EncryptedAttribute`:
-     *  - Organization::$casts        → tax_code
-     *  - OrganizationMember::$casts   → phone, address
-     *  - User::$casts                → phone
-     */
+     * - Organization::$casts        → tax_code
+     * - OrganizationMember::$casts   → phone, address
+     * - User::$casts                → phone
+    */
     private const COLUMNS = [
         'organizations' => [
             ['tax_code', 50, 700],

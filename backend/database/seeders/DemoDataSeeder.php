@@ -7,6 +7,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\ClassRoom;
 use App\Models\Course;
+use App\Models\CourseProgram;
 use App\Models\Department;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
@@ -28,23 +29,23 @@ use Random\Randomizer;
  * GĐ9 — hạng mục 9.1: dữ liệu mẫu quy mô lớn.
  *
  * Mục tiêu: tạo dữ liệu đủ lớn để
- *   - kiểm thử hiệu năng báo cáo (9.2),
- *   - UAT với tổ chức thật (9.3),
- *   - kiểm thử bảo mật ở quy mô nhiều tenant (9.7).
+ * - kiểm thử hiệu năng báo cáo (9.2),
+ * - UAT với tổ chức thật (9.3),
+ * - kiểm thử bảo mật ở quy mô nhiều tenant (9.7).
  *
  * Cấu hình qua biến môi trường (mặc định hợp lý cho dev):
- *   SEED_ORG_COUNT=5              số tổ chức
- *   SEED_MEMBERS_PER_ORG=1000     số thành viên mỗi tổ chức
- *   SEED_SESSIONS_PER_ORG=200      số phiên điểm danh mỗi tổ chức
- *   SEED_SEEDER_CHUNK=500         kích thước lô khi chèn
- */
+ * SEED_ORG_COUNT=5              số tổ chức
+ * SEED_MEMBERS_PER_ORG=1000     số thành viên mỗi tổ chức
+ * SEED_SESSIONS_PER_ORG=200      số phiên điểm danh mỗi tổ chức
+ * SEED_SEEDER_CHUNK=500         kích thước lô khi chèn
+*/
 class DemoDataSeeder extends Seeder
 {
     /**
      * Cấu hình các tổ chức mẫu (tên, loại, gói dịch vụ, trạng thái).
      *
      * @var array<int, array{name: string, slug: string, type: string, plan: string, status: string}>
-     */
+    */
     private const ORGANIZATIONS = [
         ['name' => 'Trường Đại học Bách Khoa Hà Nội', 'slug' => 'dai-hoc-bach-khoa', 'type' => 'university', 'plan' => 'enterprise', 'status' => Organization::STATUS_ACTIVE],
         ['name' => 'Trường Đại học Quốc Gia TP.HCM', 'slug' => 'dai-hoc-quoc-gia', 'type' => 'university', 'plan' => 'professional', 'status' => Organization::STATUS_ACTIVE],
@@ -57,11 +58,10 @@ class DemoDataSeeder extends Seeder
      * Tỉ lệ phân bố vai trò trong tổ chức.
      *
      * @var array<string, float>
-     */
+    */
     private const ROLE_SLUG_WEIGHTS = [
-        'student' => 0.80,
+        'student' => 0.84,
         'instructor' => 0.16,
-        'dept-head' => 0.04,
     ];
 
     public function run(): void
@@ -95,7 +95,7 @@ class DemoDataSeeder extends Seeder
      * @param  array{name: string, slug: string, type: string, plan: string, status: string}  $config
      * @param  Collection<string, int>  $permissions
      * @param  Collection<string, int>  $plans
-     */
+    */
     private function seedOrganization(array $config, $permissions, $plans): Organization
     {
         $organization = Organization::query()->updateOrCreate(
@@ -125,7 +125,7 @@ class DemoDataSeeder extends Seeder
                 'support_email' => 'support@'.$config['slug'].'.example.com',
                 'support_phone' => '1900'.substr(md5($config['slug'].'-support'), 0, 4),
                 'website' => 'https://'.$config['slug'].'.example.com',
-                'attendance_notice' => 'Vui lòng điểm danh đúng giờ. Quét mã QR tại cửa phòng học.',
+                'attendance_notice' => 'Vui lòng điểm danh đúng giờ bằng khuôn mặt hoặc GPS.',
             ],
         );
 
@@ -147,12 +147,12 @@ class DemoDataSeeder extends Seeder
         }
 
         // Phương thức điểm danh.
-        foreach (['qr', 'face', 'gps', 'manual'] as $method) {
+        foreach (['face', 'gps', 'manual'] as $method) {
             AttendanceMethod::query()->updateOrCreate(
                 ['organization_id' => $organization->getKey(), 'method' => $method],
                 [
                     'is_enabled' => true,
-                    'is_default' => $method === 'qr',
+                    'is_default' => $method === 'face',
                     'config_json' => $method === 'gps' ? ['radius_m' => 150] : [],
                 ],
             );
@@ -192,7 +192,7 @@ class DemoDataSeeder extends Seeder
      * Đồng bộ 7 vai trò chuẩn + permission cho tổ chức.
      *
      * @param  Collection<string, int>  $permissions
-     */
+    */
     private function syncRoles(Organization $organization, $permissions): void
     {
         DB::transaction(function () use ($organization, $permissions): void {
@@ -218,7 +218,7 @@ class DemoDataSeeder extends Seeder
 
     /**
      * Sinh cơ cấu tổ chức + thành viên + lớp + phiên + kết quả điểm danh.
-     */
+    */
     private function seedOrganizationContent(
         Organization $organization,
         int $membersPerOrg,
@@ -233,7 +233,8 @@ class DemoDataSeeder extends Seeder
         // Faker `lexify` không đủ dung lượng khi seed nhiều tổ chức.
         $departments = $this->seedDepartments($organization);
         $courses = $this->seedCourses($organization, $departments);
-        $classes = $this->seedClasses($organization, $departments);
+        $coursePrograms = $this->seedCoursePrograms($organization, $departments);
+        $classes = $this->seedClasses($organization, $departments, $coursePrograms);
 
         // --- Thành viên ---
         $members = $this->seedMembers($organization, $membersPerOrg, $chunk, $departments);
@@ -245,8 +246,9 @@ class DemoDataSeeder extends Seeder
         $this->seedSessions($organization, $sessionsPerOrg, $chunk, $classes, $members);
 
         $this->command?->info(sprintf(
-            '    - %d đơn vị, %d lớp, %d thành viên, %d phiên',
+            '    - %d đơn vị, %d khóa học, %d lớp, %d thành viên, %d phiên',
             $departments->count(),
+            $coursePrograms->count(),
             $classes->count(),
             $members->count(),
             AttendanceSession::query()->withoutGlobalScopes()->where('organization_id', $orgId)->count(),
@@ -257,12 +259,13 @@ class DemoDataSeeder extends Seeder
      * Sinh cây đơn vị (5 gốc × 2 đơn vị con) với mã tất định.
      *
      * @return Collection<int, Department>
-     */
+    */
     private function seedDepartments(Organization $organization)
     {
         $orgId = $organization->getKey();
         $slug = $organization->slug;
 
+        // Cấu trúc 2 tầng: Khoa → Ngành.
         $rootNames = [
             'Khoa Toán Tin',
             'Khoa Cơ khí',
@@ -270,7 +273,7 @@ class DemoDataSeeder extends Seeder
             'Khoa Hoá học',
             'Khoa Kinh tế',
         ];
-        $childNames = ['Bộ môn', 'Phòng thí nghiệm'];
+        $majorNames = ['Ngành', 'Chuyên ngành'];
 
         $departments = collect();
 
@@ -289,20 +292,20 @@ class DemoDataSeeder extends Seeder
 
             $departments->push($root);
 
-            foreach ($childNames as $j => $childName) {
-                $childCode = $code.'.'.($j + 1);
+            foreach ($majorNames as $j => $majorName) {
+                $majorCode = $code.'.'.($j + 1);
 
-                $children = Department::query()->updateOrCreate(
-                    ['organization_id' => $orgId, 'code' => $childCode],
+                $major = Department::query()->updateOrCreate(
+                    ['organization_id' => $orgId, 'code' => $majorCode],
                     [
                         'parent_id' => $root->getKey(),
-                        'name' => $childName.' '.$rootName,
-                        'type' => 'department',
+                        'name' => $majorName.' '.$rootName,
+                        'type' => 'major',
                         'sort_order' => $j,
                     ],
                 );
 
-                $departments->push($children);
+                $departments->push($major);
             }
         }
 
@@ -316,7 +319,7 @@ class DemoDataSeeder extends Seeder
      *
      * @param  Collection<int, Department>  $departments
      * @return Collection<int, Course>
-     */
+    */
     private function seedCourses(Organization $organization, $departments)
     {
         $orgId = $organization->getKey();
@@ -353,25 +356,71 @@ class DemoDataSeeder extends Seeder
     }
 
     /**
+     * Sinh KHÓA (chương trình đào tạo) — tên + ngày bắt đầu + ngày kết thúc.
+     *
+     * @param  Collection<int, Department>  $departments
+     * @return Collection<int, CourseProgram>
+    */
+    private function seedCoursePrograms(Organization $organization, $departments)
+    {
+        $orgId = $organization->getKey();
+
+        $definitions = [
+            ['Kỹ thuật phần mềm', '2021-09-01', '2025-06-30'],
+            ['Kỹ thuật hệ thống', '2022-09-01', '2026-06-30'],
+            ['Điện tử viễn thông', '2023-09-01', '2027-06-30'],
+            ['Kỹ thuật cơ khí', '2021-09-01', '2025-06-30'],
+        ];
+
+        $programs = collect();
+
+        foreach ($definitions as [$name, $startDate, $endDate]) {
+            $programs->push(CourseProgram::query()->updateOrCreate(
+                [
+                    'organization_id' => $orgId,
+                    'name' => $name,
+                    'start_date' => $startDate,
+                ],
+                [
+                    'end_date' => $endDate,
+                    'is_active' => true,
+                ],
+            ));
+        }
+
+        return $programs;
+    }
+
+    /**
      * Sinh lớp học với mã tất định.
      *
      * @param  Collection<int, Department>  $departments
+     * @param  Collection<int, CourseProgram>  $coursePrograms
      * @return Collection<int, ClassRoom>
-     */
-    private function seedClasses(Organization $organization, $departments)
+    */
+    private function seedClasses(Organization $organization, $departments, $coursePrograms)
     {
         $orgId = $organization->getKey();
+
+        // Lớp học luôn thuộc 1 NGÀNH (cấp 2) — không phải khoa.
+        $majors = $departments->where('type', 'major')->values();
+
+        if ($majors->isEmpty()) {
+            $majors = $departments->values();
+        }
 
         $classes = collect();
 
         for ($i = 1; $i <= 20; $i++) {
             $code = 'LH'.str_pad((string) $i, 3, '0', STR_PAD_LEFT);
-            $department = $departments->get($i % max(1, $departments->count()));
+            $department = $majors->get($i % max(1, $majors->count()));
+            $program = $coursePrograms->get($i % max(1, $coursePrograms->count()));
 
             $classes->push(ClassRoom::query()->updateOrCreate(
                 ['organization_id' => $orgId, 'code' => $code],
                 [
                     'department_id' => $department?->getKey(),
+                    'course_program_id' => $program?->getKey(),
                     'name' => 'Lớp '.$code,
                     'status' => 'active',
                 ],
@@ -386,7 +435,7 @@ class DemoDataSeeder extends Seeder
      *
      * @param  Collection<int, Department>  $departments
      * @return Collection<int, OrganizationMember>
-     */
+    */
     private function seedMembers(
         Organization $organization,
         int $count,
@@ -436,7 +485,10 @@ class DemoDataSeeder extends Seeder
                     'phone' => '09'.str_pad((string) $rng->getInt(0, 99999999), 8, '0', STR_PAD_LEFT),
                     'role_id' => $roles->get($roleSlug),
                     'department_id' => $departments[$rng->getInt(0, $departments->count() - 1)]->getKey(),
-                    'status' => ['active', 'active', 'active', 'active', 'graduated', 'resigned', 'invited'][$rng->getInt(0, 6)],
+                    // LƯU Ý: cột `status` là ENUM
+                    // ('active','suspended','graduated','resigned') — không có
+                    // 'invited' (giá trị đó thuộc về `organization_invitations`).
+                    'status' => ['active', 'active', 'active', 'active', 'graduated', 'resigned', 'suspended'][$rng->getInt(0, 6)],
                     'joined_at' => $this->deterministicDate('joined-'.$seed, 1460)->format('Y-m-d'),
                     'dob' => $this->deterministicDate('dob-'.$seed, 3650)->format('Y-m-d'),
                     'gender' => ['male', 'female', 'other', 'unknown'][$rng->getInt(0, 3)],
@@ -480,7 +532,7 @@ class DemoDataSeeder extends Seeder
 
     /**
      * Chọn vai trò (slug) theo trọng số (tất định).
-     */
+    */
     private function pickRoleSlug(Randomizer $rng): string
     {
         $roll = $rng->getInt(1, 1000) / 1000;
@@ -499,7 +551,7 @@ class DemoDataSeeder extends Seeder
 
     /**
      * Sinh tên người tất định từ danh sách họ + tên (tiếng Việt).
-     */
+    */
     private function deterministicName(string $seed, Randomizer $rng): string
     {
         $ho = [
@@ -520,7 +572,7 @@ class DemoDataSeeder extends Seeder
 
     /**
      * Sinh địa chỉ tất định.
-     */
+    */
     private function deterministicAddress(string $seed, Randomizer $rng): string
     {
         $duong = [
@@ -550,7 +602,7 @@ class DemoDataSeeder extends Seeder
      *
      * @param  Collection<int, ClassRoom>  $classes
      * @param  Collection<int, OrganizationMember>  $members
-     */
+    */
     private function seedClassMemberships($classes, $members): void
     {
         $students = $members->filter(fn (OrganizationMember $m): bool => $m->isStudent())->values();
@@ -623,7 +675,7 @@ class DemoDataSeeder extends Seeder
      *
      * @param  Collection<int, ClassRoom>  $classes
      * @param  Collection<int, OrganizationMember>  $members
-     */
+    */
     private function seedSessions(
         Organization $organization,
         int $count,
@@ -657,18 +709,19 @@ class DemoDataSeeder extends Seeder
 
                 $rows[] = [
                     'organization_id' => $orgId,
-                    'class_id' => $classes[$rng->getInt(0, $classes->count() - 1)]->getKey(),
+                    // `attendance_sessions.class_id` đã được gỡ — liên kết lớp
+                    // nay không còn trên phiên.
+                    'teaching_course_id' => null,
                     'session_code' => strtoupper(substr(md5($seed), 0, 6)),
                     'title' => 'Phiên điểm danh '.$seq,
                     'session_date' => $start->format('Y-m-d'),
                     'start_time' => $start->format('Y-m-d H:i:s'),
                     'end_time' => (clone $start)->modify('+3 hours')->format('Y-m-d H:i:s'),
                     'late_after_minutes' => [5, 10, 15][$rng->getInt(0, 2)],
-                    'allowed_methods' => 'qr,face,gps',
+                    'allowed_methods' => 'face,gps,manual',
                     'require_face' => $rng->getInt(1, 100) <= 20,
                     'require_gps' => $rng->getInt(1, 100) <= 15,
                     'gps_radius_m' => 150,
-                    'qr_ttl_seconds' => 30,
                     'status' => ['closed', 'closed', 'closed', 'open', 'scheduled', 'cancelled'][$rng->getInt(0, 5)],
                     'created_by' => $owner?->getKey() ?? 1,
                     'closed_at' => (clone $start)->modify('+3 hours')->format('Y-m-d H:i:s'),
@@ -693,14 +746,19 @@ class DemoDataSeeder extends Seeder
         // Kết quả điểm danh: mỗi phiên 20–80 bản ghi.
         $recordRows = [];
 
+        // `attendance_sessions.class_id` đã được gỡ — danh sách sinh viên
+        // của phiên nay lấy theo LỚP CỦA SINH VIÊN (bảng `class_members`),
+        // nên chọn TẤT ĐỊNH một lớp theo hash(session_code).
         foreach ($sessionIds as $sessionId) {
             $session = AttendanceSession::query()->withoutGlobalScopes()->find($sessionId);
             if ($session === null) {
                 continue;
             }
 
+            $classId = $classes[$this->deterministicRandom('class-'.$session->session_code)->getInt(0, $classes->count() - 1)]->getKey();
+
             $sessionMembers = DB::table('class_members')
-                ->where('class_id', $session->class_id)
+                ->where('class_id', $classId)
                 ->where('role', 'student')
                 ->pluck('member_id');
 
@@ -731,7 +789,7 @@ class DemoDataSeeder extends Seeder
 
                 $method = $status === 'absent'
                     ? null
-                    : ['qr', 'qr', 'qr', 'face', 'gps', 'manual'][$memberRng->getInt(0, 5)];
+                    : ['face', 'face', 'gps', 'manual'][$memberRng->getInt(0, 3)];
 
                 $checkedInAt = $status === 'absent' || $status === 'excused'
                     ? null
@@ -769,7 +827,7 @@ class DemoDataSeeder extends Seeder
      *
      * Dùng `mt_srand()` với hash của seed để mọi lần chạy seeder cho ra
      * cùng một chuỗi số ngẫu nhiên — điều kiện cần để seeder idempotent.
-     */
+    */
     private function deterministicRandom(string $seed): Randomizer
     {
         return new Randomizer(
@@ -779,7 +837,7 @@ class DemoDataSeeder extends Seeder
 
     /**
      * Ngày giờ tất định trong khoảng `days` ngày gần nhất.
-     */
+    */
     private function deterministicDate(string $seed, int $days): \DateTimeImmutable
     {
         $rng = $this->deterministicRandom('date-'.$seed);
@@ -794,7 +852,7 @@ class DemoDataSeeder extends Seeder
 
     /**
      * In báo cáo tổng kết.
-     */
+    */
     private function report(): void
     {
         $rows = [

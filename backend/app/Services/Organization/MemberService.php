@@ -22,14 +22,14 @@ use Illuminate\Validation\ValidationException;
  * Mỗi thành viên gắn với đúng một tài khoản `users` để có thể đăng nhập
  * cổng thành viên. Tài khoản được tạo kèm mật khẩu tạm thời, buộc đổi khi
  * đăng nhập lần đầu.
- */
+*/
 class MemberService
 {
     /**
      * Tạo thành viên mới kèm tài khoản đăng nhập.
      *
      * @param  array<string, mixed>  $data
-     */
+    */
     public function create(Organization $organization, array $data): OrganizationMember
     {
         // Vai trò là bắt buộc — "loại thành viên" đã được gộp vào vai trò.
@@ -81,6 +81,10 @@ class MemberService
                 'email' => $data['email'] ?? null,
                 'phone' => $data['phone'] ?? null,
                 'department_id' => $data['department_id'] ?? null,
+                // KHÓA (chương trình đào tạo) — sinh viên thuộc lớp nào thì
+                // thuộc khóa của lớp đó. Gán ở đây để khi khóa kết thúc,
+                // hệ thống đánh dấu tốt nghiệp đúng nhóm sinh viên.
+                'course_program_id' => $data['course_program_id'] ?? null,
                 'status' => $data['status'] ?? 'active',
                 // Ngày tham gia luôn là hôm nay — người dùng không tự nhập.
                 'joined_at' => now()->toDateString(),
@@ -91,24 +95,14 @@ class MemberService
             // Gán vai trò (đúng 1) cho cả hồ sơ thành viên và tài khoản.
             $this->assignRole($member, $role);
 
-            // Phân công phụ trách lớp — CHỈ dành cho giáo viên.
-            //
-            // LƯU Ý (lỗi cũ): trước đây gọi cho MỌI vai trò, kể cả sinh viên
-            // → sinh viên bị ghi vào `teaching_assignments` và hiện thành
-            // "giáo viên phụ trách" của lớp (sai). Trưởng khoa không phụ trách
-            // lớp nên cũng không gán.
-            if ($role->isTeacherKind() && $role->slug !== 'dept-head') {
+            // Phân công phụ trách lớp — CHỈ dành cho giảng viên.
+            if ($role->isTeacherKind()) {
                 $this->syncTeachingAssignments($organization, $member, $data['classes'] ?? []);
             }
 
             // Ghi danh vào lớp — dành cho sinh viên (bắt buộc thuộc lớp).
             if ($role->isStudentKind()) {
                 $this->syncEnrollments($organization, $member, $data['classes'] ?? []);
-            }
-
-            // Trưởng đơn vị (trưởng khoa) — đánh dấu là người phụ trách khoa.
-            if ($role->slug === 'dept-head' && ! empty($data['department_id'])) {
-                $this->assignDepartmentLeader($organization, $member, (int) $data['department_id']);
             }
 
             return $member;
@@ -121,7 +115,7 @@ class MemberService
      * Tìm vai trò hệ thống của tổ chức theo slug.
      *
      * @throws \Illuminate\Validation\ValidationException khi slug không hợp lệ.
-     */
+    */
     public function resolveRole(Organization $organization, ?string $slug): Role
     {
         $slug = trim((string) $slug);
@@ -163,7 +157,7 @@ class MemberService
      * thì bỏ ghi danh (bỏ tick trên UI phải được lưu).
      *
      * @param  array<int, string|int>  $classCodes  Mã lớp hoặc id lớp.
-     */
+    */
     public function syncEnrollments(
         Organization $organization,
         OrganizationMember $member,
@@ -175,6 +169,15 @@ class MemberService
 
         if ($message !== null) {
             throw ValidationException::withMessages(['classes' => $message]);
+        }
+
+        // Sinh viên ĐÃ TỐT NGHIỆP bị khoá — không thêm vào lớp mới được.
+        // Muốn ghi danh lại phải gỡ trạng thái tốt nghiệp trước.
+        if ($classIds !== [] && $member->status === 'graduated') {
+            throw ValidationException::withMessages([
+                'classes' => '"'.$member->full_name.'" đã tốt nghiệp nên không thể ghi danh vào lớp. '
+                    .'Hãy gỡ trạng thái tốt nghiệp trước khi ghi danh lại.',
+            ]);
         }
 
         // Gỡ các lớp không còn được chọn (bỏ tick phải được lưu).
@@ -208,38 +211,11 @@ class MemberService
     }
 
     /**
-     * Đánh dấu thành viên là người phụ trách của một đơn vị (khoa / phòng ban).
-     *
-     * Dùng cho vai trò "Trưởng khoa" (`dept-head`). Đơn vị chỉ có một
-     * người phụ trách — gán lại sẽ thay thế người cũ.
-     */
-    public function assignDepartmentLeader(
-        Organization $organization,
-        OrganizationMember $member,
-        int $departmentId,
-    ): void {
-        Department::query()
-            ->where('organization_id', $organization->getKey())
-            ->whereKey($departmentId)
-            ->update(['leader_member_id' => $member->getKey()]);
-    }
-
-    /**
-     * Gỡ chức "phụ trách đơn vị" khi thành viên không còn là trưởng đơn vị.
-     */
-    public function revokeDepartmentLeader(OrganizationMember $member): void
-    {
-        Department::query()
-            ->where('leader_member_id', $member->getKey())
-            ->update(['leader_member_id' => null]);
-    }
-
-    /**
      * Chuyển danh sách mã lớp / id lớp thành id lớp hợp lệ của tổ chức.
      *
      * @param  array<int, string|int>  $codes
      * @return array<int, int>
-     */
+    */
     protected function resolveClassIds(Organization $organization, array $codes): array
     {
         $codes = array_values(array_filter(array_map(
@@ -277,7 +253,7 @@ class MemberService
      * (API, import, seed) đều bị chặn.
      *
      * @param  array<int, string|int>  $classCodes  Mã lớp hoặc id lớp.
-     */
+    */
     public function syncTeachingAssignments(
         Organization $organization,
         OrganizationMember $member,
@@ -333,8 +309,8 @@ class MemberService
      * Gỡ các lớp phụ trách không còn được chọn.
      *
      * @param  array<int, int>|null  $keepClassIds  Danh sách id lớp giữ lại;
-     *                                           `null` = gỡ toàn bộ.
-     */
+     * `null` = gỡ toàn bộ.
+    */
     protected function detachTeachingAssignments(
         Organization $organization,
         OrganizationMember $member,
@@ -364,7 +340,7 @@ class MemberService
      *
      * Vai trò cũ bị gỡ — không cộng dồn. Đồng bộ cả hồ sơ thành viên
      * (`organization_member_roles`) và tài khoản (`user_roles`).
-     */
+    */
     public function assignRole(
         OrganizationMember $member,
         Role $role,
@@ -412,7 +388,7 @@ class MemberService
      * thành viên vẫn phải đổi mật khẩu ở lần đăng nhập kế tiếp.
      *
      * @return array{ok: bool, message: string}
-     */
+    */
     public function resetPasswordToDob(OrganizationMember $member): array
     {
         $user = $member->user;
@@ -460,7 +436,7 @@ class MemberService
      * thống nên không thể có ngoại lệ).
      *
      * @throws \InvalidArgumentException khi không có ngày sinh hợp lệ.
-     */
+    */
     public function defaultPassword(mixed $dob): string
     {
         if ($dob instanceof \DateTimeInterface) {
@@ -484,7 +460,7 @@ class MemberService
      * Cột `users.email` là NOT NULL — thành viên chưa khai báo email vẫn cần
      * một tài khoản đăng nhập được. Email này thuộc miền nội bộ, không gửi
      * được và không dùng để nhận thông báo.
-     */
+    */
     public function placeholderEmail(Organization $organization, string $memberCode): string
     {
         $base = Str::lower($organization->slug.'-'.Str::slug($memberCode));
@@ -504,7 +480,7 @@ class MemberService
     /**
      * Mã thành viên: dùng mã người dùng nhập nếu có, nếu không thì tự sinh
      * theo tiền tố của vai trò (GV/SV/NV).
-     */
+    */
     public function resolveMemberCode(Organization $organization, ?string $code, Role $role): string
     {
         $code = trim((string) $code);
@@ -520,7 +496,7 @@ class MemberService
      * Sinh mã thành viên duy nhất trong tổ chức.
      *
      * @param  string|null  $prefix  Tiền tố tuỳ chọn — mặc định theo vai trò.
-     */
+    */
     public function uniqueMemberCode(Organization $organization, ?string $prefix = null): string
     {
         if ($prefix === null || $prefix === '') {
@@ -549,7 +525,7 @@ class MemberService
      * Gán / gỡ vai trò cho thành viên.
      *
      * @param  array<int, int>  $roleIds
-     */
+    */
     public function syncRoles(OrganizationMember $member, array $roleIds, ?int $grantedBy = null): void
     {
         $allowed = Role::query()
@@ -582,7 +558,7 @@ class MemberService
 
     /**
      * Thu hồi toàn bộ quyền khi thành viên rời tổ chức.
-     */
+    */
     public function revokeRoles(OrganizationMember $member): void
     {
         $member->roles()->detach();

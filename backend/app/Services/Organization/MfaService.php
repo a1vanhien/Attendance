@@ -8,30 +8,30 @@ namespace App\Services\Organization;
  * Cài đặt không cần thư viện ngoài: HMAC-SHA1 theo chuẩn RFC 4226/6238.
  *
  * Lưu ý bảo mật:
- *  - Secret được sinh bằng CSPRNG (`random_bytes`).
- *  - Chấp nhận sai lệch 1 bước (±30 giây) để bù đồng hồ lệch nhẹ.
- *  - Secret KHÔNG bao giờ hiển thị lại sau khi bật MFA.
- */
+ * - Secret được sinh bằng CSPRNG (`random_bytes`).
+ * - Chấp nhận sai lệch 1 bước (±30 giây) để bù đồng hồ lệch nhẹ.
+ * - Secret KHÔNG bao giờ hiển thị lại sau khi bật MFA.
+*/
 class MfaService
 {
     /**
      * Số bước lệch được chấp nhận (±1 = ±30 giây).
-     */
+    */
     public const WINDOW = 1;
 
     /**
      * Số chữ số của mã OTP.
-     */
+    */
     public const DIGITS = 6;
 
     /**
      * Chu kỳ (giây).
-     */
+    */
     public const PERIOD = 30;
 
     /**
      * Sinh secret ngẫu nhiên (Base32) cho người dùng.
-     */
+    */
     public function generateSecret(int $length = 32): string
     {
         $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -46,7 +46,7 @@ class MfaService
 
     /**
      * Tạo `otpauth://` URI để quét bằng ứng dụng xác thực.
-     */
+    */
     public function provisioningUri(string $secret, string $email, string $issuer): string
     {
         return sprintf(
@@ -62,7 +62,7 @@ class MfaService
 
     /**
      * Tính mã OTP tại một mốc thời gian.
-     */
+    */
     public function codeAt(string $secret, int $timestamp): string
     {
         $counter = intdiv($timestamp, self::PERIOD);
@@ -89,7 +89,7 @@ class MfaService
 
     /**
      * Xác minh mã OTP do người dùng nhập.
-     */
+    */
     public function verify(string $secret, string $code, ?int $timestamp = null): bool
     {
         $code = preg_replace('/\D/', '', $code) ?? '';
@@ -111,7 +111,7 @@ class MfaService
 
     /**
      * Giải mã Base32 về chuỗi nhị phân.
-     */
+    */
     protected function base32Decode(string $secret): string
     {
         $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

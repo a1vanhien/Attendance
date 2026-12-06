@@ -19,8 +19,8 @@
     </div>
 
     <div class="sap-card">
-        <div class="sap-card-header">
-            <form method="GET" class="row g-2 flex-grow-1" style="max-width: 720px;">
+        <div class="sap-card-header sap-list-filter">
+            <form method="GET" class="row g-2 flex-grow-1" style="max-width: 720px;" data-list-filter>
                 <div class="col-md-4">
                     <input type="search" name="search" value="{{ request('search') }}"
                            class="form-control form-control-sm" placeholder="Tìm tên hoặc mã...">
@@ -53,7 +53,7 @@
             </form>
         </div>
 
-        <div class="table-responsive">
+        <div class="table-responsive" data-live-search>
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
@@ -122,16 +122,20 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">Chưa có khóa học nào.</td>
+                            <td colspan="7" class="p-0 border-0">
+                                <x-empty-state :message="'Chưa có khóa học nào.'" icon="bi-journal-richtext" :colspan="7" />
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($courses->hasPages())
+        @if ($courses instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $courses->hasPages())
             <div class="sap-card-body border-top">
-                {{ $courses->links() }}
+                @if ($courses instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+                    {{ $courses->links() }}
+                @endif
             </div>
         @endif
     </div>

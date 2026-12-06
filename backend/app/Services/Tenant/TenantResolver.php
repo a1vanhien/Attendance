@@ -10,14 +10,14 @@ use Illuminate\Support\Facades\Cache;
 /**
  * Xác định tổ chức hiện tại từ nhiều nguồn theo thứ tự ưu tiên:
  *
- *   1. Tiền tố đường dẫn  : /org/{slug}/...
- *   2. Tiêu đề HTTP      : X-Organization: {slug}
- *   3. Subdomain         : {slug}.{root_domain}
- *   4. Ngữ cảnh đã đăng nhập (session / token)
+ * 1. Tiền tố đường dẫn  : /org/{slug}/...
+ * 2. Tiêu đề HTTP      : X-Organization: {slug}
+ * 3. Subdomain         : {slug}.{root_domain}
+ * 4. Ngữ cảnh đã đăng nhập (session / token)
  *
  * Giá trị trả về LUÔNG được xác thực lại qua cơ sở dữ liệu — không tin
  * trực tiếp vào dữ liệu do client gửi lên.
- */
+*/
 class TenantResolver
 {
     public function __construct(
@@ -26,7 +26,7 @@ class TenantResolver
 
     /**
      * Cố gắng xác định tổ chức từ request hiện tại.
-     */
+    */
     public function resolveFromRequest(Request $request): ?Organization
     {
         foreach ($this->candidateSlugs($request) as $slug) {
@@ -46,7 +46,7 @@ class TenantResolver
 
     /**
      * Tìm tổ chức theo slug (có cache Redis).
-     */
+    */
     public function findBySlug(string $slug): ?Organization
     {
         $slug = trim(mb_strtolower($slug));
@@ -82,7 +82,7 @@ class TenantResolver
 
     /**
      * Tìm tổ chức theo khoá (dùng khi đã biết id từ token đã đăng nhập).
-     */
+    */
     public function findById(int $id): ?Organization
     {
         $cacheKey = 'tenant:id:'.$id;
@@ -108,7 +108,7 @@ class TenantResolver
 
     /**
      * Xóa cache khi thông tin tổ chức thay đổi.
-     */
+    */
     public function flush(?Organization $organization = null): void
     {
         if ($organization !== null) {
@@ -121,7 +121,7 @@ class TenantResolver
      * Các slug ứng viên theo thứ tự ưu tiên.
      *
      * @return array<int, string|null>
-     */
+    */
     protected function candidateSlugs(Request $request): array
     {
         $order = config('tenant.resolver_order', ['path', 'header', 'subdomain', 'session']);
@@ -147,7 +147,7 @@ class TenantResolver
      * rò tenant: khi một phiên đăng nhập chuyển sang tài khoản khác (đăng xuất
      * rồi đăng nhập lại, hoặc nhiều tài khoản dùng chung session), tenant của
      * tài khoản trước không được dùng để xác định tenant của tài khoản mới.
-     */
+    */
     protected function slugFromSession(Request $request): ?string
     {
         if (! $request->hasSession()) {
@@ -167,7 +167,7 @@ class TenantResolver
 
     /**
      * Lấy slug từ đường dẫn /org/{slug}/...
-     */
+    */
     protected function slugFromPath(Request $request): ?string
     {
         $prefix = trim((string) config('tenant.path_prefix', 'org'), '/');
@@ -189,7 +189,7 @@ class TenantResolver
 
     /**
      * Lấy slug từ subdomain.
-     */
+    */
     protected function slugFromSubdomain(Request $request): ?string
     {
         if (! config('tenant.use_subdomain')) {

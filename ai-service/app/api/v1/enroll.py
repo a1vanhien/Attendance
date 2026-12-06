@@ -11,7 +11,11 @@ from fastapi.responses import JSONResponse
 
 from app.common.schemas import EnrollRequest
 from app.config import settings
+from app.liveness.decode import decode_frames
+from app.liveness.frames import check_frame_timing, detect_landmarks, valid_face_indices
 from app.liveness.pipeline import check_liveness
+from app.liveness.session import nonce_store
+from app.recognition.crop import crop_face, encode_jpeg
 from app.recognition.detector import detector
 from app.recognition.quality import (
     ImageDecodeError,
@@ -109,48 +113,74 @@ async def enroll(payload: EnrollRequest, request: Request) -> JSONResponse:
     cache_key = f"org{payload.organization_id}:enroll{payload.member_id}"
 
     if payload.liveness_frames:
-        frames = []
+        # Nonce: bắt buộc nếu bật.
+        if settings.liveness_require_nonce and not nonce_store.consume(payload.liveness_nonce):
+            liveness_detail = {
+                "passed": False,
+                "reason": "INVALID_LIVENESS_SESSION",
+                "scores": {},
+            }
+        else:
+            frames, timestamps, _colors = decode_frames(
+                payload.liveness_frames,
+                max_frames=settings.liveness_max_frames,
+            )
 
-        for encoded in payload.liveness_frames:
-            try:
-                frames.append(np.asarray(resize_long_edge(decode_base64_image(encoded))))
-            except ImageDecodeError:
-                continue
+            if frames:
+                # Phát hiện mặt trên từng frame liveness để lấy mốc mắt — cần cho
+                # phát hiện chớm mắt chính xác.
+                #
+                # PHẢI detect TỪNG frame: bbox + mốc của frame i phải khớp với
+                # frame i. Dùng chung helper với `/liveness` & `/authenticate` để
+                # ba nơi không lệch nhau.
+                boxes, landmarks = await detect_landmarks(frames)
 
-        if frames:
-            # Phát hiện mặt trên từng frame liveness để lấy mốc mắt — cần cho
-            # phát hiện chớm mắt chính xác.
-            boxes: list[list[int]] = []
-            landmarks: list[np.ndarray | None] = []
+                valid = valid_face_indices(landmarks)
 
-            for frame in frames:
-                try:
-                    detected = await detector.detect_faces_only_async(frame)
-                except Exception:  # noqa: BLE001
-                    detected = []
+                timing_ok, timing_reason = check_frame_timing(timestamps)
 
-                if detected:
-                    boxes.append([int(v) for v in detected[0]["bbox"]])
-                    landmarks.append(detected[0].get("landmarks"))
+                if valid:
+                    liveness_detail = check_liveness(
+                        [frames[i] for i in valid],
+                        face_boxes=[boxes[i] for i in valid] or None,
+                        landmarks=[landmarks[i] for i in valid],
+                        cache_key=cache_key,
+                        frame_timestamps=[timestamps[i] for i in valid] if timestamps else None,
+                        timing_ok=timing_ok,
+                    )
                 else:
-                    boxes.append([])
-                    landmarks.append(None)
+                    liveness_detail = check_liveness(
+                        frames,
+                        cache_key=cache_key,
+                        frame_timestamps=timestamps,
+                        timing_ok=timing_ok,
+                    )
 
-            valid = [i for i, lms in enumerate(landmarks) if lms is not None]
-
-            if valid:
-                liveness_detail = check_liveness(
-                    [frames[i] for i in valid],
-                    face_boxes=[boxes[i] for i in valid] or None,
-                    landmarks=[landmarks[i] for i in valid],
-                    cache_key=cache_key,
-                )
-            else:
-                liveness_detail = check_liveness(frames, cache_key=cache_key)
+                liveness_detail["timing_ok"] = timing_ok
+                liveness_detail["timing_reason"] = timing_reason
 
             liveness_passed = bool(liveness_detail["passed"])
 
     latency_ms = (time.perf_counter() - started) * 1000
+
+    # Cắt ảnh chuẩn ArcFace để Laravel lưu lại cho giảng viên xác minh.
+    #
+    # Ảnh chụp thô từ camera là toàn khung hình (mặt nhỏ, nền, tay che...).
+    # Giảng viên cần nhìn thấy ĐÚNG khuôn mặt mà hệ thống đã sinh embedding
+    # từ đó — nên ta cắt bằng chính 5 mốc mà detector vừa trả về.
+    cropped_b64 = ""
+    crop_error = ""
+
+    try:
+        cropped = crop_face(image, bbox=face["bbox"], landmarks=face.get("landmarks"))
+
+        if cropped is not None:
+            cropped_b64 = encode_jpeg(cropped)
+        else:
+            crop_error = "Không tìm được khuôn mặt để cắt ảnh."
+    except Exception as exc:  # noqa: BLE001
+        crop_error = str(exc)
+        logger.warning("Lỗi khi cắt ảnh khuôn mặt.", exc_info=True)
 
     return JSONResponse(
         content={
@@ -164,6 +194,9 @@ async def enroll(payload: EnrollRequest, request: Request) -> JSONResponse:
                 "liveness_passed": liveness_passed,
                 "liveness": liveness_detail,
                 "bbox": face["bbox"],
+                # Ảnh khuôn mặt đã cắt chuẩn (base64 JPEG, không có data URI).
+                "cropped_image": cropped_b64,
+                "crop_error": crop_error,
                 "model": settings.model_name,
                 "model_version": detector.model_version,
                 "latency_ms": round(latency_ms, 2),

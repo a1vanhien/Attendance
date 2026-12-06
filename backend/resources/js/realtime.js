@@ -265,11 +265,11 @@ function buildRow(payload) {
     row.className = 'table-row-new';
 
     const statusLabel = {
-        present: 'Có mặt',
-        late: 'Muộn',
-        absent: 'Vắng',
-        excused: 'Nghỉ có phép',
-        pending: 'Chờ',
+        present: 'Đúng giờ',
+        late: 'Đi muộn',
+        absent: 'Vắng không phép',
+        excused: 'Vắng có phép',
+        pending: 'Chưa điểm danh',
     }[payload.status] ?? payload.status ?? '—';
 
     const methodLabel = {

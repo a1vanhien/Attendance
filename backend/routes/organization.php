@@ -1,17 +1,16 @@
 <?php
 
-use App\Http\Controllers\Web\Organization\AttendanceLiveController;
 use App\Http\Controllers\Web\Organization\AttendanceMethodController;
 use App\Http\Controllers\Web\Organization\AttendanceRecordController;
 use App\Http\Controllers\Web\Organization\AttendanceSessionController;
 use App\Http\Controllers\Web\Organization\BrandingController;
 use App\Http\Controllers\Web\Organization\ClassRoomController;
+use App\Http\Controllers\Web\Organization\CheckInReviewController;
 use App\Http\Controllers\Web\Organization\CourseController;
+use App\Http\Controllers\Web\Organization\CourseProgramController;
 use App\Http\Controllers\Web\Organization\DepartmentController;
-use App\Http\Controllers\Web\Organization\GeoFenceController;
-use App\Http\Controllers\Web\Organization\MemberCheckInController;
+use App\Http\Controllers\Web\Organization\FaceApprovalController;
 use App\Http\Controllers\Web\Organization\MemberFaceController;
-use App\Http\Controllers\Web\Organization\MemberGpsController;
 use App\Http\Controllers\Web\Organization\MemberImportController;
 use App\Http\Controllers\Web\Organization\MemberSessionCheckInController;
 use App\Http\Controllers\Web\Organization\OrganizationMemberController;
@@ -22,6 +21,7 @@ use App\Http\Controllers\Web\Organization\OrganizationSubscriptionController;
 use App\Http\Controllers\Web\Organization\TeachingCourseController;
 use App\Http\Controllers\Web\Organization\TeachingController;
 use App\Models\ClassRoom;
+use App\Models\CourseProgram;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -35,6 +35,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::model('classroom', ClassRoom::class);
+Route::model('courseProgram', CourseProgram::class);
 
 /*
 |--------------------------------------------------------------------------
@@ -62,6 +63,10 @@ Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
         Route::put('/settings/avatar-policy', [OrganizationSettingsController::class, 'updateAvatarPolicy'])
             ->middleware('permission:organization.security.manage')
             ->name('settings.avatar-policy');
+        // Chính sách chống gian lận: giới hạn số thiết bị đăng nhập đồng thời.
+        Route::put('/settings/anti-fraud-policy', [OrganizationSettingsController::class, 'updateAntiFraudPolicy'])
+            ->middleware('permission:organization.security.manage')
+            ->name('settings.anti-fraud-policy');
         // Giới hạn số lớp phụ trách cho mỗi giảng viên.
         Route::put('/settings/class-limit', [OrganizationSettingsController::class, 'updateClassLimit'])
             ->middleware('permission:organization.settings.manage')
@@ -70,6 +75,9 @@ Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
         Route::put('/settings/teacher-limit', [OrganizationSettingsController::class, 'updateTeacherLimit'])
             ->middleware('permission:organization.settings.manage')
             ->name('settings.teacher-limit');
+        Route::put('/settings/enrollment-scope', [OrganizationSettingsController::class, 'updateEnrollmentScope'])
+            ->middleware('permission:organization.settings.manage')
+            ->name('settings.enrollment-scope');
 
         // Hồ sơ tổ chức
         Route::get('/profile', [OrganizationProfileController::class, 'edit'])
@@ -86,6 +94,41 @@ Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
         Route::post('/subscription/request', [OrganizationSubscriptionController::class, 'request'])
             ->middleware('permission:organization.subscription.request')
             ->name('subscription.request');
+
+        // ---- Thanh toán online (MoMo / ZaloPay) ----
+        // Tạo giao dịch thanh toán & chuyển hướng sang cổng.
+        Route::post('/subscription/checkout', [OrganizationSubscriptionController::class, 'checkout'])
+            ->middleware('permission:organization.subscription.pay')
+            ->name('subscription.checkout');
+        // Trang "đang chờ xác nhận thanh toán" — cổng chuyển người dùng về.
+        Route::get('/subscription/payment-return', [OrganizationSubscriptionController::class, 'paymentReturn'])
+            ->name('subscription.payment-return');
+        // Polling trạng thái giao dịch (webhook là nguồn chân lý).
+        Route::get('/subscription/payment-status/{orderId}', [OrganizationSubscriptionController::class, 'paymentStatus'])
+            ->middleware('permission:organization.subscription.view')
+            ->name('subscription.payment-status');
+        // Bật / tắt tự gia hạn.
+        Route::post('/subscription/auto-renew', [OrganizationSubscriptionController::class, 'toggleAutoRenew'])
+            ->middleware('permission:organization.subscription.manage')
+            ->name('subscription.auto-renew');
+        // Nâng cấp / đổi gói (tạo giao dịch thanh toán cho gói mới).
+        Route::post('/subscription/upgrade', [OrganizationSubscriptionController::class, 'upgrade'])
+            ->middleware('permission:organization.subscription.pay')
+            ->name('subscription.upgrade');
+        // Lịch sử thanh toán (JSON) cho bảng ở trang gói.
+        Route::get('/subscription/payments', [OrganizationSubscriptionController::class, 'payments'])
+            ->middleware('permission:organization.subscription.view')
+            ->name('subscription.payments');
+
+        // ---- Mua thêm hạn mức (gói có `is_customizable`) ----
+        // Danh sách tài nguyên được phép mua thêm + báo giá.
+        Route::get('/subscription/quota-upgrades', [OrganizationSubscriptionController::class, 'quotaUpgrades'])
+            ->middleware('permission:organization.subscription.view')
+            ->name('subscription.quota-upgrades');
+        // Tạo giao dịch thanh toán cho hạn mức vượt.
+        Route::post('/subscription/quota-upgrades', [OrganizationSubscriptionController::class, 'buyQuotaUpgrade'])
+            ->middleware('permission:organization.subscription.pay')
+            ->name('subscription.quota-upgrades.buy');
 
         // Cấu hình bảo mật (GĐ8 — hạng mục 8.5)
         Route::get('/security', [OrganizationSecurityController::class, 'edit'])
@@ -173,8 +216,7 @@ Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
             ->name('members.update');
         Route::post('/members/{member}/resign', [OrganizationMemberController::class, 'resign'])
             ->middleware('permission.any:organization.members.manage,organization.teachers.manage,organization.students.manage')
-            ->name('members.resign');
-        Route::delete('/members/{member}', [OrganizationMemberController::class, 'destroy'])
+            ->name('members.resign');        Route::delete('/members/{member}', [OrganizationMemberController::class, 'destroy'])
             ->middleware('permission.any:organization.members.manage,organization.teachers.manage,organization.students.manage')
             ->name('members.destroy');
 
@@ -216,9 +258,22 @@ Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
             ->middleware('permission:organization.courses.manage')
             ->name('courses.destroy');
 
-        // Lớp học
-        Route::get('/classes', [ClassRoomController::class, 'index'])
+        // KHÓA HỌC (chương trình đào tạo) — tên + năm bắt đầu + năm kết thúc.
+        Route::get('/course-programs', [CourseProgramController::class, 'index'])
             ->middleware('permission:organization.classes.view')
+            ->name('course-programs.index');
+        Route::post('/course-programs', [CourseProgramController::class, 'store'])
+            ->middleware('permission:organization.courses.manage')
+            ->name('course-programs.store');
+        Route::put('/course-programs/{courseProgram}', [CourseProgramController::class, 'update'])
+            ->middleware('permission:organization.courses.manage')
+            ->name('course-programs.update');
+        Route::delete('/course-programs/{courseProgram}', [CourseProgramController::class, 'destroy'])
+            ->middleware('permission:organization.courses.manage')
+            ->name('course-programs.destroy');
+
+        // Lớp học
+        Route::get('/classes', [ClassRoomController::class, 'index'])            ->middleware('permission:organization.classes.view')
             ->name('classes.index');
         Route::get('/classes/create', [ClassRoomController::class, 'create'])
             ->middleware('permission:organization.classes.manage')
@@ -258,6 +313,15 @@ Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
         Route::delete('/classes/{classroom}/members/{member}', [ClassRoomController::class, 'removeMember'])
             ->middleware('permission:organization.classes.manage')
             ->name('classes.members.remove');
+        // Đánh dấu / gỡ trạng thái TỐT NGHIỆP của sinh viên trong lớp.
+        // Sinh viên thuộc khóa đã kết thúc mà chưa tốt nghiệp (nợ môn, thi
+        // trượt) sẽ được giảng viên / chủ nhiệm đánh dấu tay tại đây.
+        Route::post('/classes/{classroom}/members/{member}/graduate', [ClassRoomController::class, 'markGraduated'])
+            ->middleware('permission:organization.classes.manage')
+            ->name('classes.members.graduate');
+        Route::post('/classes/{classroom}/members/{member}/ungraduate', [ClassRoomController::class, 'revokeGraduation'])
+            ->middleware('permission:organization.classes.manage')
+            ->name('classes.members.ungraduate');
 
         // Mở nhanh phiên điểm danh ngay từ trang Quản lý lớp học
         Route::post('/classes/{classroom}/attendance-session', [ClassRoomController::class, 'openSession'])
@@ -300,6 +364,9 @@ Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
         Route::post('/teaching-courses/{course}/members', [TeachingCourseController::class, 'enrollMembers'])
             ->middleware('permission:organization.teaching_courses.manage')
             ->name('teaching-courses.members.store');
+        Route::get('/teaching-courses/{course}/members/available', [TeachingCourseController::class, 'availableMembers'])
+            ->middleware('permission:organization.teaching_courses.view')
+            ->name('teaching-courses.members.available');
         Route::delete('/teaching-courses/{course}/members/{member}', [TeachingCourseController::class, 'removeMember'])
             ->middleware('permission:organization.teaching_courses.manage')
             ->name('teaching-courses.members.destroy');
@@ -316,18 +383,12 @@ Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
         Route::get('/attendance/sessions', [AttendanceSessionController::class, 'index'])
             ->middleware('permission:attendance.sessions.view')
             ->name('attendance.sessions.index');
-        Route::get('/attendance/sessions/create', [AttendanceSessionController::class, 'create'])
-            ->middleware('permission:attendance.sessions.create')
-            ->name('attendance.sessions.create');
         Route::post('/attendance/sessions', [AttendanceSessionController::class, 'store'])
             ->middleware('permission:attendance.sessions.create')
             ->name('attendance.sessions.store');
         Route::get('/attendance/sessions/{session}', [AttendanceSessionController::class, 'show'])
             ->middleware('permission:attendance.sessions.view')
             ->name('attendance.sessions.show');
-        Route::get('/attendance/sessions/{session}/edit', [AttendanceSessionController::class, 'edit'])
-            ->middleware('permission:attendance.sessions.update')
-            ->name('attendance.sessions.edit');
         Route::put('/attendance/sessions/{session}', [AttendanceSessionController::class, 'update'])
             ->middleware('permission:attendance.sessions.update')
             ->name('attendance.sessions.update');
@@ -344,14 +405,6 @@ Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
             ->middleware('permission:attendance.sessions.cancel')
             ->name('attendance.sessions.cancel');
 
-        // Màn hình QR động (hạng mục 3.5)
-        Route::get('/attendance/live/{session}', [AttendanceLiveController::class, 'show'])
-            ->middleware('permission:attendance.sessions.view')
-            ->name('attendance.live.index');
-        Route::get('/attendance/live/{session}/qr', [AttendanceLiveController::class, 'qr'])
-            ->middleware('permission:attendance.qr.issue')
-            ->name('attendance.live.qr');
-
         // Kết quả điểm danh & điểm danh thủ công (hạng mục 3.7)
         // Ghi điểm danh thủ công nằm ngay trong trang chi tiết phiên.
         Route::get('/attendance/sessions/{session}/records', [AttendanceRecordController::class, 'index'])
@@ -363,26 +416,26 @@ Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
         Route::put('/attendance/sessions/{session}/records/{record}', [AttendanceRecordController::class, 'override'])
             ->middleware('permission:attendance.records.override')
             ->name('attendance.records.override');
-        Route::post('/attendance/sessions/{session}/check-in', [AttendanceRecordController::class, 'checkInByCode'])
-            ->middleware('permission:attendance.manual.mark')
-            ->name('attendance.checkin.code');
 
         // Endpoint polling fallback cho realtime (hạng mục 5.7)
         Route::get('/attendance/sessions/{session}/records/recent', [AttendanceRecordController::class, 'recent'])
             ->middleware('permission:attendance.records.view')
             ->name('attendance.records.recent');
 
-        // Cổng quét QR của thành viên (hạng mục 3.6)
-        Route::get('/attendance/check-in', [MemberCheckInController::class, 'index'])
-            ->middleware('permission:member.portal.access')
-            ->name('attendance.member.checkin.index');
-        Route::post('/attendance/check-in', [MemberCheckInController::class, 'store'])
-            ->middleware('permission:member.portal.access')
-            ->name('attendance.member.checkin.store');
+        // ---- Yêu cầu xác nhận thủ công (giảng viên xác nhận) ----
+        Route::get('/attendance/sessions/{session}/reviews', [CheckInReviewController::class, 'index'])
+            ->middleware('permission:attendance.records.view')
+            ->name('attendance.reviews.index');
+        Route::post('/attendance/reviews/review', [CheckInReviewController::class, 'review'])
+            ->middleware('permission:attendance.manual.mark')
+            ->name('attendance.reviews.review');
+        Route::get('/attendance/reviews/{review}/face-image', [CheckInReviewController::class, 'faceImage'])
+            ->middleware('permission:attendance.records.view')
+            ->name('attendance.review.face-image');
 
         // ---- Cổng điểm danh hợp nhất theo phiên (GĐ5) ----
-        // Mã QR của giảng viên dẫn tới đây. Trang này tự dựng bước kiểm tra
-        // theo yêu cầu của phiên (GPS / khuôn mặt / QR).
+        // Trang này tự dựng bước kiểm tra theo yêu cầu của phiên
+        // (GPS / khuôn mặt).
         Route::get('/attendance/check-in/{session}', [MemberSessionCheckInController::class, 'show'])
             ->middleware('permission:member.portal.access')
             ->name('attendance.member.checkin.session');
@@ -392,31 +445,12 @@ Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
         Route::post('/attendance/check-in/{session}/verify-position', [MemberSessionCheckInController::class, 'verifyPosition'])
             ->middleware('permission:member.portal.access')
             ->name('attendance.member.checkin.session.verify');
-
-        // GPS & realtime (GĐ5)
-        Route::get('/attendance/gps', [MemberGpsController::class, 'index'])
+        // Thành viên đồng ý điểm danh dù điều kiện tự động không đạt
+        // (GPS không chính xác / ngoài vùng, khuôn mặt không khớp quá N lần)
+        // -> gửi yêu cầu cho giảng viên xác nhận thủ công.
+        Route::post('/attendance/check-in/{session}/request-review', [MemberSessionCheckInController::class, 'requestReview'])
             ->middleware('permission:member.portal.access')
-            ->name('attendance.member.gps.index');
-        Route::post('/attendance/gps/verify', [MemberGpsController::class, 'verify'])
-            ->middleware('permission:member.portal.access')
-            ->name('attendance.member.gps.verify');
-        Route::post('/attendance/gps/check-in', [MemberGpsController::class, 'store'])
-            ->middleware('permission:member.portal.access')
-            ->name('attendance.member.gps.checkin');
-
-        // Quản lý vị trí điểm danh (geo fence)
-        Route::get('/attendance/geo-fences', [GeoFenceController::class, 'index'])
-            ->middleware('permission:attendance.gps.manage')
-            ->name('attendance.geo-fences.index');
-        Route::post('/attendance/geo-fences', [GeoFenceController::class, 'store'])
-            ->middleware('permission:attendance.gps.manage')
-            ->name('attendance.geo-fences.store');
-        Route::put('/attendance/geo-fences/{geoFence}', [GeoFenceController::class, 'update'])
-            ->middleware('permission:attendance.gps.manage')
-            ->name('attendance.geo-fences.update');
-        Route::delete('/attendance/geo-fences/{geoFence}', [GeoFenceController::class, 'destroy'])
-            ->middleware('permission:attendance.gps.manage')
-            ->name('attendance.geo-fences.destroy');
+            ->name('attendance.member.checkin.session.request-review');
 
         // Sinh trắc học — đăng ký & điểm danh bằng khuôn mặt (hạng mục 4.7 & 4.8)
         Route::get('/biometric/face', [MemberFaceController::class, 'index'])
@@ -428,13 +462,48 @@ Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
         Route::delete('/biometric/face', [MemberFaceController::class, 'destroy'])
             ->middleware('permission:biometric.face.enroll')
             ->name('biometric.face.destroy');
-        Route::get('/attendance/face-check-in', [MemberFaceController::class, 'checkInPage'])
-            ->middleware('permission:member.portal.access')
-            ->name('biometric.face.checkin.page');
-        Route::post('/attendance/face-check-in', [MemberFaceController::class, 'checkIn'])
-            ->middleware('permission:member.portal.access')
-            ->name('biometric.face.checkin');
         Route::post('/attendance/face-verify', [MemberFaceController::class, 'verify'])
             ->middleware('permission:member.portal.access')
             ->name('biometric.face.verify');
+        // Định vị khuôn mặt trong thời gian thực — frontend dùng để hướng dẫn
+        // "đưa mặt vào giữa khung" một cách chính xác (bộ dò da phía trình
+        // duyệt không đủ tin cậy khi nền có tông màu da).
+        Route::post('/attendance/face-detect', [MemberFaceController::class, 'detect'])
+            ->middleware('permission:member.portal.access')
+            ->name('biometric.face.detect');
+        // Cấp phiên kiểm tra sống (nonce) — client gọi trước khi bắt đầu quay.
+        Route::post('/attendance/face-session', [MemberFaceController::class, 'session'])
+            ->middleware('permission:member.portal.access')
+            ->name('biometric.face.session');
+
+        // Quản lý DUYỆT KHUÔN MẶT (quản trị tổ chức + giảng viên phụ trách).
+        Route::get('/biometric/face/manage', [FaceApprovalController::class, 'index'])
+            ->middleware('permission:biometric.face.review')
+            ->name('biometric.face.manage');
+        Route::get('/biometric/face/history', [FaceApprovalController::class, 'history'])
+            ->middleware('permission:biometric.face.review')
+            ->name('biometric.face.history');
+        Route::put('/biometric/face/policy', [FaceApprovalController::class, 'updatePolicy'])
+            ->middleware('permission:biometric.face.manage')
+            ->name('biometric.face.policy');
+        Route::post('/biometric/face/{faceTemplate}/approve', [FaceApprovalController::class, 'approve'])
+            ->middleware('permission:biometric.face.review')
+            ->whereNumber('faceTemplate')
+            ->name('biometric.face.approve');
+        Route::post('/biometric/face/{faceTemplate}/reject', [FaceApprovalController::class, 'reject'])
+            ->middleware('permission:biometric.face.review')
+            ->whereNumber('faceTemplate')
+            ->name('biometric.face.reject');
+        Route::delete('/biometric/face/{faceTemplate}', [FaceApprovalController::class, 'revoke'])
+            ->middleware('permission:biometric.face.review')
+            ->whereNumber('faceTemplate')
+            ->name('biometric.face.revoke');
+
+        // Xem ẢNH KHUÔN MẶT ĐÃ CẮT (dùng để duyệt).
+        //
+        // Ảnh nằm trên disk private nên phải qua route có kiểm tra quyền.
+        Route::get('/biometric/face/{faceTemplate}/preview', [FaceApprovalController::class, 'preview'])
+            ->middleware('permission:biometric.face.enroll')
+            ->whereNumber('faceTemplate')
+            ->name('biometric.face.preview');
     });

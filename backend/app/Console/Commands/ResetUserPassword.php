@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Hash;
 
 /**
  * Đặt lại mật khẩu tài khoản (công cụ phát triển cục bộ).
- */
+*/
 class ResetUserPassword extends Command
 {
     protected $signature = 'user:reset-password {email} {password}';

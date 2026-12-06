@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * Trước đây `ai_recognitions` dùng chung cột `max_attempts_per_month` với
  * `attempts`, khiến tổ chức không thể kiểm soát riêng chi phí AI. Cột mới
  * cho phép đặt hạn mức độc lập; dữ liệu cũ được sao chép từ cột cũ.
- */
+*/
 return new class extends Migration
 {
     public function up(): void

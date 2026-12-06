@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * Logo được lưu trên disk `local` (private) nên bảng chỉ giữ đường dẫn tương
  * đối trong storage. Việc phục vụ file đi qua route có kiểm tra quyền.
- */
+*/
 return new class extends Migration
 {
     public function up(): void

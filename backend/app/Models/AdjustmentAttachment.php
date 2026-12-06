@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Bằng chứng là tệp do thành viên tải lên (ảnh chụp màn hình, giấy tờ
  * nghỉ phép...). Tệp lưu trên disk `local` (private) và chỉ truy cập được
  * qua endpoint có kiểm tra quyền — không public.
- */
+*/
 class AdjustmentAttachment extends BaseTenantModel
 {
     use HasFactory;

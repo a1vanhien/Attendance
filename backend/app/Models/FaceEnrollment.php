@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Lịch sử đăng ký / cập nhật khuôn mặt.
- */
+*/
 class FaceEnrollment extends BaseTenantModel
 {
     use HasFactory;

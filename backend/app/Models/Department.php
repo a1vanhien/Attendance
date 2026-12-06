@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Đơn vị tổ chức (phòng ban / khoa / bộ môn) — cây phân cấp vô hạn.
- */
+*/
 class Department extends BaseTenantModel
 {
     use HasFactory;
@@ -21,7 +21,6 @@ class Department extends BaseTenantModel
         'code',
         'name',
         'type',
-        'leader_member_id',
         'sort_order',
     ];
 
@@ -44,7 +43,7 @@ class Department extends BaseTenantModel
      * Các loại đơn vị được hỗ trợ.
      *
      * @return array<int, string>
-     */
+    */
     public static function types(?VerticalProfile $vertical = null): array
     {
         $vertical ??= OrganizationVertical::university();
@@ -55,9 +54,10 @@ class Department extends BaseTenantModel
     /**
      * Nhãn tiếng Việt của loại đơn vị.
      *
-     * Nhãn đổi theo vertical: "Khối / Bộ môn" (trường phổ thông),
-     * "Khoa / Viện" (đại học), "Phòng ban" (tổ chức chung).
-     */
+     * Cấu trúc đơn vị chỉ có 2 loại: Khoa → Ngành.
+     * Nhãn cấp 1 đổi theo vertical ("Khoa" ở đại học, "Khối" ở phổ thông,
+     * "Phòng ban" ở tổ chức chung).
+    */
     public static function typeLabel(?string $type, ?VerticalProfile $vertical = null): string
     {
         if ($vertical !== null) {
@@ -65,11 +65,48 @@ class Department extends BaseTenantModel
         }
 
         return match ($type) {
-            'faculty' => 'Khoa / Viện',
-            'department' => 'Phòng ban / Bộ môn',
-            'division' => 'Ban / Chi nhánh',
-            'team' => 'Nhóm / Đội',
+            'faculty' => 'Khoa',
+            'major' => 'Ngành',
             default => '—',
         };
+    }
+
+    /**
+     * Loại đơn vị CHA hợp lệ của một loại đơn vị.
+     *
+     * Cấu trúc 2 tầng: Khoa → Ngành.
+     * - `faculty` (Khoa)  → không có cha (đơn vị cấp cao nhất).
+     * - `major` (Ngành)   → cha bắt buộc là 1 Khoa.
+     *
+     * Lớp học KHÔNG phải là đơn vị — nó thuộc 1 Ngành (xem `classes.department_id`).
+     *
+     * @return array<int, string> Danh sách loại được phép làm cha (rỗng = không có cha)
+    */
+    public static function allowedParentTypes(?string $type): array
+    {
+        return match ($type) {
+            'faculty' => [],
+            'major' => ['faculty'],
+            default => [],
+        };
+    }
+
+    /**
+     * Loại đơn vị này có BẮT BUỘC phải có đơn vị cha không.
+    */
+    public static function requiresParent(?string $type): bool
+    {
+        return self::allowedParentTypes($type) !== [];
+    }
+
+    /**
+     * Loại đơn vị này có BỊ CẤM có đơn vị cha không.
+     *
+     * `faculty` (Khoa) là cấp cao nhất — cha của nó là chính TRƯỜNG (tổ chức),
+     * nên không được gán đơn vị cha trong cây đơn vị.
+    */
+    public static function forbidsParent(?string $type): bool
+    {
+        return $type === 'faculty';
     }
 }

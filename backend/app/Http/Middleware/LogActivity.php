@@ -15,19 +15,19 @@ use Symfony\Component\HttpFoundation\Response;
  * đánh dấu tường minh qua thuộc tính `->middleware('activity:action')`.
  *
  * Metadata được mở rộng so với phiên bản GĐ5:
- *  - `status`      : HTTP status của response.
- *  - `route`       : tên route.
- *  - `method`      : phương thức HTTP.
- *  - `changed`     : danh sách thuộc tính đã thay đổi (nếu model thay đổi).
- *  - `duration_ms` : thời gian xử lý request.
- */
+ * - `status`      : HTTP status của response.
+ * - `route`       : tên route.
+ * - `method`      : phương thức HTTP.
+ * - `changed`     : danh sách thuộc tính đã thay đổi (nếu model thay đổi).
+ * - `duration_ms` : thời gian xử lý request.
+*/
 class LogActivity
 {
     /**
      * Danh sách hành động mặc định theo phương thức HTTP.
      *
      * @var array<string, string>
-     */
+    */
     protected const DEFAULT_ACTIONS = [
         'POST' => 'create',
         'PUT' => 'update',
@@ -37,7 +37,7 @@ class LogActivity
 
     /**
      * Số millisecond vượt ngưỡng sẽ được đánh dấu là chậm.
-     */
+    */
     protected const SLOW_REQUEST_MS = 1500;
 
     public function handle(Request $request, Closure $next): Response

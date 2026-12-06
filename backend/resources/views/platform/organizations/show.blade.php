@@ -188,6 +188,18 @@
                                                         data-bs-target="#platform-reset-pass-{{ $account->id }}">
                                                     <i class="bi bi-key me-2"></i>Đặt lại mật khẩu
                                                 </button>
+
+                                                {{-- RESET 2FA — super admin có thể reset cho mọi tài khoản. --}}
+                                                @if ($account->mfa_enabled_at)
+                                                    <form method="POST"
+                                                          action="{{ route('mfa.reset', $account) }}"
+                                                          onsubmit="return confirm('Reset xác thực 2 yếu tố cho \'{{ $account->email }}\'?\n\nTài khoản sẽ phải thiết lập lại ứng dụng xác thực ở lần đăng nhập kế tiếp.');">
+                                                        @csrf
+                                                        <button class="dropdown-item" type="submit">
+                                                            <i class="bi bi-shield-exclamation me-2"></i>Reset xác thực 2 yếu tố
+                                                        </button>
+                                                    </form>
+                                                @endif
                                             </x-action-menu>
                                         </td>
                                     </tr>

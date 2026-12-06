@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Chặn truy cập khi tổ chức đã hết hạn hoặc bị tạm dừng.
- */
+*/
 class EnsureOrganizationActive
 {
     public function __construct(

@@ -3,7 +3,7 @@ FROM php:8.3-fpm-alpine
 
 RUN apk add --no-cache \
         git curl libzip-dev icu-dev oniguruma-dev libpng-dev libjpeg-turbo-dev \
-        freetype-dev linux-headers $PHPIZE_DEPS nodejs npm \
+        freetype-dev linux-headers $PHPIZE_DEPS nodejs npm sqlite-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install pdo pdo_mysql pdo_sqlite zip bcmath intl gd opcache pcntl \
     && pecl install redis \

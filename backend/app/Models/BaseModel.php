@@ -9,5 +9,5 @@ use Illuminate\Database\Eloquent\Model;
  *
  * Dùng cho: users, organizations, plans, subscriptions, invoices,
  * platform_notifications, activity_logs.
- */
+*/
 abstract class BaseModel extends Model {}

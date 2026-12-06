@@ -17,10 +17,8 @@
         "bootstrap": "^5.3.3",
         "bootstrap-icons": "^1.11.3",
         "chart.js": "^4.4.7",
-        "jsqr": "^1.4.0",
         "laravel-echo": "^2.1.0",
         "leaflet": "^1.9.4",
-        "pusher-js": "^8.4.0",
-        "qrcode": "^1.5.4"
+        "pusher-js": "^8.4.0"
     }
 }

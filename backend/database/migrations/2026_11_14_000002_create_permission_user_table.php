@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schema;
  * tick trong popup "Phân quyền" của tài khoản.
  *
  * Chỉ chủ tổ chức (`organization.roles.manage`) được gán.
- */
+*/
 return new class extends Migration
 {
     public function up(): void

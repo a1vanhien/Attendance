@@ -66,6 +66,12 @@
         <button class="sap-sidebar-toggle d-lg-none" type="button" data-sidebar-toggle aria-label="Đóng menu">
             <i class="bi bi-x-lg"></i>
         </button>
+
+        {{-- Nút thu gọn sidebar (chỉ icon) — desktop. --}}
+        <button class="sap-sidebar-collapse d-none d-lg-inline-flex" type="button"
+                data-sidebar-collapse aria-label="Thu gọn menu" title="Thu gọn menu">
+            <i class="bi bi-layout-sidebar-inset"></i>
+        </button>
     </div>
 
     <nav class="sap-sidebar-nav">

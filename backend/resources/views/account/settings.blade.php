@@ -249,7 +249,7 @@
 
             /**
              * Gửi ảnh đã cắt (base64) lên server.
-             */
+            */
             const upload = async (base64) => {
                 const body = new FormData();
                 body.append('image_base64', base64);
@@ -273,7 +273,7 @@
 
             /**
              * Xoá ảnh đại diện.
-             */
+            */
             const destroy = async () => {
                 setStatus('Đang xoá ảnh…', 'info');
 

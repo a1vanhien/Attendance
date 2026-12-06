@@ -9,15 +9,15 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Mở rộng bảng `roles` cho phân quyền tùy chỉnh:
  *
- *  - `scope_level`      : phạm vi dữ liệu của vai trò (organization / department /
- *                          class / self). Quyết định "được thấy dữ liệu nào" —
- *                          permission chỉ trả lời "được làm gì".
- *  - `based_on_slug`    : slug của vai trò hệ thống làm khuôn mẫu khi tạo
- *                          vai trò tùy chỉnh (VD: kế thừa từ `dept-head`).
- *  - `permissions_modified_at` / `permissions_modified_by` : lần sửa quyền gần
- *                          nhất — dùng để đánh dấu "Đã tùy chỉnh" và hỗ trợ
- *                          khôi phục mặc định.
- */
+ * - `scope_level`      : phạm vi dữ liệu của vai trò (organization / department /
+ * class / self). Quyết định "được thấy dữ liệu nào" —
+ * permission chỉ trả lời "được làm gì".
+ * - `based_on_slug`    : slug của vai trò hệ thống làm khuôn mẫu khi tạo
+ * vai trò tùy chỉnh (VD: kế thừa từ `dept-head`).
+ * - `permissions_modified_at` / `permissions_modified_by` : lần sửa quyền gần
+ * nhất — dùng để đánh dấu "Đã tùy chỉnh" và hỗ trợ
+ * khôi phục mặc định.
+*/
 return new class extends Migration
 {
     public function up(): void

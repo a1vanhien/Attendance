@@ -17,7 +17,9 @@
      data-url-template="{{ route('organization.classes.members.data', ['classroom' => '__CLASS_ID__']) }}"
      data-add-student-url-template="{{ route('organization.classes.students.add', ['classroom' => '__CLASS_ID__']) }}"
      data-assign-teacher-url-template="{{ route('organization.classes.teachers.assign', ['classroom' => '__CLASS_ID__']) }}"
-     data-remove-url-template="{{ route('organization.classes.members.remove', ['classroom' => '__CLASS_ID__', 'member' => '__MEMBER_ID__']) }}">
+     data-remove-url-template="{{ route('organization.classes.members.remove', ['classroom' => '__CLASS_ID__', 'member' => '__MEMBER_ID__']) }}"
+    data-graduate-url-template="{{ route('organization.classes.members.graduate', ['classroom' => '__CLASS_ID__', 'member' => '__MEMBER_ID__']) }}"
+    data-ungraduate-url-template="{{ route('organization.classes.members.ungraduate', ['classroom' => '__CLASS_ID__', 'member' => '__MEMBER_ID__']) }}">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">

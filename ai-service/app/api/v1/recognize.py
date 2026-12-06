@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 
 from app.common.schemas import RecognizeRequest
 from app.config import settings
+from app.liveness.frames import detect_landmarks, valid_face_indices
 from app.liveness.pipeline import check_liveness
 from app.recognition.detector import detector
 from app.recognition.matcher import match_candidates
@@ -105,6 +106,11 @@ async def recognize(payload: RecognizeRequest) -> JSONResponse:
 
     face = faces[0]
 
+    # Khoá cache replay theo tổ chức + thành viên + phạm vi — tách biệt với
+    # phiên đăng ký để cùng một người vừa đăng ký vừa điểm danh không bị
+    # coi là phát lại video.
+    cache_key = f"org{payload.organization_id}:checkin:member{payload.member_id or 0}"
+
     # Liveness
     liveness_passed = False
     liveness_detail: dict = {"passed": False, "reason": "NO_FRAMES"}
@@ -129,7 +135,30 @@ async def recognize(payload: RecognizeRequest) -> JSONResponse:
             except ImageDecodeError:
                 continue
 
-        liveness_detail = check_liveness(frames, [face["bbox"]])
+        # PHẢI detect từng frame để lấy bbox + mốc mắt KHỚP CHÍNH frame đó.
+        #
+        # Lỗi cũ: truyền `check_liveness(frames, [face["bbox"]])` — chỉ MỘT
+        # bbox cho 20 frame. `blink.py` đọc `face_boxes[index]` nên mọi frame
+        # đều đo vùng mắt theo bbox của ảnh đầu → tín hiệu sai → chớm mắt
+        # không phát hiện được (false reject) hoặc phát hiện nhầm.
+        boxes, landmarks = await detect_landmarks(frames)
+
+        valid = valid_face_indices(landmarks)
+
+        if valid:
+            liveness_detail = check_liveness(
+                [frames[i] for i in valid],
+                face_boxes=[boxes[i] for i in valid] or None,
+                landmarks=[landmarks[i] for i in valid],
+                cache_key=cache_key,
+            )
+        else:
+            liveness_detail = check_liveness(frames, cache_key=cache_key)
+
+            if liveness_detail["passed"]:
+                liveness_detail["passed"] = False
+                liveness_detail["reason"] = "NO_FACE_DETECTED"
+
         liveness_passed = bool(liveness_detail["passed"])
 
         if not liveness_passed:

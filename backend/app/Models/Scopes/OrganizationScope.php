@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Scope;
  * hiện tại. Khi không có ngữ cảnh tổ chức (ví dụ job nền tảng, seeder),
  * truy vấn sẽ KHÔNG tự động thêm điều kiện nào — cần gọi rõ ràng
  * ->forOrganization() hoặc ->acrossOrganizations() để truy cập có chủ đích.
- */
+*/
 class OrganizationScope implements Scope
 {
     public function apply(Builder $builder, Model $model): void

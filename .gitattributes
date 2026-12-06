@@ -1,0 +1,23 @@
+# Mặc định: text với LF trong repo, checkout theo OS.
+* text=auto eol=lf
+
+# File Windows: giữ CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# File sinh tự động / binary.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.docx binary
+*.phar binary
+*.onnx binary
+*.pt binary
+
+# Lock file: KHÔNG đổi dòng cuối (composer/npm cần hash).
+composer.lock -text
+package-lock.json -text

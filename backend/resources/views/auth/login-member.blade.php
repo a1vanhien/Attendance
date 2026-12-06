@@ -8,7 +8,7 @@
         <div>
             <h2 class="h6 fw-semibold mb-1">Cổng thành viên</h2>
             <p class="text-muted small mb-0">
-                Dành cho sinh viên, học viên và nhân viên — điểm danh QR, khuôn mặt, GPS
+                Dành cho sinh viên, học viên và nhân viên — điểm danh khuôn mặt, GPS
                 và xem lịch sử của bạn.
             </p>
         </div>

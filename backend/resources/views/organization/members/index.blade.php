@@ -100,8 +100,11 @@
         @include('organization.members.partials.accounts')
     @else
         <div class="sap-card">
-            <div class="sap-card-header">
-                <form method="GET" class="row g-2 flex-grow-1" style="max-width: 860px;">
+            {{-- Thanh tìm kiếm + bộ lọc → đã hợp nhất vào overlay "Tìm kiếm nhanh"
+                 (góc trên bên phải). Form VẪN giữ trong DOM để JS đọc được
+                 danh sách bộ lọc của tab này. --}}
+            <div class="sap-card-header sap-list-filter">
+                <form method="GET" class="row g-2 flex-grow-1" style="max-width: 860px;" data-list-filter>
                     <input type="hidden" name="group" value="{{ $currentGroup }}">
                     <div class="col-md-4">
                         <input type="search" name="search" value="{{ request('search') }}"
@@ -145,7 +148,7 @@
                 </form>
             </div>
 
-            <div class="table-responsive">
+            <div class="table-responsive" data-live-search>
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
@@ -186,8 +189,10 @@
                                 </td>
                                 <td class="small">
                                     @if ($member->role)
+                                        {{-- Chỉ hiển thị TÊN VAI TRÒ — không lặp lại nhãn nhóm
+                                             người (Sinh viên / Giảng viên…) vì vai trò đã
+                                             nói đủ ý. --}}
                                         <span class="badge text-bg-light border">{{ $member->role->name }}</span>
-                                        <span class="text-muted small ms-1">{{ $member->kindLabel() }}</span>
                                     @else
                                         <span class="text-muted small">—</span>
                                     @endif
@@ -269,6 +274,19 @@
                                                         </button>
                                                     </form>
 
+                                                    {{-- RESET 2FA — tài khoản có tài khoản đăng nhập & đang bật 2FA. --}}
+                                                    @if ($canResetMfa && $member->user?->mfa_enabled_at)
+                                                        <form method="POST"
+                                                              action="{{ route('mfa.reset', $member->user) }}"
+                                                              onsubmit="return confirm('Reset xác thực 2 yếu tố cho \'{{ $member->full_name }}\'?\n\nTài khoản sẽ phải thiết lập lại ứng dụng xác thực ở lần đăng nhập kế tiếp.');">
+                                                            @csrf
+                                                            <button class="dropdown-item" type="submit">
+                                                                <i class="bi bi-shield-exclamation me-2"></i>
+                                                                Reset xác thực 2 yếu tố
+                                                            </button>
+                                                        </form>
+                                                    @endif
+
                                                     @if ($member->status !== 'resigned')
                                                         <form method="POST"
                                                               action="{{ route('organization.members.resign', $member) }}"
@@ -346,16 +364,20 @@
                             @endif
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center text-muted py-4">Chưa có thành viên nào.</td>
+                                <td colspan="8" class="p-0 border-0">
+                                    <x-empty-state :message="'Chưa có thành viên nào.'" icon="bi-people" :colspan="8" />
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
 
-            @if ($members->hasPages())
+            @if ($members instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $members->hasPages())
                 <div class="sap-card-body border-top">
-                    {{ $members->links() }}
+                    @if ($members instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+                        {{ $members->links() }}
+                    @endif
                 </div>
             @endif
         </div>

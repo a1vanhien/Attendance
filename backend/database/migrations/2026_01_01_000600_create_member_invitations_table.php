@@ -9,11 +9,11 @@ use Illuminate\Support\Facades\Schema;
  * GĐ6 — Cổng thành viên & yêu cầu điều chỉnh.
  *
  * 1. `member_invitations`: lời mời để thành viên tự đặt mật khẩu / đăng ký
- *    tài khoản đăng nhập cổng thành viên (mã mời ngắn, hạn sử dụng).
+ * tài khoản đăng nhập cổng thành viên (mã mời ngắn, hạn sử dụng).
  * 2. Bổ sung `organization_id` cho `adjustment_attachments` — model kế thờa
- *    `BaseTenantModel` nên áp dụng global scope cô lập tenant theo cột này;
- *    thiếu cột sẽ khiến mọi truy vấn bằng chứng sinh lỗi SQL.
- */
+ * `BaseTenantModel` nên áp dụng global scope cô lập tenant theo cột này;
+ * thiếu cột sẽ khiến mọi truy vấn bằng chứng sinh lỗi SQL.
+*/
 return new class extends Migration
 {
     public function up(): void

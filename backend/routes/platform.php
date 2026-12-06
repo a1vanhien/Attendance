@@ -6,6 +6,8 @@ use App\Http\Controllers\Web\Platform\NotificationController;
 use App\Http\Controllers\Web\Platform\OperationsDashboardController;
 use App\Http\Controllers\Web\Platform\OrganizationActionController;
 use App\Http\Controllers\Web\Platform\OrganizationController;
+use App\Http\Controllers\Web\Platform\PaymentController;
+use App\Http\Controllers\Web\Platform\PaymentGatewayConfigController;
 use App\Http\Controllers\Web\Platform\PlanController;
 use App\Http\Controllers\Web\Platform\PlatformAccountController;
 use App\Http\Controllers\Web\Platform\SubscriptionController;
@@ -43,6 +45,8 @@ Route::middleware(['auth', 'platform', 'activity'])->prefix(config('platform.pat
         Route::get('/plans', [PlanController::class, 'index'])->name('plans.index');
         Route::post('/plans', [PlanController::class, 'store'])->name('plans.store');
         Route::put('/plans/{plan}', [PlanController::class, 'update'])->name('plans.update');
+        Route::delete('/plans/{plan}', [PlanController::class, 'destroy'])->name('plans.destroy');
+        Route::post('/plans/{plan}/duplicate', [PlanController::class, 'duplicate'])->name('plans.duplicate');
         Route::post('/plans/{plan}/toggle', [PlanController::class, 'toggle'])->name('plans.toggle');
 
         Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
@@ -55,6 +59,15 @@ Route::middleware(['auth', 'platform', 'activity'])->prefix(config('platform.pat
         Route::post('/subscriptions/{subscription}/suspend', [SubscriptionController::class, 'suspend'])->name('subscriptions.suspend');
         Route::post('/subscriptions/{subscription}/reactivate', [SubscriptionController::class, 'reactivate'])
             ->name('subscriptions.reactivate');
+        // Super Admin gia hạn / nâng cấp / huỷ trực tiếp (không qua cổng thanh toán).
+        Route::post('/subscriptions/{subscription}/upgrade', [SubscriptionController::class, 'upgrade'])
+            ->name('subscriptions.upgrade');
+        Route::post('/subscriptions/{subscription}/extend', [SubscriptionController::class, 'extend'])
+            ->name('subscriptions.extend');
+        Route::post('/subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel'])
+            ->name('subscriptions.cancel');
+        Route::post('/subscriptions/{subscription}/toggle-auto-renew', [SubscriptionController::class, 'toggleAutoRenew'])
+            ->name('subscriptions.toggle-auto-renew');
 
         Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
         Route::post('/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
@@ -63,6 +76,20 @@ Route::middleware(['auth', 'platform', 'activity'])->prefix(config('platform.pat
             ->name('invoices.evidence.download');
         Route::delete('/invoices/evidence/{evidence}', [InvoiceController::class, 'destroyEvidence'])
             ->name('invoices.evidence.destroy');
+
+        // ---- Giao dịch thanh toán online (MoMo / ZaloPay) ----
+        Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+        Route::post('/payments/{payment}/reconcile', [PaymentController::class, 'reconcile'])->name('payments.reconcile');
+        Route::post('/payments/{payment}/mark-failed', [PaymentController::class, 'markFailed'])->name('payments.mark-failed');
+        Route::post('/payments/{payment}/refund', [PaymentController::class, 'refund'])->name('payments.refund');
+
+        // ---- Cài đặt cổng thanh toán (MoMo / ZaloPay) ----
+        Route::get('/payment-gateways', [PaymentGatewayConfigController::class, 'index'])->name('payment-gateways.index');
+        Route::put('/payment-gateways/{gateway}', [PaymentGatewayConfigController::class, 'update'])->name('payment-gateways.update');
+        Route::post('/payment-gateways/{gateway}/toggle', [PaymentGatewayConfigController::class, 'toggle'])->name('payment-gateways.toggle');
+        Route::post('/payment-gateways/{gateway}/make-default', [PaymentGatewayConfigController::class, 'makeDefault'])->name('payment-gateways.make-default');
+        Route::delete('/payment-gateways/{gateway}', [PaymentGatewayConfigController::class, 'destroy'])->name('payment-gateways.destroy');
+        Route::post('/payment-gateways/{gateway}/test', [PaymentGatewayConfigController::class, 'test'])->name('payment-gateways.test');
 
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::post('/notifications', [NotificationController::class, 'store'])->name('notifications.store');

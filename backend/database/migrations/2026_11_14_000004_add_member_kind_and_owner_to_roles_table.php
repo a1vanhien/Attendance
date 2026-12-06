@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
  * trước đây phân biệt "giáo viên" / "học sinh" sẽ đọc từ đây.
  *
  * `is_owner` đánh dấu duy nhất chủ tổ chức (quyền `*`).
- */
+*/
 return new class extends Migration
 {
     public function up(): void

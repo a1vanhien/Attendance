@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * `final_status` lưu trạng thái thực sự được áp dụng. Khi khác
  * `requested_status` thì nghĩa là giáo viên đã ĐIỀU CHỈNH.
- */
+*/
 return new class extends Migration
 {
     public function up(): void

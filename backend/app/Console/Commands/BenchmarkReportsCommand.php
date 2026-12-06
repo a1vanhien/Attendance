@@ -14,12 +14,12 @@ use Illuminate\Support\Facades\DB;
  * GĐ9 — hạng mục 9.2: đo hiệu năng truy vấn báo cáo trên dữ liệu quy mô lớn.
  *
  * Chạy:
- *   php artisan attendance:benchmark --organization=dai-hoc-bach-khoa
- *   php artisan attendance:benchmark --iterations=20 --days=90
+ * php artisan attendance:benchmark --organization=dai-hoc-bach-khoa
+ * php artisan attendance:benchmark --iterations=20 --days=90
  *
  * Kết quả in ra: p50 / p90 / p95 / p99 của từng phương thức tổng hợp,
  * kèm số lượng bản ghi thực tế để đối chiếu với SLO.
- */
+*/
 class BenchmarkReportsCommand extends Command
 {
     protected $signature = 'attendance:benchmark
@@ -32,7 +32,7 @@ class BenchmarkReportsCommand extends Command
 
     /**
      * Ngưỡng SLO (ms) cho từng phương thức.
-     */
+    */
     private const SLO = [
         'overview' => 1500,
         'daily_series' => 2500,
@@ -157,7 +157,7 @@ class BenchmarkReportsCommand extends Command
 
     /**
      * Tìm tổ chức cần đo.
-     */
+    */
     private function resolveOrganization(): ?Organization
     {
         $slug = $this->option('organization');
@@ -174,7 +174,7 @@ class BenchmarkReportsCommand extends Command
 
     /**
      * Tóm tắt quy mô dữ liệu.
-     */
+    */
     private function datasetSummary(Organization $organization): string
     {
         $orgId = $organization->getKey();
@@ -195,7 +195,7 @@ class BenchmarkReportsCommand extends Command
      * Tính phân vị của mảng thời gian đã sắp xếp tăng dần.
      *
      * @param  array<int, float>  $sorted
-     */
+    */
     private function percentile(array $sorted, float $percentile): float
     {
         $count = count($sorted);

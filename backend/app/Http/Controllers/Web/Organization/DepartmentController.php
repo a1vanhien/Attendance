@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Quản lý cơ cấu tổ chức: khoa / phòng ban / bộ môn (cây phân cấp).
- */
+*/
 class DepartmentController extends Controller
 {
     use RedirectsToSettingsHub;
@@ -36,6 +36,8 @@ class DepartmentController extends Controller
             'tree' => $this->departments->tree($organization),
             'types' => Department::types($organization->vertical()),
             'parentOptions' => $this->departments->flatOptions($organization),
+            // Danh sách đơn vị cha theo TỪNG loại (để modal lọc động bằng JS).
+            'parentOptionsByType' => $this->parentOptionsByType($organization),
             'memberCounts' => $this->memberCounts($organization),
             // Giới hạn lớp phụ trách cho mỗi giảng viên.
             'maxClassesPerTeacher' => $this->classPolicy->maxClassesPerTeacher($organization),
@@ -55,6 +57,8 @@ class DepartmentController extends Controller
             'vertical' => $organization->vertical(),
             'department' => null,
             'parentOptions' => $this->departments->flatOptions($organization),
+            // Danh sách đơn vị cha theo TỪNG loại (để form lọc động bằng JS).
+            'parentOptionsByType' => $this->parentOptionsByType($organization),
             'types' => Department::types($organization->vertical()),
         ]);
     }
@@ -95,6 +99,8 @@ class DepartmentController extends Controller
             'vertical' => $organization->vertical(),
             'department' => $department,
             'parentOptions' => $this->departments->flatOptions($organization, $department),
+            // Danh sách đơn vị cha theo TỪNG loại (để form lọc động bằng JS).
+            'parentOptionsByType' => $this->parentOptionsByType($organization, $department),
             'types' => Department::types($organization->vertical()),
         ]);
     }
@@ -163,8 +169,29 @@ class DepartmentController extends Controller
     }
 
     /**
+     * Đơn vị cha hợp lệ cho TỪNG loại đơn vị — dùng để form lọc động.
+     *
+     * Cấu trúc 3 tầng (trường đại học):
+     * - Khoa  → không có cha.
+     * - Ngành → cha là 1 Khoa.
+     * - Lớp   → cha là 1 Ngành.
+     *
+     * @return array<string, array<int, array{id: int, name: string, code: string}>>
+    */
+    protected function parentOptionsByType(Organization $organization, ?Department $except = null): array
+    {
+        $result = [];
+
+        foreach (Department::types($organization->vertical()) as $type) {
+            $result[$type] = $this->departments->parentOptions($organization, $type, $except)->all();
+        }
+
+        return $result;
+    }
+
+    /**
      * @return array<string, mixed>
-     */
+    */
     protected function validated(Request $request, Organization $organization, ?Department $ignore = null): array
     {
         $departmentId = $ignore?->getKey();
@@ -184,16 +211,36 @@ class DepartmentController extends Controller
             'code.unique' => 'Mã đơn vị đã tồn tại trong tổ chức này.',
         ]);
 
-        $data['parent_id'] = $this->resolveParentId($data['parent_id'] ?? null, $organization, $ignore);
+        $data['parent_id'] = $this->resolveParentId(
+            $data['parent_id'] ?? null,
+            $organization,
+            $ignore,
+            (string) $data['type']
+        );
 
         return $data;
     }
 
     /**
-     * Kiểm tra đơn vị cha: phải cùng tổ chức và không tạo vòng lặp.
-     */
-    protected function resolveParentId(?int $parentId, Organization $organization, ?Department $ignore): ?int
+     * Kiểm tra đơn vị cha: phải cùng tổ chức, không tạo vòng lặp và đúng
+     * loại theo cấu trúc 2 tầng (Khoa → Ngành).
+    */
+    protected function resolveParentId(?int $parentId, Organization $organization, ?Department $ignore, string $type): ?int
     {
+        // Loại bắt buộc phải có cha (Ngành -> Khoa).
+        if (Department::requiresParent($type) && $parentId === null) {
+            throw ValidationException::withMessages([
+                'parent_id' => 'Loại đơn vị "'.Department::typeLabel($type, $organization->vertical()).'" bắt buộc phải có đơn vị cha.',
+            ]);
+        }
+
+        // Khoa là cấp cao nhất -> KHÔNG được có đơn vị cha.
+        if (Department::forbidsParent($type) && $parentId !== null) {
+            throw ValidationException::withMessages([
+                'parent_id' => 'Loại đơn vị "'.Department::typeLabel($type, $organization->vertical()).'" là cấp cao nhất nên không được có đơn vị cha.',
+            ]);
+        }
+
         if ($parentId === null) {
             return null;
         }
@@ -205,6 +252,19 @@ class DepartmentController extends Controller
         if ($parent === null) {
             throw ValidationException::withMessages([
                 'parent_id' => 'Đơn vị cha không thuộc tổ chức hiện tại.',
+            ]);
+        }
+
+        // Đơn vị cha phải đúng loại được phép.
+        $allowedTypes = Department::allowedParentTypes($type);
+
+        if ($allowedTypes !== [] && ! in_array((string) $parent->type, $allowedTypes, true)) {
+            $expected = collect($allowedTypes)
+                ->map(fn (string $allowed): string => Department::typeLabel($allowed, $organization->vertical()))
+                ->join(', ');
+
+            throw ValidationException::withMessages([
+                'parent_id' => 'Đơn vị cha phải là '.$expected.'.',
             ]);
         }
 
@@ -238,7 +298,7 @@ class DepartmentController extends Controller
      * Số thành viên theo từng đơn vị (để hiển thị trong cây).
      *
      * @return Collection<string, int>
-     */
+    */
     protected function memberCounts(Organization $organization)
     {
         return $organization->members()

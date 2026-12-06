@@ -65,14 +65,17 @@ if settings.cors_origins:
 
 app.add_middleware(ServiceTokenMiddleware)
 
-from app.api.v1 import enroll, liveness, recognize, verify  # noqa: E402
+from app.api.v1 import authenticate, detect, enroll, enroll_gesture, liveness, recognize, verify  # noqa: E402
 from app.api import health  # noqa: E402
 
 app.include_router(health.router)
 app.include_router(enroll.router, prefix="/api/v1")
+app.include_router(enroll_gesture.router, prefix="/api/v1")
 app.include_router(recognize.router, prefix="/api/v1")
 app.include_router(verify.router, prefix="/api/v1")
 app.include_router(liveness.router, prefix="/api/v1")
+app.include_router(authenticate.router, prefix="/api/v1")
+app.include_router(detect.router, prefix="/api/v1")
 
 
 @app.middleware("http")

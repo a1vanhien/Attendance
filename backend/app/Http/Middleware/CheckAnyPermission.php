@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Middleware `permission` dùng ngữ nghĩa "VÀ" — tất cả quyền đều phải có.
  * `permission.any` dùng cho các trang mà nhiều vai trò khác nhau cùng được
  * phép xem (ví dụ báo cáo: toàn tổ chức / theo đơn vị / cá nhân).
- */
+*/
 class CheckAnyPermission
 {
     public function handle(Request $request, Closure $next, string ...$permissions): Response

@@ -11,21 +11,25 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Bắt buộc xác thực 2 yếu tố (GĐ8 — hạng mục 8.5).
  *
- * Nếu tổ chức bật `mfa_required` và người dùng chưa bật MFA, mọi request
- * (trừ các route thiết lập / xác minh MFA) sẽ bị chuyển hướng về trang
- * thiết lập MFA.
- */
+ * Chặn request khi:
+ * 1. Tài khoản ĐÃ bật MFA nhưng phiên chưa xác minh -> đưa tới trang nhập
+ * mã OTP. (Kể cả khi tổ chức KHÔNG bắt buộc — đã bật thì phải dùng.)
+ * 2. Tổ chức bắt buộc MFA nhưng tài khoản chưa bật -> đưa tới trang thiết
+ * lập.
+ * 3. Tài khoản bị quản trị reset 2FA -> buộc thiết lập lại.
+*/
 class EnsureMfaVerified
 {
     /**
      * Route được miễn trừ (thiết lập & xác minh MFA, đăng xuất).
      *
      * @var array<int, string>
-     */
+    */
     protected const EXEMPT_ROUTES = [
         'mfa.setup',
         'mfa.confirm',
         'mfa.verify',
+        'mfa.verify.submit',
         'logout',
     ];
 
@@ -46,20 +50,21 @@ class EnsureMfaVerified
             return $next($request);
         }
 
-        $organization = $this->context->organization() ?? $user->organization;
+        // Đã bật MFA -> mọi request (trừ route miễn trừ) phải đã xác minh.
+        if ($this->security->mfaEnabled($user)) {
+            if (! $this->security->mfaVerified($request)) {
+                return redirect()->route('mfa.verify');
+            }
 
-        if ($organization === null || ! $this->security->mfaRequired($organization)) {
             return $next($request);
         }
 
-        if (! $this->security->mfaEnabled($user)) {
+        // Bị quản trị reset 2FA -> buộc thiết lập lại ứng dụng xác thực.
+        if ($this->security->mfaResetRequired($user)) {
             return redirect()->route('mfa.setup');
         }
 
-        if (! $this->security->mfaVerified($request)) {
-            return redirect()->route('mfa.verify');
-        }
-
+        // Tổ chức KHÔNG còn ép bắt buộc 2FA — thành viên tự bật nếu muốn.
         return $next($request);
     }
 }

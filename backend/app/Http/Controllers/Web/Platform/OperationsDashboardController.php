@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Dành cho Super Admin: theo dõi tình trạng hệ thống, tổ chức, doanh thu,
  * sức khoẻ dịch vụ và cảnh báo sớm (tổ chức sắp hết hạn, hạn mức sắp đầy).
- */
+*/
 class OperationsDashboardController extends Controller
 {
     public function __construct(

@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureMfaVerified;
 use App\Http\Middleware\EnsureOrganizationActive;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsurePlatformAdmin;
+use App\Http\Middleware\EnsureSingleDevice;
 use App\Http\Middleware\EnsureTenantContext;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\LogActivity;
@@ -45,6 +46,27 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SecurityHeaders::class,
         ]);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Trust proxies (bắt buộc khi chạy sau reverse proxy)
+        |--------------------------------------------------------------------------
+        |
+        | App chạy sau 2 lớp proxy:
+        |   Client -> nginx host (:443) -> sap_nginx container (:8080) -> php-fpm
+        |
+        | Nếu KHONG khai báo `trustProxies`, Laravel coi request là http://
+        | dù client đang truy cập qua https://. Hậu quả:
+        |   - `asset()` sinh link http:// -> trình duyet chặn mixed content,
+        |     CSS/JS KHONG load -> giao dien mat style hoàn toàn.
+        |   - form `action` sinh http:// -> browser tu chuyen sang https://
+        |     bang 301 -> mat body POST -> dang nhap that bai.
+        |
+        | `at: '*'` tin moi proxy (chi app container, khong public truc tiep),
+        | header mac dinh da bao gom X-Forwarded-Proto / X-Forwarded-Host.
+        |
+        */
+        $middleware->trustProxies(at: '*');
 
         $middleware->api(prepend: [
             EnsureApiTenantContext::class,
@@ -84,6 +106,9 @@ return Application::configure(basePath: dirname(__DIR__))
         */
         $middleware->web(append: [
             EnsurePasswordChanged::class,
+            // Chống gian lận: một tài khoản chỉ được đăng nhập trên một
+            // thiết bị (nếu tổ chức bật chính sách này).
+            EnsureSingleDevice::class,
         ]);
 
         /*
@@ -121,6 +146,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->validateCsrfTokens(except: [
             'api/*',
+            // Webhook thanh toán — cổng (MoMo/ZaloPay) gọi trực tiếp từ
+            // server bên ngoài, không có CSRF token. Việc bảo mật dựa trên
+            // xác thực chữ ký HMAC trong `PaymentService::handleNotification()`.
+            'payment/webhook/*',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -163,6 +192,38 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (Throwable $e, $request) {
             if (config('app.debug') || app()->environment('local', 'testing')) {
                 return null;
+            }
+
+            /*
+            |----------------------------------------------------------------------
+            | Ngoại lệ framework: tra ve handler mac dinh cua Laravel
+            |----------------------------------------------------------------------
+            |
+            | `AuthenticationException`, `AuthorizationException`,
+            | `ValidationException`, `HttpResponseException` va moi
+            | `HttpExceptionInterface` (404, 403, 429...) co handler rieng trong
+            | Laravel. Neu closure generic nay "nuot" mat chung:
+            |   - khach chua dang nhap bi 500 thay vi duoc redirect ve /login
+            |   - URL sai bi 500 thay vi tra 404
+            |
+            | VI vay: neu exception thuoc nhom co handler framework thi
+            | `return null` de Laravel tu xu ly dung. Cac exception la
+            | "hong doi" (logic app sai) van duoc log + tra trang errors.500.
+            |
+            */
+            $frameworkHandled = [
+                \Illuminate\Auth\AuthenticationException::class,
+                \Illuminate\Auth\Access\AuthorizationException::class,
+                \Illuminate\Validation\ValidationException::class,
+                \Illuminate\Http\Exceptions\HttpResponseException::class,
+                \Illuminate\Session\TokenMismatchException::class,
+                \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface::class,
+            ];
+
+            foreach ($frameworkHandled as $handledClass) {
+                if ($e instanceof $handledClass) {
+                    return null;
+                }
             }
 
             Log::error('Lỗi không xử lý được.', [

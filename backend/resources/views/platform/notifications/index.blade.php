@@ -6,7 +6,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
             <h1 class="h4 mb-1 fw-semibold">Thông báo nền tảng</h1>
-            <p class="text-muted small mb-0">Gửi thông báo tới toàn hệ thống (kênh database + broadcast).</p>
+            <p class="text-muted small mb-0">Gửi thông báo tới toàn hệ thống hoặc từng tổ chức.</p>
         </div>
         <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#broadcastModal">
             <i class="bi bi-broadcast"></i> Phát tới tổ chức
@@ -67,15 +67,19 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">Chưa có thông báo nào.</td>
+                            <td colspan="7" class="p-0 border-0">
+                                <x-empty-state :message="'Chưa có thông báo nào.'" icon="bi-megaphone" :colspan="7" />
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($notifications->hasPages())
-            <div class="sap-card-body border-top">{{ $notifications->links() }}</div>
+        @if ($notifications instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $notifications->hasPages())
+            @if ($notifications instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+                <div class="sap-card-body border-top">{{ $notifications->links() }}</div>
+            @endif
         @endif
     </div>
 
@@ -170,7 +174,7 @@
                     <div class="mt-3">
                         <label class="form-label small">Giới hạn theo vai trò (không chọn = mọi thành viên)</label>
                         <div class="d-flex flex-wrap gap-3">
-                            @foreach (['org-owner' => 'Chủ tổ chức', 'org-admin' => 'Quản trị viên', 'dept-head' => 'Trưởng đơn vị', 'instructor' => 'Giảng viên', 'hr-staff' => 'Nhân sự', 'staff' => 'Nhân viên', 'student' => 'Sinh viên'] as $slug => $label)
+                            @foreach (['org-owner' => 'Chủ tổ chức', 'org-admin' => 'Quản trị viên', 'instructor' => 'Giảng viên', 'staff' => 'Nhân viên', 'student' => 'Sinh viên'] as $slug => $label)
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="roles[]" value="{{ $slug }}"
                                            id="role_{{ $slug }}">

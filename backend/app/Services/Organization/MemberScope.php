@@ -15,22 +15,21 @@ use Illuminate\Database\Eloquent\Builder;
  * Phạm vi xem thành viên theo phạm vi dữ liệu của vai trò (mô hình trường học).
  *
  * Phạm vi lấy từ `roles.scope_level` (xem `RoleScopeResolver`), KHÔNG phụ thuộc
- * slug của vai trò — nhờ vậy tổ chức tự tạo được vai trò "Trưởng khoa" với
- * phạm vi đúng nghĩa.
+ * slug của vai trò — nhờ vậy tổ chức tự tạo được vai trò với phạm vi đúng nghĩa.
  *
- *   Phạm vi `organization` + `organization.members.manage` (hoặc `teachers.manage`)
- *       → xem & quản lý TOÀN BỘ thành viên của tổ chức.
- *       Áp dụng cho: Chủ tổ chức (`org-owner`) và Quản trị viên (`org-admin`).
+ * Phạm vi `organization` + `organization.members.manage` (hoặc `teachers.manage`)
+ * → xem & quản lý TOÀN BỘ thành viên của tổ chức.
+ * Áp dụng cho: Chủ tổ chức (`org-owner`) và Quản trị viên (`org-admin`).
  *
- *   Phạm vi `department` + `organization.members.manage`
- *       → xem & quản lý thành viên trong đơn vị của mình + các đơn vị con.
- *       (Trưởng khoa — chỉ sinh viên & giảng viên của khoa phụ trách.)
+ * Phạm vi `department` + `organization.members.manage`
+ * → xem & quản lý thành viên trong đơn vị của mình + các đơn vị con.
+ * (Vai trò cấp đơn vị — đã gộp vào "Giảng viên".)
  *
- *   Phạm vi `class` + `organization.students.manage`
- *       → chỉ xem sinh viên thuộc các lớp mình được phân công phụ trách
- *         (nguồn sự thật: `teaching_assignments`).
- *         KHÔNG thấy giáo viên khác, quản trị viên hay nhân viên.
- */
+ * Phạm vi `class` + `organization.students.manage`
+ * → chỉ xem sinh viên thuộc các lớp mình được phân công phụ trách
+ * (nguồn sự thật: `teaching_assignments`).
+ * KHÔNG thấy giáo viên khác, quản trị viên hay nhân viên.
+*/
 class MemberScope
 {
     public function __construct(
@@ -39,7 +38,7 @@ class MemberScope
 
     /**
      * Người dùng có xem được toàn bộ thành viên của tổ chức không?
-     */
+    */
     public function isUnrestricted(User $user, ?Organization $organization = null): bool
     {
         if (! $this->scopes->isOrganizationScope($user, $organization)) {
@@ -54,7 +53,7 @@ class MemberScope
      * Lớp mà người dùng được phân công phụ trách.
      *
      * @return array<int, int>
-     */
+    */
     public function classIds(User $user, Organization $organization): array
     {
         $member = $this->memberFor($user, $organization);
@@ -75,7 +74,7 @@ class MemberScope
      * Id thành viên sinh viên nằm trong lớp người dùng phụ trách.
      *
      * @return array<int, int>
-     */
+    */
     public function scopedStudentIds(User $user, Organization $organization): array
     {
         $classIds = $this->classIds($user, $organization);
@@ -103,7 +102,7 @@ class MemberScope
      * khoa của mình và các khoa trực thuộc.
      *
      * @return array<int, int>
-     */
+    */
     public function scopedDepartmentMemberIds(User $user, Organization $organization): array
     {
         $member = $this->memberFor($user, $organization);
@@ -130,7 +129,7 @@ class MemberScope
      * Danh sách id đơn vị (kể cả đơn vị con) của thành viên.
      *
      * @return array<int, int>
-     */
+    */
     protected function departmentIds(OrganizationMember $member, Organization $organization): array
     {
         $department = Department::query()
@@ -153,7 +152,7 @@ class MemberScope
 
     /**
      * Người dùng có xem được hồ sơ thành viên này không?
-     */
+    */
     public function canView(User $actor, OrganizationMember $target, Organization $organization): bool
     {
         if ($this->isUnrestricted($actor, $organization)) {
@@ -185,7 +184,7 @@ class MemberScope
      *
      * @param  Builder<OrganizationMember>  $query
      * @return Builder<OrganizationMember>
-     */
+    */
     public function apply(Builder $query, User $user, Organization $organization): Builder
     {
         if ($this->isUnrestricted($user, $organization)) {
@@ -211,7 +210,7 @@ class MemberScope
 
     /**
      * Hồ sơ thành viên ức với tài khoản người dùng.
-     */
+    */
     protected function memberFor(User $user, Organization $organization): ?OrganizationMember
     {
         $member = $user->member;

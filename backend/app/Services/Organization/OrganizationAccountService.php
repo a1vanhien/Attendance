@@ -22,12 +22,12 @@ use Illuminate\Support\Str;
  * Cơ chế chính: tạo token đặt lại trong bảng `password_reset_tokens` và gửi
  * link qua email — tài khoản tự đặt mật khẩu mới, không ai (kể cả admin)
  * biết mật khẩu đó.
- */
+*/
 class OrganizationAccountService
 {
     /**
      * Slug vai trò QUẢN TRỊ VIÊN — tài khoản do Chủ tổ chức cấp và quản lý.
-     */
+    */
     public const ADMIN_ROLE_SLUG = 'org-admin';
 
     public function __construct(
@@ -38,7 +38,7 @@ class OrganizationAccountService
      * Gửi link đặt lại mật khẩu cho một tài khoản quản trị của tổ chức.
      *
      * @return bool true nếu đã gửi link thành công
-     */
+    */
     public function sendResetLink(User $user, Organization $organization, ?User $actor = null): bool
     {
         $status = Password::sendResetLink(['email' => $user->email]);
@@ -68,7 +68,7 @@ class OrganizationAccountService
      * nhận được, ví dụ email nội bộ `@placeholder.local`).
      *
      * @return array{ok: bool, message: string}
-     */
+    */
     public function resetPassword(User $user, Organization $organization, string $password, ?User $actor = null): array
     {
         if (strlen($password) < 8) {
@@ -110,7 +110,7 @@ class OrganizationAccountService
      * Tài khoản này có thuộc diện "quản trị tổ chức" không?
      *
      * Loại trừ sinh viên / học viên — họ dùng luồng tự phục vụ.
-     */
+    */
     public function isOrganizationAccount(?User $user): bool
     {
         if ($user === null || $user->is_platform_admin) {
@@ -136,7 +136,7 @@ class OrganizationAccountService
      *
      * Chỉ những tài khoản mang vai trò Quản trị viên — những tài khoản mà
      * CHỦ TỔ CHỨC cấp và quản lý được (thêm/sửa/xoá).
-     */
+    */
     public function isAdminAccount(?User $user): bool
     {
         if ($user === null) {
@@ -150,7 +150,7 @@ class OrganizationAccountService
 
     /**
      * Tìm tài khoản quản trị theo email trong phạm vi tổ chức.
-     */
+    */
     public function findAccount(Organization $organization, string $email): ?User
     {
         $user = User::query()
@@ -173,7 +173,7 @@ class OrganizationAccountService
      * hay sinh viên.
      *
      * @return \Illuminate\Database\Eloquent\Collection<int, User>
-     */
+    */
     public function listAdminAccounts(Organization $organization)
     {
         return User::query()
@@ -189,7 +189,7 @@ class OrganizationAccountService
      * Danh sách tài khoản quản trị của tổ chức (kèm hồ sơ thành viên nếu có).
      *
      * @return \Illuminate\Database\Eloquent\Collection<int, User>
-     */
+    */
     public function listAccounts(Organization $organization)
     {
         return User::query()
@@ -205,7 +205,7 @@ class OrganizationAccountService
      *
      * @param  \Illuminate\Database\Eloquent\Collection<int, User>  $users
      * @return Collection<int, User>
-     */
+    */
     public function filterOrganizationAccounts($users)
     {
         return $users->filter(fn (User $user): bool => $this->isOrganizationAccount($user))->values();
@@ -213,7 +213,7 @@ class OrganizationAccountService
 
     /**
      * Hồ sơ thành viên tương ứng (nếu có) của tài khoản.
-     */
+    */
     public function memberOf(User $user): ?OrganizationMember
     {
         return $user->member;

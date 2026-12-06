@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Platform;
 
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\Plan;
@@ -19,9 +20,12 @@ use Illuminate\Http\Request;
  * - Danh sách thuê bao kèm trạng thái hạn dùng & mức sử dụng.
  * - Gia hạn thủ công (kéo dài từ ngày hết hạn hiện tại).
  * - Tạm dừng / kích hoạt lại.
+ * /
  */
 class SubscriptionController extends Controller
 {
+    use RendersUnpaginatedLists;
+
     public function __construct(
         protected SubscriptionLifecycleService $lifecycle,
         protected QuotaService $quotas,
@@ -35,9 +39,9 @@ class SubscriptionController extends Controller
             ->with(['organization', 'plan', 'requester'])
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
             ->when($request->filled('source'), fn ($query) => $query->where('source', $request->string('source')))
-            ->orderByDesc('created_at')
-            ->paginate(15)
-            ->withQueryString();
+            ->orderByDesc('created_at');
+
+        $subscriptions = $this->listResults($subscriptions);
 
         return view('platform.subscriptions.index', [
             'subscriptions' => $subscriptions,
@@ -81,6 +85,7 @@ class SubscriptionController extends Controller
 
     /**
      * Duyệt yêu cầu thuê bao do tổ chức gửi.
+     * /
      */
     public function approve(Request $request, Subscription $subscription): RedirectResponse
     {
@@ -93,6 +98,7 @@ class SubscriptionController extends Controller
 
     /**
      * Từ chối yêu cầu thuê bao.
+     * /
      */
     public function reject(Request $request, Subscription $subscription): RedirectResponse
     {
@@ -109,6 +115,7 @@ class SubscriptionController extends Controller
 
     /**
      * Gia hạn thuê bao thêm một kỳ theo gói hiện tại.
+     * /
      */
     public function renew(Request $request, Subscription $subscription): RedirectResponse
     {
@@ -125,6 +132,7 @@ class SubscriptionController extends Controller
 
     /**
      * Gia hạn theo đúng thời hạn mặc định của gói (1 click).
+     * /
      */
     public function renewByPlan(Request $request, Subscription $subscription): RedirectResponse
     {
@@ -144,6 +152,7 @@ class SubscriptionController extends Controller
 
     /**
      * Kích hoạt lại thuê bao đã bị tạm dừng / hết hạn.
+     * /
      */
     public function reactivate(Request $request, Subscription $subscription): RedirectResponse
     {
@@ -156,5 +165,122 @@ class SubscriptionController extends Controller
         }
 
         return back()->with('status', 'Đã kích hoạt lại thuê bao.');
+    }
+
+    /**
+     * Nâng cấp / đổi gói trực tiếp (Super Admin).
+     *
+     * Đổi `plan_id`, kéo dài `ends_at` theo kỳ hạn của gói mới và đặt lại
+     * bộ đếm hạn mức của kỳ hiện tại.
+     */
+    public function upgrade(Request $request, Subscription $subscription): RedirectResponse
+    {
+        $data = $request->validate([
+            'plan_id' => ['required', 'integer', 'exists:plans,id'],
+        ], [
+            'plan_id.required' => 'Vui lòng chọn gói dịch vụ mới.',
+        ]);
+
+        $plan = Plan::query()->findOrFail((int) $data['plan_id']);
+
+        $this->lifecycle->upgrade($subscription, $plan);
+
+        return back()->with('status', 'Đã nâng cấp lên gói "'.$plan->name.'".');
+    }
+
+    /**
+     * Gia hạn thêm N ngày (Super Admin) — tuỳ chọn ghi nhận hóa đơn 0đ cho
+     * thuê bao nội bộ.
+     */
+    public function extend(Request $request, Subscription $subscription): RedirectResponse
+    {
+        $data = $request->validate([
+            'duration_days' => ['required', 'integer', 'min:1'],
+            'plan_id' => ['nullable', 'integer', 'exists:plans,id'],
+            'create_invoice' => ['nullable', 'boolean'],
+        ], [
+            'duration_days.required' => 'Vui lòng nhập số ngày gia hạn.',
+        ]);
+
+        $days = (int) $data['duration_days'];
+
+        // Nếu chọn gói mới → nâng cấp (đổi gói + kéo dài theo kỳ hạn gói).
+        if (! empty($data['plan_id'])) {
+            $plan = Plan::query()->findOrFail((int) $data['plan_id']);
+
+            $this->lifecycle->upgrade($subscription, $plan);
+            $this->lifecycle->renew($subscription, $days);
+
+            return back()->with('status', sprintf(
+                'Đã nâng cấp lên gói "%s" và gia hạn thêm %d ngày.',
+                $plan->name,
+                $days,
+            ));
+        }
+
+        $this->lifecycle->renew($subscription, $days);
+
+        if ($request->boolean('create_invoice')) {
+            $this->createInternalInvoice($subscription);
+        }
+
+        return back()->with('status', 'Đã gia hạn thuê bao thêm '.$days.' ngày.');
+    }
+
+    /**
+     * Huỷ thuê bao & tắt tự gia hạn (Super Admin).
+     */
+    public function cancel(Request $request, Subscription $subscription): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $subscription->update([
+            'status' => Subscription::STATUS_CANCELLED,
+            'auto_renew' => false,
+            'cancelled_at' => now(),
+            'notes' => $data['reason'] ?? $subscription->notes,
+        ]);
+
+        return back()->with('status', 'Đã huỷ thuê bao và tắt tự gia hạn.');
+    }
+
+    /**
+     * Bật / tắt tự gia hạn (Super Admin).
+     */
+    public function toggleAutoRenew(Request $request, Subscription $subscription): RedirectResponse
+    {
+        $enabled = ! $subscription->auto_renew;
+
+        $subscription->update(['auto_renew' => $enabled]);
+
+        return back()->with('status', $enabled
+            ? 'Đã bật tự gia hạn cho thuê bao này.'
+            : 'Đã tắt tự gia hạn cho thuê bao này.');
+    }
+
+    /**
+     * Tạo hóa đơn 0đ cho thuê bao nội bộ (Super Admin gia hạn trực tiếp).
+     */
+    protected function createInternalInvoice(Subscription $subscription): void
+    {
+        $organization = $subscription->organization;
+        $plan = $subscription->plan;
+
+        if ($organization === null || $plan === null) {
+            return;
+        }
+
+        app(\App\Services\Subscription\InvoiceService::class)->createForSubscription(
+            $organization,
+            $subscription,
+            $plan,
+            [
+                'payment_method' => 'other',
+                'note' => 'Gia hạn trực tiếp bởi Super Admin.',
+            ],
+            auth()->id(),
+        );
     }
 }

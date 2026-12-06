@@ -6,7 +6,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
             <h1 class="h4 mb-1 fw-semibold">Hóa đơn &amp; thanh toán</h1>
-            <p class="text-muted small mb-0">Giai đoạn đầu ghi nhận thanh toán thủ công, chưa có cổng thanh toán tự động.</p>
+            <p class="text-muted small mb-0">Ghi nhận và theo dõi các khoản thanh toán của tổ chức.</p>
         </div>
         <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#invoiceModal">
             <i class="bi bi-plus-lg"></i> Tạo hóa đơn
@@ -14,8 +14,8 @@
     </div>
 
     <div class="sap-card">
-        <div class="sap-card-header">
-            <form method="GET" class="row g-2 flex-grow-1" style="max-width: 640px;">
+        <div class="sap-card-header sap-list-filter">
+            <form method="GET" class="row g-2 flex-grow-1" style="max-width: 640px;" data-list-filter>
                 <div class="col-md-6">
                     <input type="search" name="search" value="{{ request('search') }}"
                            class="form-control form-control-sm" placeholder="Tìm số hóa đơn, mã tham chiếu...">
@@ -34,7 +34,7 @@
             </form>
         </div>
 
-        <div class="table-responsive">
+        <div class="table-responsive" data-live-search>
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
@@ -91,15 +91,19 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">Chưa có hóa đơn nào.</td>
+                            <td colspan="7" class="p-0 border-0">
+                                <x-empty-state :message="'Chưa có hóa đơn nào.'" icon="bi-receipt" :colspan="7" />
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($invoices->hasPages())
-            <div class="sap-card-body border-top">{{ $invoices->links() }}</div>
+        @if ($invoices instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $invoices->hasPages())
+            @if ($invoices instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+                <div class="sap-card-body border-top">{{ $invoices->links() }}</div>
+            @endif
         @endif
     </div>
 

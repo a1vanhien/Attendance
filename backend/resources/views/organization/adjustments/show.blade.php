@@ -37,7 +37,7 @@
                         </dd>
 
                         <dt class="col-sm-4 text-muted">Lớp</dt>
-                        <dd class="col-sm-8">{{ $request->record?->session?->class?->name ?? '—' }}</dd>
+                        <dd class="col-sm-8">{{ $request->member?->classes?->first()?->name ?? '—' }}</dd>
 
                         <dt class="col-sm-4 text-muted">Phiên</dt>
                         <dd class="col-sm-8">{{ $request->record?->session?->title ?? '—' }}</dd>

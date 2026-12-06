@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
  * `ReportSnapshot` kế thừa `BaseTenantModel` (dùng SoftDeletes) nhưng bảng được
  * tạo ở GĐ1 chưa có cột này. Không có cột, mọi truy vấn Eloquent sẽ sinh
  * lỗi SQL "no such column: report_snapshots.deleted_at".
- */
+*/
 return new class extends Migration
 {
     public function up(): void

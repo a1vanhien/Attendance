@@ -15,12 +15,12 @@ use Illuminate\Http\Request;
  * Trả về số thông báo chưa đọc của người dùng hiện tại. Dùng chung cho mọi
  * vai trò: Super Admin (đọc trên toàn nền tảng), quản trị tổ chức,
  * giảng viên và sinh viên.
- */
+*/
 class NotificationBadgeController extends Controller
 {
     /**
      * Số thông báo chưa đọc.
-     */
+    */
     public function unread(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -37,7 +37,7 @@ class NotificationBadgeController extends Controller
 
     /**
      * Danh sách thông báo gần đây của người dùng (cho dropdown nhanh).
-     */
+    */
     public function recent(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -67,7 +67,7 @@ class NotificationBadgeController extends Controller
      * Truy vấn thông báo chưa đọc, giới hạn theo phạm vi tổ chức của người dùng.
      *
      * @return Builder<Notification>
-     */
+    */
     protected function unreadQuery(Request $request, User $user)
     {
         $query = Notification::query()

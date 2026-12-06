@@ -7,9 +7,8 @@
     - Ngày sinh bắt buộc — dùng làm mật khẩu đăng nhập ban đầu (ddmmyyyy).
     - Ngày tham gia: LUÔN là hôm nay (hệ thống tự gán) — không cho nhập.
     - Lớp:
-        + Giảng viên  → lớp PHỤ TRÁCH (có thể chọn nhiều).
-        + Sinh viên   → lớp ĐANG HỌC (bắt buộc, chọn nhiều).
-        + Trưởng khoa → phụ trách KHOA (một đơn vị, chọn 1).
+        + Giảng viên → lớp PHỤ TRÁCH (có thể chọn nhiều).
+        + Sinh viên  → lớp ĐANG HỌC (bắt buộc, chọn nhiều).
 
     PHẦN NHẬP LIỆU nằm ở `organization.members.partials.form-fields` —
     dùng lại được cho popup "Thêm sinh viên" trong trang Quản lý lớp học.
@@ -86,6 +85,7 @@
                         'teacherLabel' => $teacherLabel,
                         'studentLabel' => $studentLabel,
                         'departments' => $departments,
+                        'majors' => $majors ?? collect(),
                         'classes' => $classes,
                         'maxClassesPerTeacher' => $maxClassesPerTeacher,
                         'classMode' => 'picker',

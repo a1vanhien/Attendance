@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
  * thái nửa vời ngoài transaction.
  *
  * Mọi truy vấn đọc template đều lọc `embedding IS NOT NULL`.
- */
+*/
 return new class extends Migration
 {
     public function up(): void

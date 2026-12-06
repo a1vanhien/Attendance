@@ -18,20 +18,20 @@ use Illuminate\Support\Facades\Crypt;
  * ```php
  * protected function casts(): array
  * {
- *     return ['phone' => EncryptedAttribute::class];
+ * return ['phone' => EncryptedAttribute::class];
  * }
  * ```
- */
+*/
 class EncryptedAttribute implements CastsAttributes
 {
     /**
      * Tiền tố đánh dấu giá trị đã mã hóa.
-     */
+    */
     public const PREFIX = 'enc:';
 
     /**
      * @param  array<string, mixed>  $attributes
-     */
+    */
     public function get(Model $model, string $key, mixed $value, array $attributes): ?string
     {
         if ($value === null) {
@@ -56,7 +56,7 @@ class EncryptedAttribute implements CastsAttributes
 
     /**
      * @param  array<string, mixed>  $attributes
-     */
+    */
     public function set(Model $model, string $key, mixed $value, array $attributes): ?string
     {
         if ($value === null || $value === '') {

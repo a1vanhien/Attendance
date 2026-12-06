@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Platform;
 
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Services\Organization\OrganizationAccountService;
@@ -10,6 +11,8 @@ use Illuminate\Http\Request;
 
 class OrganizationController extends Controller
 {
+    use RendersUnpaginatedLists;
+
     public function __construct(
         protected OrganizationAccountService $accounts,
     ) {}
@@ -29,9 +32,9 @@ class OrganizationController extends Controller
                         ->orWhere('contact_email', 'like', $search);
                 });
             })
-            ->orderByDesc('created_at')
-            ->paginate(15)
-            ->withQueryString();
+            ->orderByDesc('created_at');
+
+        $organizations = $this->listResults($organizations);
 
         $stats = [
             'total' => Organization::query()->count(),

@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @extends Factory<AttendanceSession>
- */
+*/
 class AttendanceSessionFactory extends Factory
 {
     protected $model = AttendanceSession::class;
@@ -19,7 +19,6 @@ class AttendanceSessionFactory extends Factory
 
         return [
             'organization_id' => null,
-            'class_id' => null,
             'session_code' => strtoupper(fake()->unique()->lexify('??????')),
             'title' => fake()->randomElement([
                 'Buổi học buổi sáng',
@@ -35,11 +34,10 @@ class AttendanceSessionFactory extends Factory
             'start_time' => Carbon::instance($start)->setTime(fake()->randomElement([7, 8, 9, 13, 14, 18]), fake()->randomElement([0, 30])),
             'end_time' => Carbon::instance($start)->addHours(fake()->randomElement([2, 3, 4])),
             'late_after_minutes' => fake()->randomElement([5, 10, 15]),
-            'allowed_methods' => 'qr,face,gps',
+            'allowed_methods' => 'face,gps,manual',
             'require_face' => false,
             'require_gps' => false,
             'gps_radius_m' => 150,
-            'qr_ttl_seconds' => 30,
             'status' => 'closed',
             'closed_at' => Carbon::instance($start)->addHours(3),
         ];

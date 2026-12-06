@@ -13,26 +13,28 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  *
  * Mô hình của hệ thống:
  *
- *   Super Admin        → quản lý thuê bao & duyệt tổ chức
- *   Chủ tổ chức        → duy nhất quản lý TÀI KHOẢN QUẢN TRỊ + toàn trường
- *   Quản trị viên      → quản lý TOÀN TRƯỜNG (giảng viên, sinh viên, các khoa)
- *   Trưởng khoa        → quản lý giảng viên + sinh viên trong khoa phụ trách
- *   Giảng viên         → quản lý HỌC SINH / SINH VIÊN của lớp mình phụ trách
+ * Super Admin        → quản lý thuê bao & duyệt tổ chức
+ * Chủ tổ chức        → duy nhất quản lý TÀI KHOẢN QUẢN TRỊ + toàn trường
+ * Quản trị viên      → quản lý TOÀN TRƯỜNG (giảng viên, sinh viên, các khoa)
+ * Giảng viên         → quản lý HỌC SINH / SINH VIÊN của lớp mình phụ trách
+ *
+ * LƯU Ý: vai trò "Trưởng khoa / Trưởng đơn vị" đã được gộp vào "Giảng viên"
+ * (xem `PermissionCatalog::ORGANIZATION_ROLES`) → mô hình còn 4 tầng.
  *
  * Vì vậy quyền quản lý được tách theo *nhóm người* của vai trò
  * (`roles.member_kind` — `teacher` / `student` / `staff`) chứ không theo
  * hành động chung:
  *
- *   organization.members.manage  → quản lý được TẤT CẢ (chủ tổ chức, quản trị viên)
- *   organization.teachers.manage → quản lý giáo viên
- *   organization.students.manage → quản lý học sinh
+ * organization.members.manage  → quản lý được TẤT CẢ (chủ tổ chức, quản trị viên)
+ * organization.teachers.manage → quản lý giáo viên
+ * organization.students.manage → quản lý học sinh
  *
  * Ngoài ra, quyền quản lý TÀI KHOẢN QUẢN TRỊ (thêm/sửa/xoá tài khoản Quản
  * trị viên) là độc quyền của CHỦ TỔ CHỨC (`organization.accounts.manage`).
  *
  * Ràng buộc nằm ở tầng service (không chỉ ẩn nút trên UI) để mọi lời gọi
  * HTTP/Service khác đều bị chặn đúng.
- */
+*/
 class MemberManagementService
 {
     public function __construct(
@@ -41,7 +43,7 @@ class MemberManagementService
 
     /**
      * Quyền cần có để quản lý một nhóm người.
-     */
+    */
     public function requiredPermissionFor(string $kind): string
     {
         return match ($kind) {
@@ -53,7 +55,7 @@ class MemberManagementService
 
     /**
      * Người thực hiện có quyền quản lý nhóm người này không?
-     */
+    */
     public function canManageKind(User $actor, string $kind): bool
     {
         if ($actor->can('organization.members.manage')) {
@@ -67,7 +69,7 @@ class MemberManagementService
      * Người thực hiện có quyền quản lý loại thành viên này không?
      *
      * @param  string  $kind  Nhóm người (`teacher` / `student` / `staff`).
-     */
+    */
     public function canManageType(User $actor, string $kind): bool
     {
         return $this->canManageKind($actor, $kind);
@@ -77,12 +79,12 @@ class MemberManagementService
      * Người thực hiện có quyền quản lý hồ sơ thành viên cụ thể không?
      *
      * Khi biết tổ chức, áp thêm ràng buộc PHẠM VI:
-     *   - Phạm vi `organization` (chủ tổ chức, quản trị viên) → quản lý được
-     *     mọi nhóm người, kể cả `staff` (quản trị viên / chủ tổ chức).
-     *   - Phạm vi `department` (trưởng khoa) → chỉ quản lý `teacher` và
-     *     `student`; KHÔNG quản lý được tài khoản quản trị / chủ tổ chức.
-     *   - Phạm vi `class` (giảng viên) → chỉ quản lý `student`.
-     */
+     * - Phạm vi `organization` (chủ tổ chức, quản trị viên) → quản lý được
+     * mọi nhóm người, kể cả `staff` (quản trị viên / chủ tổ chức).
+     * - Phạm vi `department` (trưởng khoa) → chỉ quản lý `teacher` và
+     * `student`; KHÔNG quản lý được tài khoản quản trị / chủ tổ chức.
+     * - Phạm vi `class` (giảng viên) → chỉ quản lý `student`.
+    */
     public function canManage(User $actor, OrganizationMember $target, ?Organization $organization = null): bool
     {
         $kind = $target->kind();
@@ -106,7 +108,7 @@ class MemberManagementService
      * Bảo đảm người thực hiện được phép quản lý hồ sơ thành viên này.
      *
      * @throws HttpException 403 khi không đủ quyền
-     */
+    */
     public function assertCanManage(
         User $actor,
         OrganizationMember $target,
@@ -124,7 +126,7 @@ class MemberManagementService
      * Bảo đảm người thực hiện được phép quản lý nhóm người này.
      *
      * @throws HttpException 403 khi không đủ quyền
-     */
+    */
     public function assertCanManageType(User $actor, string $kind, string $action = 'quản lý'): void
     {
         if ($this->canManageKind($actor, $kind)) {
@@ -144,7 +146,7 @@ class MemberManagementService
      * Chỉ CHỦ TỔ CHỨC được phép (qua `organization.accounts.manage`).
      * Quản trị viên (`org-admin`) quản lý toàn trường nhưng KHÔNG quản lý
      * được tài khoản quản trị — tài khoản quản trị chỉ do chủ tổ chức cấp.
-     */
+    */
     public function canManageAccounts(User $actor): bool
     {
         return $actor->can('organization.accounts.manage');
@@ -152,7 +154,7 @@ class MemberManagementService
 
     /**
      * Người thực hiện có quyền quản lý tài khoản quản trị này không?
-     */
+    */
     public function canManageAccount(User $actor, User $target): bool
     {
         if (! $this->canManageAccounts($actor)) {
@@ -176,7 +178,7 @@ class MemberManagementService
      * Bảo đảm người thực hiện được phép quản lý tài khoản quản trị này.
      *
      * @throws HttpException 403 khi không đủ quyền
-     */
+    */
     public function assertCanManageAccount(User $actor, User $target, string $action = 'quản lý'): void
     {
         if ($this->canManageAccount($actor, $target)) {

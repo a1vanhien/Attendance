@@ -13,13 +13,13 @@ use Illuminate\Support\Facades\Schema;
  * riêng lẻ nên MySQL phải chọn 1 index rồi lọc bằng điều kiện còn lại.
  *
  * Index composite mới giúp:
- *  - `(organization_id, checked_in_at)` — báo cáo theo ngày / xu hướng.
- *  - `(organization_id, status, checked_in_at)` — báo cáo theo trạng thái.
- *  - `(organization_id, method, checked_in_at)` — báo cáo theo phương thức.
+ * - `(organization_id, checked_in_at)` — báo cáo theo ngày / xu hướng.
+ * - `(organization_id, status, checked_in_at)` — báo cáo theo trạng thái.
+ * - `(organization_id, method, checked_in_at)` — báo cáo theo phương thức.
  *
  * Tương tự cho `attendance_sessions` (lọc theo `session_date`) và
  * `organization_members` (lọc theo `department_id`).
- */
+*/
 return new class extends Migration
 {
     public function up(): void
@@ -64,7 +64,7 @@ return new class extends Migration
      * Thêm index composite nếu bảng/cột/index chưa tồn tại.
      *
      * @param  array<int, string>  $columns
-     */
+    */
     protected function addIndex(string $table, array $columns, string $name): void
     {
         if (! Schema::hasTable($table)) {
@@ -88,7 +88,7 @@ return new class extends Migration
 
     /**
      * Xoá index nếu tồn tại.
-     */
+    */
     protected function dropIndex(string $table, string $name): void
     {
         if (! Schema::hasTable($table) || ! $this->indexExists($table, $name)) {
@@ -105,7 +105,7 @@ return new class extends Migration
      *
      * Dùng truy vấn trực tiếp vào `sqlite_master` / `information_schema` vì
      * Laravel 12 đã bỏ doctrine/dbal khỏi yêu cầu mặc định.
-     */
+    */
     protected function indexExists(string $table, string $name): bool
     {
         $driver = DB::connection()->getDriverName();

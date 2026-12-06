@@ -33,7 +33,6 @@
                             @include('organization.teaching-courses.partials.form-fields', [
                                 'course' => $course,
                                 'statuses' => $statuses,
-                                'classes' => $classes,
                             ])
                         </div>
 
@@ -55,6 +54,8 @@
                     <div class="sap-card-body">
                         <ul class="small text-muted ps-3 mb-0 d-flex flex-column gap-2">
                             <li><strong>Khóa học</strong> là lớp học do bạn (giảng viên) phụ trách — gom sinh viên từ nhiều lớp của tổ chức.</li>
+                            <li>Khoảng thời gian dùng để lọc và báo cáo — đặt <strong>ngày bắt đầu / ngày kết thúc</strong> thay vì học kỳ, năm học.</li>
+                            <li>Sau khi tạo, bấm <strong>Thêm sinh viên</strong> để chọn sinh viên trong danh sách (có tìm kiếm, lọc theo lớp và khoa).</li>
                             <li>Mỗi sinh viên chỉ xuất hiện một lần trong khóa học, dù thuộc nhiều lớp.</li>
                             <li>Từ trang chi tiết khóa học, bấm <strong>Mở phiên điểm danh</strong> để tạo phiên — danh sách tham gia lấy từ sinh viên của khóa học.</li>
                         </ul>

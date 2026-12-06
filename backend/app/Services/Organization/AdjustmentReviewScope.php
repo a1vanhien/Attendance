@@ -17,14 +17,14 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * Trong mô hình trường học:
  *
- *   - Quản trị tổ chức / trưởng đơn vị có `adjustment.request.view-all`
- *     → xem và duyệt được MỌI yêu cầu của trường.
- *   - Giáo viên chỉ duyệt được yêu cầu của các LỚP MÌNH PHỤ TRÁCH
- *     (nguồn: `teaching_assignments`).
+ * - Quản trị tổ chức / trưởng đơn vị có `adjustment.request.view-all`
+ * → xem và duyệt được MỌI yêu cầu của trường.
+ * - Giáo viên chỉ duyệt được yêu cầu của các LỚP MÌNH PHỤ TRÁCH
+ * (nguồn: `teaching_assignments`).
  *
  * Yêu cầu nằm ngoài phạm vi trả về 404 (không phải 403) để không rò rỉ
  * sự tồn tại của bản ghi.
- */
+*/
 class AdjustmentReviewScope
 {
     public function __construct(
@@ -33,7 +33,7 @@ class AdjustmentReviewScope
 
     /**
      * Người dùng có quyền duyệt mọi yêu cầu của tổ chức không?
-     */
+    */
     public function isUnrestricted(User $user, ?Organization $organization = null): bool
     {
         if ($user->can('adjustment.request.view-all')) {
@@ -47,7 +47,7 @@ class AdjustmentReviewScope
      * Danh sách id lớp mà người dùng được phụ trách.
      *
      * @return array<int, int>
-     */
+    */
     public function classIds(User $user, Organization $organization): array
     {
         $member = $this->memberFor($user, $organization);
@@ -66,7 +66,7 @@ class AdjustmentReviewScope
 
     /**
      * Người dùng có phụ trách lớp này không?
-     */
+    */
     public function canReviewClass(User $user, Organization|int $organization, int $classId): bool
     {
         $organizationId = $organization instanceof Organization
@@ -93,7 +93,7 @@ class AdjustmentReviewScope
      * Danh sách id lớp thuộc đơn vị của người dùng (kể cả các đơn vị con).
      *
      * @return array<int, int>
-     */
+    */
     public function departmentClassIds(User $user, Organization $organization): array
     {
         if (! $this->scopes->isDepartmentScope($user, $organization)) {
@@ -131,7 +131,7 @@ class AdjustmentReviewScope
 
     /**
      * Người dùng có phải người duyệt được yêu cầu này không?
-     */
+    */
     public function canReview(AdjustmentRequest $request, User $user): bool
     {
         $organization = Organization::query()->find($request->organization_id);
@@ -157,7 +157,7 @@ class AdjustmentReviewScope
 
     /**
      * Áp dụng phạm vi lên một truy vấn yêu cầu điều chỉnh.
-     */
+    */
     public function apply(Builder $query, User $user, Organization $organization): Builder
     {
         if ($this->isUnrestricted($user, $organization)) {
@@ -172,35 +172,49 @@ class AdjustmentReviewScope
         return $query->whereIn('record_id', function ($sub) use ($classIds): void {
             $sub->select('id')
                 ->from('attendance_records')
-                ->whereIn('session_id', function ($session) use ($classIds): void {
-                    $session->select('id')
-                        ->from('attendance_sessions')
-                        ->where(function ($inner) use ($classIds): void {
-                            // Phiên chung (không thuộc lớp nào) → ai có
-                            // quyền duyệt cũng xử lý được.
-                            $inner->whereNull('class_id');
+                ->where(function ($inner) use ($classIds): void {
+                    // Sinh viên chưa xếp lớp → ai có quyền duyệt cũng xử lý được.
+                    $inner->whereNotExists(function ($none) {
+                        $none->select('organization_members.id')
+                            ->from('class_members')
+                            ->whereColumn('class_members.member_id', 'attendance_records.member_id');
+                    });
 
-                            if ($classIds !== []) {
-                                $inner->orWhereIn('class_id', $classIds);
-                            }
+                    if ($classIds !== []) {
+                        $inner->orWhereExists(function ($exists) use ($classIds): void {
+                            $exists->select('class_members.id')
+                                ->from('class_members')
+                                ->whereColumn('class_members.member_id', 'attendance_records.member_id')
+                                ->whereIn('class_members.class_id', $classIds);
                         });
+                    }
                 });
         });
     }
 
     /**
-     * Id lớp của phiên điểm danh liên quan tới yêu cầu.
-     */
+     * Id lớp của SINH VIÊN liên quan tới yêu cầu (phiên điểm danh không
+     * gắn lớp — danh sách tham gia được chọn thủ công).
+    */
     public function classIdFor(AdjustmentRequest $request): ?int
     {
-        $classId = $request->record?->session?->class_id;
+        $memberId = $request->record?->member_id;
+
+        if ($memberId === null) {
+            return null;
+        }
+
+        $classId = ClassRoom::query()
+            ->whereHas('members', fn ($query) => $query->where('organization_members.id', (int) $memberId))
+            ->orderBy('classes.id')
+            ->value('classes.id');
 
         return $classId === null ? null : (int) $classId;
     }
 
     /**
      * Hồ sơ thành viên ứng với tài khoản người dùng.
-     */
+    */
     protected function memberFor(User $user, Organization $organization): ?OrganizationMember
     {
         $member = $user->member;

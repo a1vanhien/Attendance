@@ -1,6 +1,7 @@
 <?php
 
 use App\Jobs\AggregateQuotaCounters;
+use App\Jobs\ProcessAutoRenewJob;
 use App\Jobs\ProcessSubscriptionExpiryJob;
 use App\Jobs\RunMaintenanceJob;
 use Illuminate\Foundation\Inspiring;
@@ -54,6 +55,25 @@ Schedule::job(new ProcessSubscriptionExpiryJob)
 
 /*
 |--------------------------------------------------------------------------
+| Gia hạn tự động theo chu kỳ
+|--------------------------------------------------------------------------
+|
+| Quét các thuê bao có `auto_renew = true` và sắp hết hạn:
+|   - Thuê bao của tổ chức : tạo giao dịch thanh toán & gửi link cho chủ
+|     tổ chức (chỉ gia hạn sau khi thanh toán thành công).
+|   - Thuê bao do Super Admin gán : chỉ nhắc Super Admin gia hạn.
+|
+| Chạy hàng ngày lúc 03:15 (sau job cảnh báo hết hạn lúc 02:00).
+|
+*/
+
+Schedule::job(new ProcessAutoRenewJob)
+    ->dailyAt('03:15')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+/*
+|--------------------------------------------------------------------------
 | GĐ8 — hạng mục 8.9: job bảo trì tổng hợp
 |--------------------------------------------------------------------------
 |
@@ -64,5 +84,20 @@ Schedule::job(new ProcessSubscriptionExpiryJob)
 
 Schedule::job(new RunMaintenanceJob)
     ->dailyAt('03:00')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+/*
+|--------------------------------------------------------------------------
+| Đối soát giao dịch thanh toán treo
+|--------------------------------------------------------------------------
+|
+| Giao dịch `pending` / `processing` không nhận được webhook sẽ bị đánh dấu
+| thất bại để tránh rác trong báo cáo. Chạy mỗi 30 phút.
+|
+*/
+
+Schedule::command('payments:reconcile')
+    ->everyThirtyMinutes()
     ->withoutOverlapping()
     ->onOneServer();

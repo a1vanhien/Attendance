@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Hồ sơ mở rộng của tổ chức.
- */
+*/
 class OrganizationProfile extends BaseTenantModel
 {
     use HasFactory;

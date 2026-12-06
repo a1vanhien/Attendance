@@ -16,54 +16,56 @@ use Illuminate\Support\Facades\Route;
  *
  * Mô hình phân quyền 4 tầng (mỗi tầng một menu riêng, không trùng route):
  *
- *   1. Super Admin (platform admin)
- *        → Quản trị nền tảng: Tổ chức · Gói dịch vụ · Thuê bao · Thanh toán
- *          · Thông báo · Nhật ký.
+ * 1. Super Admin (platform admin)
+ * → Quản trị nền tảng: Tổ chức · Gói dịch vụ · Thuê bao · Thanh toán
+ * · Thông báo · Nhật ký.
  *
- *   2. Tổ chức (org-owner / dept-head)
- *        → Nhân sự (Tài khoản · Lớp học · Môn học)
- *          Cơ cấu & cấu hình · Điểm danh · Báo cáo · Cá nhân.
+ * 2. Tổ chức (org-owner)
+ * → Nhân sự (Tài khoản · Lớp học · Môn học)
+ * Cơ cấu & cấu hình · Điểm danh · Báo cáo · Cá nhân.
  *
- *   3. Giảng viên (instructor)
- *        → Giảng dạy (Khóa học của tôi · Lớp của tôi · Sinh viên của tôi)
- *          Điểm danh · Báo cáo · Cá nhân.
+ * 3. Giảng viên (instructor)
+ * → Giảng dạy (Khóa học của tôi · Lớp của tôi · Sinh viên của tôi)
+ * Điểm danh · Báo cáo · Cá nhân.
  *
- *   4. Sinh viên (student)
- *        → Cổng thành viên · Cá nhân.
- */
+ * 4. Sinh viên (student)
+ * → Cổng thành viên · Cá nhân.
+*/
 class Navigation
 {
     /**
      * Nhóm vai trò (role slug) thuộc tầng "quản trị tổ chức".
      *
      * @var array<int, string>
-     */
-    protected const ORGANIZATION_ROLES = ['org-owner', 'dept-head'];
+    */
+    protected const ORGANIZATION_ROLES = ['org-owner'];
 
     /**
      * Nhóm vai trò (role slug) thuộc tầng "giảng viên".
      *
      * @var array<int, string>
-     */
+    */
     protected const INSTRUCTOR_ROLES = ['instructor'];
 
     /**
      * Nhóm vai trò (role slug) thuộc tầng "sinh viên".
      *
      * @var array<int, string>
-     */
+    */
     protected const STUDENT_ROLES = ['student'];
 
     /**
      * Menu tầng 1 — Super Admin.
      *
      * @var array<int, array<string, mixed>>
-     */
+    */
     protected const PLATFORM_ITEMS = [
         ['label' => 'Tổ chức', 'route' => 'platform.organizations.index', 'icon' => 'bi-building', 'permission' => 'platform.organizations.view'],
         ['label' => 'Gói dịch vụ', 'route' => 'platform.plans.index', 'icon' => 'bi-box-seam', 'permission' => 'platform.plans.manage'],
         ['label' => 'Thuê bao', 'route' => 'platform.subscriptions.index', 'icon' => 'bi-arrow-repeat', 'permission' => 'platform.subscriptions.manage'],
         ['label' => 'Thanh toán', 'route' => 'platform.invoices.index', 'icon' => 'bi-receipt', 'permission' => 'platform.invoices.manage'],
+        ['label' => 'Giao dịch', 'route' => 'platform.payments.index', 'icon' => 'bi-credit-card', 'permission' => 'platform.payments.view'],
+        ['label' => 'Cổng thanh toán', 'route' => 'platform.payment-gateways.index', 'icon' => 'bi-plug', 'permission' => 'platform.paymentgateways.manage'],
         ['label' => 'Thông báo', 'route' => 'platform.notifications.index', 'icon' => 'bi-megaphone', 'permission' => 'platform.notifications.broadcast'],
         ['label' => 'Nhật ký', 'route' => 'platform.logs.index', 'icon' => 'bi-journal-text', 'permission' => 'platform.logs.view'],
     ];
@@ -78,13 +80,15 @@ class Navigation
      * cơ cấu) được gộp vào HUB "Cài đặt tổ chức" → giảm 7 mục so với bản cũ.
      *
      * @var array<int, array<string, mixed>>
-     */
+    */
     protected const ORGANIZATION_ITEMS = [
         [
             'group' => 'Nhân sự',
             'items' => [
                 ['label' => 'Tài khoản', 'route' => 'organization.members.index', 'icon' => 'bi-person-lines-fill', 'permission' => 'organization.members.view'],
+                ['label' => 'Cấu trúc', 'route' => 'organization.departments.index', 'icon' => 'bi-diagram-2', 'permission' => 'organization.departments.view'],
                 ['label' => 'Lớp học', 'route' => 'organization.classes.index', 'icon' => 'bi-journal-bookmark', 'permission' => 'organization.classes.view'],
+                ['label' => 'Khóa', 'route' => 'organization.course-programs.index', 'icon' => 'bi-mortarboard', 'permission' => 'organization.classes.view'],
                 ['label' => 'Môn học', 'route' => 'organization.courses.index', 'icon' => 'bi-book', 'permission' => 'organization.courses.manage'],
             ],
         ],
@@ -92,14 +96,14 @@ class Navigation
             'group' => 'Điểm danh',
             'items' => [
                 ['label' => 'Phiên điểm danh', 'route' => 'organization.attendance.sessions.index', 'icon' => 'bi-calendar2-week', 'permission' => 'attendance.sessions.view'],
-                ['label' => 'Vị trí điểm danh', 'route' => 'organization.attendance.geo-fences.index', 'icon' => 'bi-geo-alt', 'permission' => 'attendance.gps.manage'],
+                ['label' => 'Duyệt khuôn mặt', 'route' => 'organization.biometric.face.manage', 'icon' => 'bi-person-bounding-box', 'permission' => 'biometric.face.review', 'badge' => 'organization.biometric.face.manage'],
                 ['label' => 'Yêu cầu điều chỉnh', 'route' => 'organization.adjustments.index', 'icon' => 'bi-pencil-square', 'permission' => 'adjustment.request.review', 'badge' => 'organization.adjustments.index'],
             ],
         ],
         [
-            'group' => 'Báo cáo',
+            'group' => 'Thống kê',
             'items' => [
-                ['label' => 'Báo cáo', 'route' => 'reports.overview', 'icon' => 'bi-graph-up-arrow', 'permissions' => ['reports.view.all', 'reports.view.department', 'reports.view.own']],
+                ['label' => 'Thống kê', 'route' => 'reports.overview', 'icon' => 'bi-graph-up-arrow', 'permissions' => ['reports.view.all', 'reports.view.department', 'reports.view.own']],
             ],
         ],
         [
@@ -118,13 +122,13 @@ class Navigation
      * để chỉ cần 1 lần bấm là tới đích, không phải mở nhóm trước.
      *
      * Mỗi mục có thể khai báo:
-     *  - `label`, `route`, `icon`, `permission`  → mục đơn.
-     *  - `group` (string) → dùng để gom các mục có tiêu đề nhóm nhỏ bên trên,
-     *    chỉ mang tính trang trí (không bấm được, không mở/đóng).
-     *  - `badge` (string) → tên badge đếm số lấy từ `MenuBadgeService`.
+     * - `label`, `route`, `icon`, `permission`  → mục đơn.
+     * - `group` (string) → dùng để gom các mục có tiêu đề nhóm nhỏ bên trên,
+     * chỉ mang tính trang trí (không bấm được, không mở/đóng).
+     * - `badge` (string) → tên badge đếm số lấy từ `MenuBadgeService`.
      *
      * @var array<int, array<string, mixed>>
-     */
+    */
     protected const INSTRUCTOR_ITEMS = [
         [
             'group' => 'Giảng dạy',
@@ -138,13 +142,14 @@ class Navigation
             'group' => 'Điểm danh',
             'items' => [
                 ['label' => 'Phiên điểm danh', 'route' => 'organization.attendance.sessions.index', 'icon' => 'bi-calendar2-week', 'permission' => 'attendance.sessions.view'],
+                ['label' => 'Duyệt khuôn mặt', 'route' => 'organization.biometric.face.manage', 'icon' => 'bi-person-bounding-box', 'permission' => 'biometric.face.review', 'badge' => 'organization.biometric.face.manage'],
                 ['label' => 'Yêu cầu điều chỉnh', 'route' => 'organization.adjustments.index', 'icon' => 'bi-pencil-square', 'permission' => 'adjustment.request.review', 'badge' => 'organization.adjustments.index'],
             ],
         ],
         [
             'group' => 'Theo dõi',
             'items' => [
-                ['label' => 'Báo cáo', 'route' => 'reports.overview', 'icon' => 'bi-graph-up-arrow', 'permissions' => ['reports.view.own']],
+                ['label' => 'Thống kê', 'route' => 'reports.overview', 'icon' => 'bi-graph-up-arrow', 'permissions' => ['reports.view.own']],
             ],
         ],
         [
@@ -159,25 +164,24 @@ class Navigation
      * Menu tầng 4 — Sinh viên.
      *
      * @var array<int, array<string, mixed>>
-     */
+    */
     protected const STUDENT_ITEMS = [
         [
             'label' => 'Cổng thành viên',
             'icon' => 'bi-person-badge',
             'children' => [
                 ['label' => 'Trang chủ', 'route' => 'member.portal.index', 'icon' => 'bi-house-door', 'permission' => 'member.portal.access'],
-                ['label' => 'Điểm danh', 'route' => 'organization.attendance.member.checkin.index', 'icon' => 'bi-check2-circle', 'permission' => 'member.portal.access'],
                 ['label' => 'Lịch sử điểm danh', 'route' => 'member.history.index', 'icon' => 'bi-clock-history', 'permission' => 'member.history.view'],
                 ['label' => 'Đăng ký khuôn mặt', 'route' => 'organization.biometric.face.index', 'icon' => 'bi-fingerprint', 'permission' => 'biometric.face.enroll'],
                 ['label' => 'Yêu cầu điều chỉnh', 'route' => 'member.adjustments.index', 'icon' => 'bi-chat-square-text', 'permission' => 'adjustment.request.create'],
-                ['label' => 'Báo cáo của tôi', 'route' => 'reports.overview', 'icon' => 'bi-graph-up-arrow', 'permission' => 'reports.view.own'],
+                ['label' => 'Thống kê của tôi', 'route' => 'reports.overview', 'icon' => 'bi-graph-up-arrow', 'permission' => 'reports.view.own'],
             ],
         ],
     ];
 
     /**
      * @return array<int, array<string, mixed>>
-     */
+    */
     public static function forUser(?User $user, ?VerticalProfile $vertical = null): array
     {
         if ($user === null) {
@@ -246,9 +250,9 @@ class Navigation
      *
      * Ưu tiên theo role slug (đã gán cho user), sau đó suy ra từ quyền.
      *
-     * Hệ thống chỉ có 4 vai trò cố định (`org-owner` / `dept-head` /
+     * Hệ thống chỉ có 4 vai trò cố định (`org-owner` / `org-admin` /
      * `instructor` / `student`) — không có vai trò tùy chỉnh nào rơi vào ngoài.
-     */
+    */
     public static function persona(User $user): string
     {
         $roleSlugs = $user->roles()->pluck('slug')->all();
@@ -302,7 +306,7 @@ class Navigation
 
     /**
      * Tổ chức hiện tại của người dùng (dùng để resolve phạm vi dữ liệu).
-     */
+    */
     protected static function currentOrganization(User $user): ?Organization
     {
         $organizationId = $user->organization_id;
@@ -316,7 +320,7 @@ class Navigation
 
     /**
      * Nhãn nhóm menu theo tầng vai trò.
-     */
+    */
     protected static function sectionLabel(string $persona, ?VerticalProfile $vertical): string
     {
         return match ($persona) {
@@ -336,7 +340,7 @@ class Navigation
      *
      * @param  array<int, array<string, mixed>>  $items
      * @return array<int, array<string, mixed>>
-     */
+    */
     protected static function normalize(array $items): array
     {
         $groups = [];
@@ -388,7 +392,7 @@ class Navigation
 
     /**
      * Xác định vertical của người dùng (theo tổ chức đang đăng nhập).
-     */
+    */
     protected static function resolveVertical(User $user): ?VerticalProfile
     {
         $organization = $user->organization;
@@ -401,7 +405,7 @@ class Navigation
      *
      * @param  array<int, array<string, mixed>>  $items
      * @return array<int, array<string, mixed>>
-     */
+    */
     protected static function relabel(array $groups, ?VerticalProfile $vertical, string $persona = 'organization'): array
     {
         if ($vertical === null) {
@@ -468,7 +472,7 @@ class Navigation
      * @param  array<int, array<string, mixed>>  $groups
      * @param  array<int, string>  $seenRoutes  Danh sách route đã dùng (để chống trùng).
      * @return array<int, array<string, mixed>>
-     */
+    */
     protected static function visible(array $groups, User $user, array &$seenRoutes = []): array
     {
         $visible = [];
@@ -510,7 +514,7 @@ class Navigation
      *
      * @param  array<string, mixed>  $item
      * @param  array<int, string>  $seenRoutes
-     */
+    */
     protected static function passes(array $item, User $user, array &$seenRoutes): bool
     {
         // Route không tồn tại -> ẩn mục (menu không được dẫn tới trang chết).

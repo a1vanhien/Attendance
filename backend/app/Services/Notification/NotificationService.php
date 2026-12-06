@@ -13,14 +13,14 @@ use Illuminate\Support\Str;
  * Thông báo được lưu vào bảng `notifications` (kênh `database`). Frontend
  * cổng thành viên đọc danh sách này, đánh dấu đã đọc / chưa đọc và
  * deep-link tới `action_url`.
- */
+*/
 class NotificationService
 {
     /**
      * Tạo một thông báo cho một người dùng.
      *
      * @param  array<string, mixed>  $metadata
-     */
+    */
     public function notify(
         Organization|int $organization,
         ?int $userId,
@@ -51,7 +51,7 @@ class NotificationService
 
     /**
      * Số thông báo chưa đọc của người dùng.
-     */
+    */
     public function unreadCount(Organization|int $organization, int $userId): int
     {
         $organizationId = $organization instanceof Organization
@@ -67,7 +67,7 @@ class NotificationService
 
     /**
      * Đánh dấu đã đọc.
-     */
+    */
     public function markAsRead(Organization|int $organization, int $userId, int $notificationId): bool
     {
         $organizationId = $organization instanceof Organization
@@ -84,7 +84,7 @@ class NotificationService
 
     /**
      * Đánh dấu đã đọc toàn bộ.
-     */
+    */
     public function markAllAsRead(Organization|int $organization, int $userId): int
     {
         $organizationId = $organization instanceof Organization

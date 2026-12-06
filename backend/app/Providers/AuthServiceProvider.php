@@ -14,7 +14,7 @@ class AuthServiceProvider extends ServiceProvider
      *
      * Ngoại lệ: dữ liệu sinh trắc học — Super Admin KHÔNG được đọc
      * (docs/authorization.md, mục 7).
-     */
+    */
     protected const PLATFORM_BYPASS_EXCEPT = [
         'biometric.data.export',
         'biometric.face.view-logs',
@@ -73,7 +73,7 @@ class AuthServiceProvider extends ServiceProvider
 
     /**
      * Người dùng có quyền nhờ vai trò được gán cho hồ sơ thành viên không.
-     */
+    */
     protected function memberHasPermission(User $user, int $organizationId, string $ability): bool
     {
         $member = $user->member;
@@ -106,7 +106,7 @@ class AuthServiceProvider extends ServiceProvider
     /**
      * Lấy id tổ chức hiện tại: ưu tiên ngữ cảnh request, fallback về tổ chức
      * gắn với tài khoản người dùng.
-     */
+    */
     protected function resolveOrganizationId(User $user): ?int
     {
         $contextId = app(TenantContext::class)->id();

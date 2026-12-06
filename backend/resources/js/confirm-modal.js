@@ -176,7 +176,16 @@ function openConfirm(options) {
 
     if (okEl) {
         okEl.textContent = options.ok || 'Tiếp tục';
-        okEl.className = `btn btn-sm ${options.variant === 'danger' ? 'btn-danger' : 'btn-primary'}`;
+
+        // Biến thể nút: `danger` (xoá), `warning` (gỡ / hoàn tác),
+        // `success` (đánh dấu tốt nghiệp), mặc định `primary`.
+        const variantClass = {
+            danger: 'btn-danger',
+            warning: 'btn-warning',
+            success: 'btn-success',
+        }[options.variant] ?? 'btn-primary';
+
+        okEl.className = `btn btn-sm ${variantClass}`;
     }
 
     pending = options.pending;

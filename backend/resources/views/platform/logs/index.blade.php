@@ -55,15 +55,19 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">Chưa có nhật ký nào.</td>
+                            <td colspan="6" class="p-0 border-0">
+                                <x-empty-state :message="'Chưa có nhật ký nào.'" icon="bi-journal-text" :colspan="6" />
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($logs->hasPages())
-            <div class="sap-card-body border-top">{{ $logs->links() }}</div>
+        @if ($logs instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $logs->hasPages())
+            @if ($logs instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+                <div class="sap-card-body border-top">{{ $logs->links() }}</div>
+            @endif
         @endif
     </div>
 @endsection

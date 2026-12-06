@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Lịch sử đăng nhập của người dùng (GĐ8 — hạng mục 8.5).
  *
  * Dùng để:
- *  - Phát hiện & chống brute-force (khóa sau N lần sai).
- *  - Truy vết phiên đăng nhập bất thường.
- */
+ * - Phát hiện & chống brute-force (khóa sau N lần sai).
+ * - Truy vết phiên đăng nhập bất thường.
+*/
 class UserLoginAttempt extends BaseModel
 {
     use HasFactory;
@@ -34,7 +34,7 @@ class UserLoginAttempt extends BaseModel
 
     /**
      * Bảng chỉ có `created_at` (log append-only).
-     */
+    */
     public const UPDATED_AT = null;
 
     protected function casts(): array

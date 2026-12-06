@@ -30,9 +30,9 @@ return new class extends Migration
             $table->dateTime('start_time');
             $table->dateTime('end_time')->nullable();
             $table->integer('late_after_minutes')->default(10);
-            // Lưu dạng chuỗi comma-separated ("qr,face") để tương thích cả
+            // Lưu dạng chuỗi comma-separated ("face,gps") để tương thích cả
             // MySQL lẫn SQLite (SQLite không hỗ trợ kiểu SET).
-            $table->string('allowed_methods', 60)->default('qr,face');
+            $table->string('allowed_methods', 60)->default('face,manual');
             $table->boolean('require_face')->default(false);
             $table->boolean('require_gps')->default(false);
             $table->integer('gps_radius_m')->default(150);

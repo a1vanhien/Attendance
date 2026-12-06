@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Danh sách permission được kiểm tra ở server-side. Việc ẩn/hiện nút trên
  * giao diện (Blade @can) chỉ phục vụ UX, không phải cơ chế bảo mật.
- */
+*/
 class CheckPermission
 {
     public function handle(Request $request, Closure $next, string ...$permissions): Response

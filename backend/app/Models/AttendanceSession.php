@@ -10,14 +10,13 @@ use Illuminate\Support\Carbon;
 
 /**
  * Phiên điểm danh.
- */
+*/
 class AttendanceSession extends BaseTenantModel
 {
     use HasFactory;
 
     protected $fillable = [
         'organization_id',
-        'class_id',
         'teaching_course_id',
         'session_code',
         'title',
@@ -31,7 +30,6 @@ class AttendanceSession extends BaseTenantModel
         'gps_radius_m',
         'gps_latitude',
         'gps_longitude',
-        'qr_ttl_seconds',
         'status',
         'created_by',
         'closed_at',
@@ -55,10 +53,10 @@ class AttendanceSession extends BaseTenantModel
     /**
      * Chuỗi comma-separated -> mảng.
      *
-     * Setter chấp nhận cả chuỗi (`'qr,face'`) lẫn mảng (`['qr', 'face']`) vì
+     * Setter chấp nhận cả chuỗi (`'gps,face'`) lẫn mảng (`['gps', 'face']`) vì
      * cột trong DB lưu dạng chuỗi và code gọi trực tiếp `create()` với giá
      * trị chuỗi.
-     */
+    */
     protected function allowedMethods(): Attribute
     {
         return Attribute::make(
@@ -74,14 +72,9 @@ class AttendanceSession extends BaseTenantModel
         );
     }
 
-    public function class(): BelongsTo
-    {
-        return $this->belongsTo(ClassRoom::class, 'class_id');
-    }
-
     /**
      * Khóa học mở phiên điểm danh (giảng viên quản lý).
-     */
+    */
     public function teachingCourse(): BelongsTo
     {
         return $this->belongsTo(TeachingCourse::class, 'teaching_course_id');
@@ -99,7 +92,7 @@ class AttendanceSession extends BaseTenantModel
 
     /**
      * Thời điểm bắt đầu bị tính là muộn.
-     */
+    */
     public function lateThreshold(): Carbon
     {
         return Carbon::instance($this->start_time)->copy()->addMinutes($this->late_after_minutes);

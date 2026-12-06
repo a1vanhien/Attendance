@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
  * - `Referrer-Policy` giảm rò rỉ URL qua Referer.
  * - `Permissions-Policy` giới hạn quyền trình duyệt (geolocation/camera).
  * - `Strict-Transport-Security` khi chạy sau HTTPS.
- */
+*/
 class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
@@ -59,7 +59,7 @@ class SecurityHeaders
 
     /**
      * Dựng chuỗi CSP từ cấu hình.
-     */
+    */
     protected function contentSecurityPolicy(): string
     {
         if (! config('security.csp.enabled', true)) {
@@ -102,7 +102,7 @@ class SecurityHeaders
 
     /**
      * Response có phải HTML hay không.
-     */
+    */
     protected function isHtml(Response $response): bool
     {
         $contentType = (string) $response->headers->get('Content-Type');

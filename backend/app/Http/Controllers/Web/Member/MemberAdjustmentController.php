@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Member;
 
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
 use App\Http\Controllers\Controller;
 use App\Models\AdjustmentRequest;
 use App\Models\AttendanceRecord;
@@ -19,15 +20,23 @@ use Illuminate\Validation\ValidationException;
  * Yêu cầu điều chỉnh của thành viên (GĐ6 — hạng mục 6.4).
  *
  * Thành viên gửi yêu cầu kèm lý do + bằng chứng và theo dõi trạng thái.
+ * /
  */
 class MemberAdjustmentController extends Controller
 {
+    use RendersUnpaginatedLists;
+
     public function __construct(
         protected AdjustmentRequestService $adjustments,
     ) {}
 
     /**
-     * Danh sách yêu cầu của thành viên + form gửi mới.
+     * Danh sách yêu cầu điều chỉnh của thành viên.
+     *
+     * Trang này CHỈ hiển thị danh sách. Việc gửi yêu cầu thực hiện tại
+     * trang chủ cổng thành viên và trong popup lịch sử điểm danh —
+     * sau khi gửi hệ thống chỉ hiện thông báo, không chuyển trang.
+     * /
      */
     public function index(Request $request): View
     {
@@ -38,48 +47,14 @@ class MemberAdjustmentController extends Controller
             ->with(['record.session', 'reviewer'])
             ->where('organization_id', $organization->getKey())
             ->where('member_id', $member->getKey())
-            ->orderByDesc('created_at')
-            ->paginate(15)
-            ->withQueryString();
+            ->orderByDesc('created_at');
 
-        // Các bản ghi chưa có yêu cầu đang chờ -> có thể gửi yêu cầu mới.
-        $pendingRecordIds = AdjustmentRequest::query()
-            ->where('member_id', $member->getKey())
-            ->where('status', AdjustmentRequest::STATUS_PENDING)
-            ->pluck('record_id')
-            ->all();
-
-        $adjustableRecords = AttendanceRecord::query()
-            ->with('session')
-            ->where('organization_id', $organization->getKey())
-            ->where('member_id', $member->getKey())
-            ->whereNotIn('id', $pendingRecordIds === [] ? [0] : $pendingRecordIds)
-            ->whereIn('status', ['present', 'late', 'absent', 'excused'])
-            ->orderBySessionDateDesc()
-            ->orderByDesc('checked_in_at')
-            ->limit(50)
-            ->get();
-
-        // Phiên đã đóng mà học sinh CHƯA có bản ghi — cho phép gửi yêu cầu
-        // ngay tại cổng (hệ thống tự tạo bản ghi `absent`).
-        $closedSessionsWithoutRecord = AttendanceSession::query()
-            ->where('organization_id', $organization->getKey())
-            ->whereIn('class_id', $member->classes()->pluck('classes.id'))
-            ->where('status', '!=', 'open')
-            ->whereDoesntHave('records', function ($query) use ($member): void {
-                $query->where('member_id', $member->getKey());
-            })
-            ->orderByDesc('session_date')
-            ->limit(20)
-            ->get();
+        $requests = $this->listResults($requests);
 
         return view('member.adjustments.index', [
             'organization' => $organization,
             'member' => $member,
             'requests' => $requests,
-            'adjustableRecords' => $adjustableRecords,
-            'closedSessions' => $closedSessionsWithoutRecord,
-            'statuses' => AdjustmentRequestService::ALLOWED_STATUSES,
         ]);
     }
 
@@ -87,9 +62,10 @@ class MemberAdjustmentController extends Controller
      * Gửi yêu cầu điều chỉnh.
      *
      * Có hai cách gửi:
-     *  - chọn một kết quả điểm danh có sẵn (`record_id`);
-     *  - chọn một phiên đã đóng mà học sinh chưa có bản ghi (`session_id`) —
-     *    hệ thống tự tạo bản ghi `absent` trước rồi gửi yêu cầu.
+     * - chọn một kết quả điểm danh có sẵn (`record_id`);
+     * - chọn một phiên đã đóng mà học sinh chưa có bản ghi (`session_id`) —
+     * hệ thống tự tạo bản ghi `absent` trước rồi gửi yêu cầu.
+     * /
      */
     public function store(Request $request): RedirectResponse
     {
@@ -144,13 +120,14 @@ class MemberAdjustmentController extends Controller
             return back()->with('error', $result['message']);
         }
 
-        return redirect()
-            ->route('member.adjustments.index')
-            ->with('status', $result['message']);
+        // KHÔNG chuyển trang sau khi gửi — chỉ hiện toast thông báo.
+        // Thành viên xem yêu cầu trong tab "Yêu cầu điều chỉnh".
+        return back()->with('status', $result['message']);
     }
 
     /**
      * Bảo đảm có bản ghi `absent` cho phiên đã đóng — trả về id bản ghi.
+     * /
      */
     protected function ensureAbsentRecord(
         Organization $organization,
@@ -195,6 +172,7 @@ class MemberAdjustmentController extends Controller
 
     /**
      * Xem chi tiết một yêu cầu của chính mình.
+     * /
      */
     public function show(Request $request, AdjustmentRequest $adjustmentRequest): View
     {
@@ -215,6 +193,7 @@ class MemberAdjustmentController extends Controller
 
     /**
      * Thành viên huỷ yêu cầu đang chờ.
+     * /
      */
     public function cancel(Request $request, AdjustmentRequest $adjustmentRequest): RedirectResponse
     {
@@ -238,7 +217,7 @@ class MemberAdjustmentController extends Controller
 
         $member = OrganizationMember::query()
             ->where('user_id', $user->getKey())
-            ->where('status', 'active')
+            ->whereIn('status', OrganizationMember::accessibleStatuses())
             ->first();
 
         abort_if($member === null, 403, 'Tài khoản của bạn chưa được liên kết với thành viên nào.');

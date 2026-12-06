@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Platform;
 
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Models\InvoiceEvidence;
@@ -18,9 +19,12 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Quản lý hóa đơn & thanh toán thủ công (GĐ8 — hạng mục 8.1 & 8.2).
+ * /
  */
 class InvoiceController extends Controller
 {
+    use RendersUnpaginatedLists;
+
     public function __construct(
         protected InvoiceService $invoices,
         protected SubscriptionLifecycleService $subscriptions,
@@ -40,9 +44,9 @@ class InvoiceController extends Controller
                         ->orWhere('reference_code', 'like', $search);
                 });
             })
-            ->orderByDesc('created_at')
-            ->paginate(15)
-            ->withQueryString();
+            ->orderByDesc('created_at');
+
+        $invoices = $this->listResults($invoices);
 
         return view('platform.invoices.index', [
             'invoices' => $invoices,
@@ -62,6 +66,7 @@ class InvoiceController extends Controller
 
     /**
      * Tạo hóa đơn thủ công (giai đoạn đầu chưa có cổng thanh toán tự động).
+     * /
      */
     public function store(Request $request): RedirectResponse
     {
@@ -96,6 +101,7 @@ class InvoiceController extends Controller
 
     /**
      * Ghi nhận thanh toán thủ công + đính kèm biên nhận.
+     * /
      */
     public function markPaid(Request $request, Invoice $invoice): RedirectResponse
     {
@@ -124,6 +130,7 @@ class InvoiceController extends Controller
 
     /**
      * Tải biên nhận thanh toán.
+     * /
      */
     public function downloadEvidence(Request $request, InvoiceEvidence $evidence): BinaryFileResponse
     {
@@ -140,6 +147,7 @@ class InvoiceController extends Controller
 
     /**
      * Xoá biên nhận.
+     * /
      */
     public function destroyEvidence(Request $request, InvoiceEvidence $evidence): RedirectResponse
     {

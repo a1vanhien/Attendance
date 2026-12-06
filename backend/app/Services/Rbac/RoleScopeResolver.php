@@ -18,18 +18,18 @@ use Illuminate\Support\Collection;
  *
  * Thứ tự ưu tiên (rộng → hẹp):
  *
- *   organization  → toàn bộ tổ chức
- *   department    → đơn vị của thành viên + các đơn vị con
- *   class         → các lớp được phân công phụ trách
- *   self          → chỉ bản thân
- */
+ * organization  → toàn bộ tổ chức
+ * department    → đơn vị của thành viên + các đơn vị con
+ * class         → các lớp được phân công phụ trách
+ * self          → chỉ bản thân
+*/
 class RoleScopeResolver
 {
     /**
      * Mức phạm vi, theo thứ tự ưu tiên (số lớn = rộng hơn).
      *
      * @var array<string, int>
-     */
+    */
     public const LEVELS = [
         'organization' => 4,
         'department' => 3,
@@ -41,8 +41,8 @@ class RoleScopeResolver
      * Phạm vi dữ liệu của người dùng — mức RỘNG NHẤT trong các vai trò đang có.
      *
      * @param  Organization|null  $organization  Tổ chức đang đăng nhập. Khi
-     *                                          null, chỉ tính role toàn cục.
-     */
+     * null, chỉ tính role toàn cục.
+    */
     public function scopeLevel(User $user, ?Organization $organization = null): string
     {
         $levels = $this->roleScopes($user, $organization);
@@ -59,7 +59,7 @@ class RoleScopeResolver
      * Tất cả mức phạm vi của các vai trò người dùng đang có.
      *
      * @return Collection<int, string>
-     */
+    */
     public function roleScopes(User $user, ?Organization $organization = null): Collection
     {
         return $this->rolesOf($user, $organization)
@@ -76,7 +76,7 @@ class RoleScopeResolver
 
     /**
      * Người dùng có phạm vi `organization` không?
-     */
+    */
     public function isOrganizationScope(User $user, ?Organization $organization = null): bool
     {
         return $this->scopeLevel($user, $organization) === 'organization';
@@ -84,7 +84,7 @@ class RoleScopeResolver
 
     /**
      * Người dùng có phạm vi `department` (đơn vị của mình + đơn vị con) không?
-     */
+    */
     public function isDepartmentScope(User $user, ?Organization $organization = null): bool
     {
         return $this->scopeLevel($user, $organization) === 'department';
@@ -98,7 +98,7 @@ class RoleScopeResolver
      * `self` → chỉ `self`.
      *
      * @return array<int, string>
-     */
+    */
     public function assignableLevels(User $user, ?Organization $organization = null): array
     {
         $current = $this->scopeLevel($user, $organization);
@@ -114,11 +114,11 @@ class RoleScopeResolver
      * (hoặc vai trò toàn cục `organization_id IS NULL`).
      *
      * Vai trò đến từ HAI nguồn:
-     *  - `user_roles`               → tài khoản quản trị (tab "Tài khoản quản trị")
-     *  - `organization_member_roles` → hồ sơ thành viên (giảng viên, sinh viên…)
+     * - `user_roles`               → tài khoản quản trị (tab "Tài khoản quản trị")
+     * - `organization_member_roles` → hồ sơ thành viên (giảng viên, sinh viên…)
      *
      * @return Collection<int, Role>
-     */
+    */
     protected function rolesOf(User $user, ?Organization $organization = null): Collection
     {
         $query = Role::query()->withoutGlobalScopes();

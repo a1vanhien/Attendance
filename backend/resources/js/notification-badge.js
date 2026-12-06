@@ -105,7 +105,13 @@ export function initNotificationBadge() {
 
     pollTimer = window.setInterval(refreshUnreadBadge, POLL_INTERVAL);
 
+    // Nạp danh sách thông báo khi mở popover (dock) hoặc dropdown (header cũ).
     button.addEventListener('click', () => {
+        window.setTimeout(loadRecentNotifications, 120);
+    });
+
+    // Dock nổi: sự kiện mở popover thông báo.
+    window.addEventListener('sap:dock-open-notifications', () => {
         window.setTimeout(loadRecentNotifications, 120);
     });
 }

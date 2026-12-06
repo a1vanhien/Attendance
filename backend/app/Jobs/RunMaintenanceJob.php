@@ -20,15 +20,15 @@ use Illuminate\Support\Facades\Storage;
  * Job bảo trì định kỳ (GĐ8 — hạng mục 8.9).
  *
  * Sáu nhiệm vụ:
- *  1. Dọn ảnh tham chiếu sinh trắc học cũ (theo chính sách lưu giữ).
- *  2. Dọn lượt đăng ký khuôn mặt mồ côi.
- *  3. Cắt log cũ & log đăng nhập.
- *  4. Tách bảng log theo tháng (`LogPartitioner`).
- *  5. Đánh dấu hóa đơn quá hạn & quét thuê bao.
- *  6. Đối soát bộ đếm quota (đọc DB làm chuẩn, ghi đè bộ đếm nóng Redis).
+ * 1. Dọn ảnh tham chiếu sinh trắc học cũ (theo chính sách lưu giữ).
+ * 2. Dọn lượt đăng ký khuôn mặt mồ côi.
+ * 3. Cắt log cũ & log đăng nhập.
+ * 4. Tách bảng log theo tháng (`LogPartitioner`).
+ * 5. Đánh dấu hóa đơn quá hạn & quét thuê bao.
+ * 6. Đối soát bộ đếm quota (đọc DB làm chuẩn, ghi đè bộ đếm nóng Redis).
  *
  * Job chạy hàng ngày lúc 03:00 theo `routes/console.php`.
- */
+*/
 class RunMaintenanceJob implements ShouldQueue
 {
     use Dispatchable;
@@ -42,22 +42,22 @@ class RunMaintenanceJob implements ShouldQueue
 
     /**
      * Số ngày giữ lại ảnh tham chiếu sinh trắc học.
-     */
+    */
     public const BIOMETRIC_IMAGE_RETENTION_DAYS = 30;
 
     /**
      * Số ngày giữ lại log hoạt động.
-     */
+    */
     public const ACTIVITY_LOG_RETENTION_DAYS = 365;
 
     /**
      * Số ngày giữ lại log đăng nhập.
-     */
+    */
     public const LOGIN_ATTEMPT_RETENTION_DAYS = 180;
 
     /**
      * @return array<string, mixed>
-     */
+    */
     public function handle(
         SubscriptionLifecycleService $lifecycle,
         InvoiceService $invoices,
@@ -81,7 +81,7 @@ class RunMaintenanceJob implements ShouldQueue
 
     /**
      * Xoá ảnh tham chiếu cũ của khuôn mặt & vô hiệu template không còn ảnh.
-     */
+    */
     protected function purgeBiometricImages(): int
     {
         $cutoff = now()->subDays(self::BIOMETRIC_IMAGE_RETENTION_DAYS);
@@ -112,7 +112,7 @@ class RunMaintenanceJob implements ShouldQueue
 
     /**
      * Dọn lượt đăng ký khuôn mặt bị mồ côi (template đã bị xoá).
-     */
+    */
     protected function purgeOrphanEnrollments(): int
     {
         return DB::table('face_enrollments')
@@ -127,7 +127,7 @@ class RunMaintenanceJob implements ShouldQueue
 
     /**
      * Cắt log đăng nhập cũ.
-     */
+    */
     protected function purgeLoginAttempts(): int
     {
         return DB::table('user_login_attempts')
@@ -137,7 +137,7 @@ class RunMaintenanceJob implements ShouldQueue
 
     /**
      * Cắt log hoạt động cũ.
-     */
+    */
     protected function purgeActivityLogs(): int
     {
         return DB::table('activity_logs')
@@ -152,7 +152,7 @@ class RunMaintenanceJob implements ShouldQueue
      * bảng `organization_members`** — đây là số liệu chuẩn (nguồn sự thật).
      * Nhờ vậy hạn mức thành viên luôn chính xác kể cả khi có import/xoá
      * hàng loạt ngoài luồng nghiệp vụ chuẩn.
-     */
+    */
     protected function reconcileQuotaCounters(): int
     {
         $reconciled = 0;

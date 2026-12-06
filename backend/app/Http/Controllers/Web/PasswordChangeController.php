@@ -19,11 +19,11 @@ use Illuminate\Validation\ValidationException;
  * khẩu mới trước khi dùng được bất kỳ chức năng nào.
  *
  * PHÂN BIỆT HAI LUỒNG:
- *  - `password.change` (controller này) — luồng BẮT BUỘC, chỉ dùng được
- *    khi `must_change_password = true`. Không vào được nếu cờ đang tắt.
- *  - `account.password.update` (AccountSettingsController) — luồng TỰ DO,
- *    người dùng chủ động đổi mật khẩu bất cứ lúc nào trong "Hồ sơ của tôi".
- */
+ * - `password.change` (controller này) — luồng BẮT BUỘC, chỉ dùng được
+ * khi `must_change_password = true`. Không vào được nếu cờ đang tắt.
+ * - `account.password.update` (AccountSettingsController) — luồng TỰ DO,
+ * người dùng chủ động đổi mật khẩu bất cứ lúc nào trong "Hồ sơ của tôi".
+*/
 class PasswordChangeController extends Controller
 {
     public function __construct(

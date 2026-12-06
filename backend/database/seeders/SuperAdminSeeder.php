@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Hash;
  * Tài khoản Super Admin nền tảng.
  *
  * Mật khẩu mặc định: "password" — BẮT BUỘC đổi khi triển khai thật.
- */
+*/
 class SuperAdminSeeder extends Seeder
 {
     public function run(): void

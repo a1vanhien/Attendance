@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Lớp / khóa học cụ thể. Tên model dùng `ClassRoom` vì `class` là từ khoá
  * dự trữ trong PHP; bảng vẫn tên `classes`.
- */
+*/
 class ClassRoom extends BaseTenantModel
 {
     use HasFactory;
@@ -21,6 +21,7 @@ class ClassRoom extends BaseTenantModel
         'organization_id',
         'department_id',
         'course_id',
+        'course_program_id',
         'code',
         'name',
         'homeroom_teacher_id',
@@ -38,8 +39,16 @@ class ClassRoom extends BaseTenantModel
     }
 
     /**
+     * Khóa học (chương trình đào tạo) mà lớp thuộc về.
+    */
+    public function courseProgram(): BelongsTo
+    {
+        return $this->belongsTo(CourseProgram::class, 'course_program_id');
+    }
+
+    /**
      * Giáo viên chủ nhiệm của lớp.
-     */
+    */
     public function homeroomTeacher(): BelongsTo
     {
         return $this->belongsTo(OrganizationMember::class, 'homeroom_teacher_id');
@@ -52,9 +61,16 @@ class ClassRoom extends BaseTenantModel
             ->withTimestamps();
     }
 
+    /**
+     * Phiên điểm danh thuộc lớp này.
+     *
+     * LƯU Ý: `attendance_sessions.class_id` đã bị gỡ (danh sách tham gia
+     * được chọn thủ công / theo khóa học). Phiên của lớp được xác định
+     * qua khóa học mà các sinh viên trong lớp đang tham gia.
+    */
     public function sessions(): HasMany
     {
-        return $this->hasMany(AttendanceSession::class, 'class_id');
+        return $this->hasMany(AttendanceSession::class, 'teaching_course_id', 'id', 'teaching_course_id');
     }
 
     public function instructors(): BelongsToMany
@@ -67,7 +83,7 @@ class ClassRoom extends BaseTenantModel
      * Các phân công giáo viên phụ trách lớp này.
      *
      * @return HasMany<TeachingAssignment, $this>
-     */
+    */
     public function teachingAssignments(): HasMany
     {
         return $this->hasMany(TeachingAssignment::class, 'class_id');
@@ -77,7 +93,7 @@ class ClassRoom extends BaseTenantModel
      * Giáo viên phụ trách lớp (nguồn sự thật: `teaching_assignments`).
      *
      * @return BelongsToMany<OrganizationMember, $this>
-     */
+    */
     public function teachers(): BelongsToMany
     {
         return $this->belongsToMany(OrganizationMember::class, 'teaching_assignments', 'class_id', 'member_id')
@@ -89,7 +105,7 @@ class ClassRoom extends BaseTenantModel
      * Các trạng thái lớp học.
      *
      * @return array<int, string>
-     */
+    */
     public static function statuses(): array
     {
         return ['planning', 'active', 'finished', 'cancelled'];
@@ -97,7 +113,7 @@ class ClassRoom extends BaseTenantModel
 
     /**
      * Nhãn tiếng Việt của trạng thái lớp học.
-     */
+    */
     public static function statusLabel(?string $status): string
     {
         return match ($status) {

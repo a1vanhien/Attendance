@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
  * Xây dựng và thao tác cây đơn vị tổ chức (khoa / phòng ban / bộ môn).
  *
  * Cây có chiều sâu không giới hạn; dữ liệu lưu dạng phân cấp (parent_id).
- */
+*/
 class DepartmentService
 {
     /**
@@ -19,7 +19,7 @@ class DepartmentService
      * Mỗi node có khoá `children` (Collection) — node lá có `children` rỗng.
      *
      * @return Collection<int, array<string, mixed>>
-     */
+    */
     public function tree(Organization $organization): Collection
     {
         $departments = Department::query()
@@ -34,7 +34,7 @@ class DepartmentService
     /**
      * @param  Collection<int, Department>  $departments
      * @return Collection<int, array<string, mixed>>
-     */
+    */
     protected function buildTree(Collection $departments): Collection
     {
         /** @var Collection<int, array<string, mixed>> $nodes */
@@ -84,7 +84,7 @@ class DepartmentService
      * Danh sách đơn vị dạng phẳng kèm chiều sâu, để hiển thị dạng cây thụt lề.
      *
      * @return Collection<int, array{model: Department, depth: int}>
-     */
+    */
     public function flatTree(Organization $organization): Collection
     {
         $result = collect();
@@ -112,7 +112,7 @@ class DepartmentService
      * Dùng cho select "đơn vị cha" trong form.
      *
      * @return Collection<int, array{id: int, name: string, code: string}>
-     */
+    */
     public function flatOptions(Organization $organization, ?Department $except = null): Collection
     {
         $excluded = $except !== null ? $this->descendantIds($except) : collect();
@@ -130,10 +130,66 @@ class DepartmentService
     }
 
     /**
+     * Danh sách đơn vị CÓ THỂ làm cha cho một loại đơn vị.
+     *
+     * Cấu trúc 3 tầng của trường đại học:
+     * - Khoa   → không có cha.
+     * - Ngành  → cha bắt buộc là 1 Khoa.
+     * - Lớp    → cha bắt buộc là 1 Ngành.
+     *
+     * @param  string|null  $type  Loại đơn vị đang tạo/sửa.
+     * @return Collection<int, array{id: int, name: string, code: string}>
+    */
+    public function parentOptions(Organization $organization, ?string $type, ?Department $except = null): Collection
+    {
+        $allowedTypes = Department::allowedParentTypes($type);
+
+        // Không ràng buộc loại cha (hoặc loại cha bắt buộc rỗng) -> không có
+        // danh sách gợi ý, nhưng vẫn cho phép chọn bất kỳ đơn vị nào.
+        if ($allowedTypes === []) {
+            return $this->flatOptions($organization, $except);
+        }
+
+        $excluded = $except !== null ? $this->descendantIds($except) : collect();
+
+        return Department::query()
+            ->where('organization_id', $organization->getKey())
+            ->whereIn('type', $allowedTypes)
+            ->whereNotIn('id', $excluded)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Department $department): array => [
+                'id' => (int) $department->getKey(),
+                'name' => (string) $department->name,
+                'code' => (string) $department->code,
+            ]);
+    }
+
+    /**
+     * Đơn vị cha HỢP LỆ của một loại đơn vị (dùng để kiểm tra khi lưu).
+     *
+     * @return Collection<int, int>
+    */
+    public function validParentIds(Organization $organization, ?string $type): Collection
+    {
+        $allowedTypes = Department::allowedParentTypes($type);
+
+        if ($allowedTypes === []) {
+            return collect();
+        }
+
+        return Department::query()
+            ->where('organization_id', $organization->getKey())
+            ->whereIn('type', $allowedTypes)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id);
+    }
+
+    /**
      * Id của toàn bộ hậu duệ của một đơn vị (dùng để chặn tạo vòng lặp).
      *
      * @return Collection<int, int>
-     */
+    */
     public function descendantIds(Department $department): Collection
     {
         $all = Department::query()
@@ -145,7 +201,12 @@ class DepartmentService
 
         while ($queue->isNotEmpty()) {
             $current = $queue->shift();
-            $children = $all->where('parent_id', $current)->pluck('id');
+
+            // `parent_id` không có cast → so sánh lỏng để không lệch kiểu
+            // (string trong DB vs int từ queue).
+            $children = $all->filter(
+                fn ($unit): bool => (int) $unit->parent_id === (int) $current
+            )->pluck('id');
 
             foreach ($children as $childId) {
                 if (! $result->contains($childId)) {
@@ -160,7 +221,7 @@ class DepartmentService
 
     /**
      * Đường dẫn hiển thị của một đơn vị: "Khoa Công nghệ / Bộ môn CNTT".
-     */
+    */
     public function path(Department $department): string
     {
         $segments = [$department->name];

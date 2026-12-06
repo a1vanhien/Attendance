@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers\Web\Organization;
 
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
 use App\Http\Controllers\Controller;
-use App\Models\AttendanceSession;
 use App\Models\ClassRoom;
+use App\Models\CourseProgram;
 use App\Models\Department;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\TeachingAssignment;
 use App\Services\Attendance\AttendanceSessionService;
-use App\Services\Attendance\GeoFenceService;
 use App\Services\Organization\ClassAssignmentPolicy;
+use App\Services\Organization\CourseProgramService;
 use App\Services\Organization\MemberManagementService;
 use App\Services\Organization\MemberService;
 use Illuminate\Http\RedirectResponse;
@@ -24,9 +25,12 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Quản lý lớp học (lớp sinh hoạt của một khóa học trong một học kỳ).
+ * /
  */
 class ClassRoomController extends Controller
 {
+    use RendersUnpaginatedLists;
+
     public function __construct(
         protected AttendanceSessionService $sessions,
         protected MemberService $memberService,
@@ -38,7 +42,7 @@ class ClassRoomController extends Controller
         $organization = $this->organization($request);
 
         $classes = ClassRoom::query()
-            ->with(['department', 'course', 'homeroomTeacher', 'teachingAssignments.member'])
+            ->with(['department.parent', 'courseProgram', 'course', 'homeroomTeacher', 'teachingAssignments.member'])
             ->withCount('members')
             ->when(! $request->user()?->can('organization.members.manage'), function ($query) use ($request): void {
                 // Giảng viên chỉ thấy lớp mình được phân công phụ trách.
@@ -59,15 +63,20 @@ class ClassRoomController extends Controller
             })
             ->when($request->filled('department_id'), fn ($query) => $query->where('department_id', $request->input('department_id')))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
-            ->orderBy('name')
-            ->paginate(20)
-            ->withQueryString();
+            ->orderBy('name');
+
+        $classes = $this->listResults($classes);
 
         return view('organization.classes.index', [
             'organization' => $organization,
             'vertical' => $organization->vertical(),
             'classes' => $classes,
             'departments' => $this->departments($organization),
+            // Form tạo/sửa lớp: chọn Khoa trước, rồi lọc ra Ngành thuộc khoa đó.
+            'faculties' => $this->faculties($organization),
+            'majors' => $this->majors($organization),
+            // Khóa học (chương trình đào tạo) mà lớp thuộc về.
+            'coursePrograms' => $this->coursePrograms($organization),
             'statuses' => ClassRoom::statuses(),
             // Dữ liệu cho modal "Thêm / Sửa lớp học" (popup trên trang danh sách).
             'teachers' => $this->teachers($organization),
@@ -95,6 +104,11 @@ class ClassRoomController extends Controller
             'vertical' => $organization->vertical(),
             'classroom' => null,
             'departments' => $this->departments($organization),
+            // Form tạo lớp: chọn Khoa trước, rồi lọc ra Ngành thuộc khoa đó.
+            'faculties' => $this->faculties($organization),
+            'majors' => $this->majors($organization),
+            // Khóa học (chương trình đào tạo) mà lớp thuộc về.
+            'coursePrograms' => $this->coursePrograms($organization),
             'teachers' => $this->teachers($organization),
             'statuses' => ClassRoom::statuses(),
         ]);
@@ -109,6 +123,7 @@ class ClassRoomController extends Controller
         $classroom = ClassRoom::create([
             'organization_id' => $organization->getKey(),
             'department_id' => $data['department_id'] ?? null,
+            'course_program_id' => $data['course_program_id'] ?? null,
             'code' => $data['code'],
             'name' => $data['name'],
             'homeroom_teacher_id' => $data['homeroom_teacher_id'] ?? null,
@@ -133,6 +148,9 @@ class ClassRoomController extends Controller
             'vertical' => $organization->vertical(),
             'classroom' => $classroom,
             'departments' => $this->departments($organization),
+            'faculties' => $this->faculties($organization),
+            'majors' => $this->majors($organization),
+            'coursePrograms' => $this->coursePrograms($organization),
             'teachers' => $this->teachers($organization),
             'statuses' => ClassRoom::statuses(),
         ]);
@@ -148,6 +166,7 @@ class ClassRoomController extends Controller
 
         $classroom->forceFill([
             'department_id' => $data['department_id'] ?? null,
+            'course_program_id' => $data['course_program_id'] ?? null,
             'code' => $data['code'],
             'name' => $data['name'],
             'homeroom_teacher_id' => $data['homeroom_teacher_id'] ?? null,
@@ -182,6 +201,7 @@ class ClassRoomController extends Controller
 
     /**
      * Quản lý danh sách thành viên của lớp.
+     * /
      */
     public function members(Request $request, ClassRoom $classroom)
     {
@@ -195,6 +215,12 @@ class ClassRoomController extends Controller
                 $query->select('member_id')
                     ->from('class_members')
                     ->where('class_id', $classroom->getKey());
+            })
+            // Sinh viên ĐÃ TỐT NGHIỆP bị khoá — không hiện trong danh sách ứng
+            // viên để tránh thêm vào lớp mới (phải gỡ trạng thái trước).
+            ->where(function ($query): void {
+                $query->where('status', '!=', 'graduated')
+                    ->orWhereNull('status');
             })
             ->orderBy('full_name')
             ->get();
@@ -230,6 +256,7 @@ class ClassRoomController extends Controller
      * mật khẩu ban đầu = ngày sinh (ddmmyyyy), ngày tham gia = hôm nay.
      *
      * Trả JSON khi request là AJAX → không reload trang, modal vẫn mở.
+     * /
      */
     public function addStudent(Request $request, ClassRoom $classroom)
     {
@@ -279,6 +306,10 @@ class ClassRoomController extends Controller
 
         // Lớp đang học — CỐ ĐỊNH = lớp đang mở (sinh viên chỉ thuộc 1 lớp).
         $data['classes'] = [$classroom->code];
+
+        // KHÓA (chương trình đào tạo) — lấy theo khóa của lớp. Khi khóa kết
+        // thúc, sinh viên này sẽ được đánh dấu tốt nghiệp.
+        $data['course_program_id'] = $classroom->course_program_id;
 
         try {
             $member = $this->memberService->create($organization, $data);
@@ -330,6 +361,7 @@ class ClassRoomController extends Controller
      * cập nhật bản ghi `teaching_assignments` — đây là nguồn sự thật dùng
      * để giới hạn phạm vi duyệt yêu cầu điều chỉnh và dựng màn hình
      * "Lớp của tôi".
+     * /
      */
     public function membersData(Request $request, ClassRoom $classroom)
     {
@@ -379,6 +411,11 @@ class ClassRoomController extends Controller
                 'member_code' => $member->member_code,
                 'department' => $member->department?->name,
                 'role' => $member->pivot->role,
+                // Trạng thái hồ sơ — sinh viên đã tốt nghiệp vẫn còn trong lớp
+                // (không tự động gỡ) nhưng được đánh dấu để giảng viên biết.
+                'status' => $member->status,
+                'is_graduated' => $member->status === 'graduated',
+                'graduated_at' => $member->graduated_at?->format('d/m/Y'),
                 // Cờ: thành viên này đang là giáo viên chủ nhiệm của lớp.
                 'is_homeroom' => (int) $classroom->homeroom_teacher_id === (int) $member->getKey(),
             ]),
@@ -390,14 +427,15 @@ class ClassRoomController extends Controller
      *
      * Ràng buộc:
      * - Giảng viên chỉ phụ trách lớp TRONG KHOA của mình → chỉ lấy
-     *   giảng viên thuộc đúng khoa của lớp, và loại bỏ giảng viên đã được phân
-     *   công cho lớp này rồi.
+     * giảng viên thuộc đúng khoa của lớp, và loại bỏ giảng viên đã được phân
+     * công cho lớp này rồi.
      * - Giảng viên đã phụ trách ĐỦ số lớp tối đa → bị loại khỏi danh sách
-     *   (trừ khi họ đã phụ trách chính lớp này — thì vẫn hiện để xem).
+     * (trừ khi họ đã phụ trách chính lớp này — thì vẫn hiện để xem).
      *
      * Mỗi ứng viên kèm `assigned_classes_count` để hiển thị dạng "3/4".
      *
      * @return array<int, array<string, mixed>>
+     * /
      */
     protected function teacherCandidates(Organization $organization, ClassRoom $classroom): array
     {
@@ -449,16 +487,17 @@ class ClassRoomController extends Controller
      *
      * LÝ DO:
      * - `classes.homeroom_teacher_id` — giáo viên CHỦ NHIỆM được chọn khi
-     *   tạo/sửa lớp. Đây là giáo viên đầu tiên, luôn hiển thị.
+     * tạo/sửa lớp. Đây là giáo viên đầu tiên, luôn hiển thị.
      * - `teaching_assignments` — các giáo viên được phân công phụ trách
-     *   (gán thêm qua màn hình thành viên lớp hoặc tick "lớp phụ trách"
-     *   trong hồ sơ giảng viên).
+     * (gán thêm qua màn hình thành viên lớp hoặc tick "lớp phụ trách"
+     * trong hồ sơ giảng viên).
      *
      * TRƯỚC ĐÂY chỉ đọc `teaching_assignments` → lớp chỉ có giáo viên chủ
      * nhiệm (do dữ liệu cũ chưa đồng bộ) sẽ hiển thị "Chưa có giáo viên
      * phụ trách" — sai. Nay đã hợp nhất, không trùng lặp.
      *
      * @return array<int, array<string, mixed>>
+     * /
      */
     protected function teachersPayload(ClassRoom $classroom): array
     {
@@ -514,8 +553,9 @@ class ClassRoomController extends Controller
      *
      * Ràng buộc:
      * - Giảng viên phải thuộc đúng KHOA của lớp (giảng viên chỉ phụ trách
-     *   lớp trong khoa của mình).
+     * lớp trong khoa của mình).
      * - Tối đa N lớp phụ trách (cấu hình trong "Cài đặt tổ chức").
+     * /
      */
     public function assignTeacher(Request $request, ClassRoom $classroom)
     {
@@ -661,6 +701,19 @@ class ClassRoomController extends Controller
 
                 return back()->with('error', $message);
             }
+
+            // Sinh viên ĐÃ TỐT NGHIỆP bị khoá — không thêm vào lớp mới được.
+            // Muốn ghi danh lại phải gỡ trạng thái tốt nghiệp trước.
+            if ($member->status === 'graduated') {
+                $message = '"'.$member->full_name.'" đã tốt nghiệp nên không thể thêm vào lớp. '
+                    .'Hãy gỡ trạng thái tốt nghiệp trước khi ghi danh lại.';
+
+                if ($request->expectsJson()) {
+                    return response()->json(['success' => false, 'message' => $message], 422);
+                }
+
+                return back()->with('error', $message);
+            }
         }
 
         // Giảng viên phụ trách tối đa N lớp (cấu hình tổ chức).
@@ -726,6 +779,7 @@ class ClassRoomController extends Controller
 
     /**
      * Gỡ thành viên khỏi lớp.
+     * /
      */
     public function removeMember(Request $request, ClassRoom $classroom, OrganizationMember $member)
     {
@@ -763,9 +817,95 @@ class ClassRoomController extends Controller
     }
 
     /**
+     * Đánh dấu TỐT NGHIỆP THỦ CÔNG cho sinh viên trong lớp.
+     *
+     * Dùng cho sinh viên thuộc khóa đã kết thúc nhưng chưa tốt nghiệp
+     * (nợ môn, thi trượt...) — giảng viên / chủ nhiệm xác nhận rồi đánh dấu.
+     *
+     * CHỈ sinh viên được đánh dấu — giảng viên không "tốt nghiệp".
+     * /
+     */
+    public function markGraduated(Request $request, ClassRoom $classroom, OrganizationMember $member)
+    {
+        $organization = $this->organization($request);
+
+        abort_unless((int) $classroom->organization_id === (int) $organization->getKey(), 404);
+        abort_unless((int) $member->organization_id === (int) $organization->getKey(), 404);
+
+        // Chỉ sinh viên trong lớp này mới được đánh dấu.
+        $isStudentOfClass = $classroom->members()
+            ->wherePivot('role', 'student')
+            ->whereKey($member->getKey())
+            ->exists();
+
+        abort_unless($isStudentOfClass, 404);
+
+        $marked = app(CourseProgramService::class)->markGraduatedManually($member);
+
+        $message = $marked
+            ? 'Đã đánh dấu "'.$member->full_name.'" là đã tốt nghiệp.'
+            : 'Không thể đánh dấu tốt nghiệp cho "'.$member->full_name.'".';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => $marked,
+                'message' => $message,
+                'member' => [
+                    'id' => $member->getKey(),
+                    'status' => $member->status,
+                    'is_graduated' => $member->status === 'graduated',
+                    'graduated_at' => $member->graduated_at?->format('d/m/Y'),
+                ],
+            ], $marked ? 200 : 422);
+        }
+
+        return back()->with($marked ? 'status' : 'error', $message);
+    }
+
+    /**
+     * Gỡ trạng thái tốt nghiệp của sinh viên (mở khoá lại).
+     *
+     * Cần thiết khi: sinh viên đã tốt nghiệp nhưng cần ghi danh lại vào lớp
+     * (hoặc khóa chưa thực sự kết thúc).
+     * /
+     */
+    public function revokeGraduation(Request $request, ClassRoom $classroom, OrganizationMember $member)
+    {
+        $organization = $this->organization($request);
+
+        abort_unless((int) $classroom->organization_id === (int) $organization->getKey(), 404);
+        abort_unless((int) $member->organization_id === (int) $organization->getKey(), 404);
+
+        $revoked = app(CourseProgramService::class)->revokeGraduation($member);
+
+        $message = $revoked
+            ? 'Đã gỡ trạng thái tốt nghiệp của "'.$member->full_name.'".'
+            : 'Không thể gỡ trạng thái tốt nghiệp của "'.$member->full_name.'".';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => $revoked,
+                'message' => $message,
+                'member' => [
+                    'id' => $member->getKey(),
+                    'status' => $member->status,
+                    'is_graduated' => $member->status === 'graduated',
+                    'graduated_at' => $member->graduated_at?->format('d/m/Y'),
+                ],
+            ], $revoked ? 200 : 422);
+        }
+
+        return back()->with($revoked ? 'status' : 'error', $message);
+    }
+
+    /**
      * Form tạo phiên điểm danh đã điền sẵn cho một lớp.
      *
      * Dùng khi giảng viên muốn xem đầy đủ tuỳ chọn trước khi mở phiên.
+     *
+     * Chuyển hướng sang form TẠO PHIÊN dùng chung (`?tab=create`) — không
+     * có trang form riêng nữa, tránh trùng lặp UI.
+     * /
      */
     public function createSessionForm(Request $request, ClassRoom $classroom)
     {
@@ -773,32 +913,9 @@ class ClassRoomController extends Controller
 
         abort_unless((int) $classroom->organization_id === (int) $organization->getKey(), 404);
 
-        $now = now();
-
-        // Phiên "nháp" — chưa lưu vào DB, chỉ để pre-fill form.
-        $draft = new AttendanceSession([
+        return redirect()->route('organization.attendance.sessions.index', [
+            'tab' => 'create',
             'class_id' => $classroom->getKey(),
-            'title' => 'Buổi học '.$classroom->name.' — '.$now->format('d/m/Y H:i'),
-            'session_date' => $now->toDateString(),
-            'start_time' => $now,
-            'late_after_minutes' => (int) config('attendance.session.default_late_after_minutes', 10),
-            'gps_radius_m' => (int) config('attendance.geofence.default_radius_m', 150),
-        ]);
-
-        $draft->setAttribute('allowed_methods', $this->sessions->defaultMethods($organization));
-        $draft->setAttribute('session_date', $now->toDateString());
-        $draft->setAttribute('start_time', $now);
-
-        return view('organization.attendance.sessions.form', [
-            'organization' => $organization,
-            'session' => $draft,
-            'classes' => ClassRoom::query()
-                ->where('organization_id', $organization->getKey())
-                ->orderBy('name')
-                ->get(),
-            'availableMethods' => $this->sessions->enabledMethods($organization),
-            'methodOptions' => config('attendance.methods'),
-            'fences' => app(GeoFenceService::class)->activeFences((int) $organization->getKey()),
         ]);
     }
 
@@ -806,7 +923,8 @@ class ClassRoomController extends Controller
      * Mở nhanh phiên điểm danh cho một lớp (từ trang Quản lý lớp học).
      *
      * Tạo phiên với các tuỳ chọn đã pre-fill, mở phiên ngay lập tức rồi
-     * chuyển tới màn hình điểm danh trực tiếp (mã QR + điểm danh thủ công).
+     * chuyển tới màn hình điểm danh trực tiếp (khuôn mặt, GPS + điểm danh thủ công).
+     * /
      */
     public function openSession(Request $request, ClassRoom $classroom): RedirectResponse
     {
@@ -815,7 +933,13 @@ class ClassRoomController extends Controller
         abort_unless((int) $classroom->organization_id === (int) $organization->getKey(), 404);
 
         $data = $this->validateSessionRequest($request, $organization);
-        $data['class_id'] = $classroom->getKey();
+
+        // Phiên KHÔNG gắn lớp — danh sách tham gia lấy từ sinh viên của lớp.
+        $data['participant_ids'] = $classroom->members()
+            ->wherePivot('role', 'student')
+            ->pluck('organization_members.id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
 
         $session = $this->sessions->create(
             $organization,
@@ -826,12 +950,13 @@ class ClassRoomController extends Controller
         $this->sessions->open($session);
 
         return redirect()
-            ->route('organization.attendance.live.index', $session)
+            ->route('organization.attendance.sessions.show', $session)
             ->with('status', 'Đã mở phiên điểm danh "'.$session->title.'" (mã '.$session->session_code.').');
     }
 
     /**
      * @return array<string, mixed>
+     * /
      */
     protected function validateSessionRequest(Request $request, Organization $organization): array
     {
@@ -844,7 +969,7 @@ class ClassRoomController extends Controller
             'end_time' => ['nullable'],
             'late_after_minutes' => ['nullable', 'integer', 'min:0', 'max:240'],
             'allowed_methods' => ['nullable', 'array'],
-            'allowed_methods.*' => ['string', 'in:qr,face,gps,manual'],
+            'allowed_methods.*' => ['string', 'in:face,gps,manual'],
             'gps_radius_m' => ['nullable', 'integer', 'min:10', 'max:5000'],
             'gps_latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'gps_longitude' => ['nullable', 'numeric', 'between:-180,180'],
@@ -900,6 +1025,7 @@ class ClassRoomController extends Controller
 
     /**
      * Ngày của phiên (mặc định là hôm nay).
+     * /
      */
     protected function resolveSessionDate(mixed $value, Carbon $now): Carbon
     {
@@ -914,6 +1040,7 @@ class ClassRoomController extends Controller
      * Ghép giờ với ngày của phiên.
      *
      * Nhận được cả `HH:mm` (input type="time") lẫn datetime đầy đủ.
+     * /
      */
     protected function resolveSessionTime(
         mixed $value,
@@ -943,6 +1070,7 @@ class ClassRoomController extends Controller
 
     /**
      * @return array<string, mixed>
+     * /
      */
     protected function validated(Request $request, Organization $organization, ?ClassRoom $ignore = null): array
     {
@@ -954,18 +1082,26 @@ class ClassRoomController extends Controller
                     ->ignore($ignore?->getKey()),
             ],
             'name' => ['required', 'string', 'max:190'],
-            // Khoa BẮT BUỘC — lớp luôn thuộc một khoa.
+            // NGÀNH — lớp luôn thuộc một ngành (ngành thuộc 1 khoa).
             'department_id' => [
                 'required',
                 'integer',
-                Rule::exists('departments', 'id')->where('organization_id', $organization->getKey()),
+                Rule::exists('departments', 'id')
+                    ->where('organization_id', $organization->getKey())
+                    ->where('type', 'major'),
             ],
             'homeroom_teacher_id' => ['nullable', 'integer'],
+            'course_program_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('course_programs', 'id')
+                    ->where('organization_id', $organization->getKey()),
+            ],
             'status' => ['required', Rule::in(ClassRoom::statuses())],
         ], [
             'code.unique' => 'Mã lớp đã tồn tại trong tổ chức này.',
-            'department_id.required' => 'Vui lòng chọn khoa cho lớp.',
-            'department_id.exists' => 'Khoa đã chọn không thuộc tổ chức này.',
+            'department_id.required' => 'Vui lòng chọn ngành cho lớp.',
+            'department_id.exists' => 'Ngành đã chọn không thuộc tổ chức này.',
         ]);
 
         // Mã lớp không bắt buộc nhập — hệ thống tự sinh mã duy nhất.
@@ -993,6 +1129,7 @@ class ClassRoomController extends Controller
      *
      * Mã tự sinh có dạng `LOP-<yyMMdd>-<số thứ tự>` — luôn duy nhất trong
      * phạm vi tổ chức.
+     * /
      */
     protected function resolveCode(Organization $organization, ?string $code, ?ClassRoom $ignore = null): string
     {
@@ -1025,6 +1162,7 @@ class ClassRoomController extends Controller
      * `teaching_assignments` là nguồn sự thật cho "giáo viên phụ trách lớp" —
      * nên khi chọn giáo viên chủ nhiệm ta cũng tạo phân công tương ứng để
      * giáo viên đó thấy lớp trong "Lớp của tôi" và được phép duyệt điều chỉnh.
+     * /
      */
     protected function syncHomeroomTeacher(
         Organization $organization,
@@ -1064,6 +1202,7 @@ class ClassRoomController extends Controller
 
     /**
      * Thông điệp bổ sung về giáo viên chủ nhiệm trong flash message.
+     * /
      */
     protected function homeroomTeacherSuffix(ClassRoom $classroom): string
     {
@@ -1077,6 +1216,7 @@ class ClassRoomController extends Controller
      *
      * Hợp nhất hai nguồn: `classes.homeroom_teacher_id` (chủ nhiệm) và
      * `teaching_assignments` (phân công phụ trách) — tránh đếm trùng.
+     * /
      */
     protected function classTeacherCount(ClassRoom $classroom): int
     {
@@ -1087,6 +1227,7 @@ class ClassRoomController extends Controller
      * Danh sách giáo viên có thể làm chủ nhiệm.
      *
      * @return Collection<int, OrganizationMember>
+     * /
      */
     protected function teachers(Organization $organization)
     {
@@ -1098,7 +1239,23 @@ class ClassRoomController extends Controller
     }
 
     /**
+     * Danh sách KHÓA (chương trình đào tạo) — lớp học thuộc 1 khóa.
+     *
+     * @return Collection<int, CourseProgram>
+     * /
+     */
+    protected function coursePrograms(Organization $organization)
+    {
+        return CourseProgram::query()
+            ->where('organization_id', $organization->getKey())
+            ->orderByDesc('start_date')
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
      * @return Collection<int, Department>
+     * /
      */
     protected function departments(Organization $organization)
     {
@@ -1106,6 +1263,42 @@ class ClassRoomController extends Controller
             ->where('organization_id', $organization->getKey())
             ->orderBy('name')
             ->get();
+    }
+
+    /**
+     * Danh sách KHOA (đơn vị cấp 1) — dùng để chọn trước khi chọn Ngành.
+     *
+     * @return Collection<int, Department>
+     * /
+     */
+    protected function faculties(Organization $organization)
+    {
+        return Department::query()
+            ->where('organization_id', $organization->getKey())
+            ->where('type', 'faculty')
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * Danh sách NGÀNH kèm id khoa cha — dùng để lọc theo khoa đã chọn.
+     *
+     * @return Collection<int, array{id: int, name: string, code: string, faculty_id: int|null}>
+     * /
+     */
+    protected function majors(Organization $organization)
+    {
+        return Department::query()
+            ->where('organization_id', $organization->getKey())
+            ->where('type', 'major')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Department $major): array => [
+                'id' => (int) $major->getKey(),
+                'name' => (string) $major->name,
+                'code' => (string) $major->code,
+                'faculty_id' => $major->parent_id !== null ? (int) $major->parent_id : null,
+            ]);
     }
 
     protected function organization(Request $request): Organization

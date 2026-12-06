@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * Mỗi hồ sơ thành viên có **đúng 1 vai trò** — "loại thành viên" đã được gộp
  * vào vai trò (xem `Role::member_kind`).
- */
+*/
 class OrganizationMember extends BaseTenantModel
 {
     use HasFactory;
@@ -26,7 +26,9 @@ class OrganizationMember extends BaseTenantModel
         'email',
         'phone',
         'department_id',
+        'course_program_id',
         'status',
+        'graduated_at',
         'joined_at',
         'dob',
         'gender',
@@ -41,6 +43,7 @@ class OrganizationMember extends BaseTenantModel
         return [
             'joined_at' => 'date',
             'dob' => 'date',
+            'graduated_at' => 'date',
             'face_enrolled_at' => 'datetime',
             'metadata_json' => 'array',
             // GĐ8 — mã hóa cột nhạy cảm (số điện thoại).
@@ -54,7 +57,7 @@ class OrganizationMember extends BaseTenantModel
      * Quy tắc của hệ thống: **mỗi hồ sơ thành viên có đúng 1 vai trò**.
      * Nếu dữ liệu tạo ra không kèm `role_id` (VD: import cũ, dữ liệu seed),
      * ta gán vai trò `student` — nhóm người mặc định của hệ thống.
-     */
+    */
     protected static function booted(): void
     {
         parent::booted();
@@ -70,7 +73,7 @@ class OrganizationMember extends BaseTenantModel
 
     /**
      * Id của vai trò `student` thuộc tổ chức — tự tạo (đủ quyền) nếu chưa có.
-     */
+    */
     protected static function defaultRoleId(mixed $organizationId): ?int
     {
         if ($organizationId === null) {
@@ -122,6 +125,14 @@ class OrganizationMember extends BaseTenantModel
         return $this->belongsTo(Department::class);
     }
 
+    /**
+     * Khóa mà thành viên đang theo học.
+    */
+    public function courseProgram(): BelongsTo
+    {
+        return $this->belongsTo(CourseProgram::class, 'course_program_id');
+    }
+
     public function roles()
     {
         return $this->belongsToMany(Role::class, 'organization_member_roles', 'member_id', 'role_id')
@@ -133,7 +144,7 @@ class OrganizationMember extends BaseTenantModel
      * Vai trò của thành viên — mỗi hồ sơ thành viên có **đúng 1** vai trò.
      *
      * @return BelongsTo<Role, $this>
-     */
+    */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'role_id', 'id');
@@ -148,12 +159,42 @@ class OrganizationMember extends BaseTenantModel
     }
 
     /**
+     * Các trạng thái mà thành viên vẫn được phép tương tác với hệ thống.
+     *
+     * `graduated` (đã tốt nghiệp) **vẫn hoạt động**: sinh viên tốt nghiệp vẫn xem
+     * được lịch sử điểm danh, gửi yêu cầu điều chỉnh và check-in. Vì vậy ta không
+     * lọc cứng `status = 'active'` mà dùng danh sách trạng thái hợp lệ.
+     *
+     * @return array<int, string>
+     */
+    public static function accessibleStatuses(): array
+    {
+        return ['active', 'graduated'];
+    }
+
+    /**
+     * Tài khoản vẫn dùng được (chưa bị khoá / thu hồi).
+     */
+    public function isAccessible(): bool
+    {
+        return in_array((string) $this->status, self::accessibleStatuses(), true);
+    }
+
+    /**
+     * Đã tốt nghiệp hay chưa.
+     */
+    public function isGraduated(): bool
+    {
+        return (string) $this->status === 'graduated';
+    }
+
+    /**
      * Các template khuôn mặt của thành viên.
      *
      * LƯU Ý: cột khoá ngoại thật trong bảng `face_templates` là `member_id`
      * (không phải `organization_member_id` như `hasMany` sẽ tự suy ra) — phải
      * chỉ định rõ tên cột.
-     */
+    */
     public function faceTemplates()
     {
         return $this->hasMany(FaceTemplate::class, 'member_id');
@@ -161,7 +202,7 @@ class OrganizationMember extends BaseTenantModel
 
     /**
      * Các lớp học mà thành viên đang tham gia.
-     */
+    */
     public function classes()
     {
         return $this->belongsToMany(ClassRoom::class, 'class_members', 'member_id', 'class_id')
@@ -173,7 +214,7 @@ class OrganizationMember extends BaseTenantModel
      * Các lớp mà thành viên được phân công phụ trách (dành cho giáo viên).
      *
      * @return HasMany<TeachingAssignment, $this>
-     */
+    */
     public function teachingAssignments()
     {
         return $this->hasMany(TeachingAssignment::class, 'member_id');
@@ -186,7 +227,7 @@ class OrganizationMember extends BaseTenantModel
 
     /**
      * Thành viên này là giảng viên (hoặc trưởng đơn vị) không?
-     */
+    */
     public function isTeacher(): bool
     {
         return $this->role?->isTeacherKind() === true;
@@ -194,7 +235,7 @@ class OrganizationMember extends BaseTenantModel
 
     /**
      * Nhãn hiển thị của vai trò của thành viên.
-     */
+    */
     public function roleLabel(): string
     {
         return $this->role?->name ?? '—';
@@ -202,7 +243,7 @@ class OrganizationMember extends BaseTenantModel
 
     /**
      * Nhãn hiển thị của nhóm người (Sinh viên / Giảng viên / Nhân sự).
-     */
+    */
     public function kindLabel(): string
     {
         return $this->role?->kindLabel() ?? Role::KIND_LABELS['staff'];
@@ -212,7 +253,7 @@ class OrganizationMember extends BaseTenantModel
      * Các trạng thái thành viên.
      *
      * @return array<int, string>
-     */
+    */
     public static function statuses(): array
     {
         return ['active', 'suspended', 'graduated', 'resigned'];
@@ -220,7 +261,7 @@ class OrganizationMember extends BaseTenantModel
 
     /**
      * Nhãn tiếng Việt của trạng thái thành viên.
-     */
+    */
     public static function statusLabel(?string $status): string
     {
         return match ($status) {

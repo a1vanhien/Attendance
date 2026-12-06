@@ -15,9 +15,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Phiên điểm danh được mở trực tiếp từ khóa học.
  *
  * Phân biệt với:
- *  - `Course`  → Môn học / Học phần (danh mục của tổ chức);
- *  - `ClassRoom` → Lớp học (tổ chức tạo, chứa sinh viên).
- */
+ * - `Course`  → Môn học / Học phần (danh mục của tổ chức);
+ * - `ClassRoom` → Lớp học (tổ chức tạo, chứa sinh viên).
+*/
 class TeachingCourse extends BaseTenantModel
 {
     use HasFactory;
@@ -29,8 +29,8 @@ class TeachingCourse extends BaseTenantModel
         'teacher_member_id',
         'code',
         'name',
-        'term',
-        'academic_year',
+        'start_date',
+        'end_date',
         'status',
     ];
 
@@ -38,12 +38,14 @@ class TeachingCourse extends BaseTenantModel
     {
         return [
             'teacher_member_id' => 'integer',
+            'start_date' => 'date',
+            'end_date' => 'date',
         ];
     }
 
     /**
      * Giảng viên phụ trách khóa học.
-     */
+    */
     public function teacher(): BelongsTo
     {
         return $this->belongsTo(OrganizationMember::class, 'teacher_member_id');
@@ -51,7 +53,7 @@ class TeachingCourse extends BaseTenantModel
 
     /**
      * Sinh viên tham gia khóa học.
-     */
+    */
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(OrganizationMember::class, 'teaching_course_members', 'teaching_course_id', 'member_id')
@@ -63,7 +65,7 @@ class TeachingCourse extends BaseTenantModel
      * Bản ghi gán sinh viên (kèm lớp gốc).
      *
      * @return HasMany<TeachingCourseMember, $this>
-     */
+    */
     public function memberLinks(): HasMany
     {
         return $this->hasMany(TeachingCourseMember::class, 'teaching_course_id');
@@ -73,7 +75,7 @@ class TeachingCourse extends BaseTenantModel
      * Các phiên điểm danh mở từ khóa học này.
      *
      * @return HasMany<AttendanceSession, $this>
-     */
+    */
     public function sessions(): HasMany
     {
         return $this->hasMany(AttendanceSession::class, 'teaching_course_id');
@@ -83,7 +85,7 @@ class TeachingCourse extends BaseTenantModel
      * Trạng thái khóa học.
      *
      * @return array<int, string>
-     */
+    */
     public static function statuses(): array
     {
         return ['planning', 'active', 'finished', 'archived'];
@@ -91,7 +93,7 @@ class TeachingCourse extends BaseTenantModel
 
     /**
      * Nhãn tiếng Việt của trạng thái.
-     */
+    */
     public static function statusLabel(?string $status): string
     {
         return match ($status) {
@@ -101,5 +103,39 @@ class TeachingCourse extends BaseTenantModel
             'archived' => 'Đã lưu trữ',
             default => '—',
         };
+    }
+
+    /**
+     * Khoảng ngày hiển thị dạng "01/09/2026 — 31/05/2027".
+     *
+     * Trường hợp thiếu dữ liệu:
+     * - chưa có ngày bắt đầu  → "—"
+     * - có ngày bắt đầu, chưa có ngày kết thúc → "01/09/2026 — …"
+    */
+    public function dateRangeLabel(): string
+    {
+        if ($this->start_date === null) {
+            return '—';
+        }
+
+        $start = $this->start_date->format('d/m/Y');
+
+        if ($this->end_date === null) {
+            return $start.' — …';
+        }
+
+        return $start.' — '.$this->end_date->format('d/m/Y');
+    }
+
+    /**
+     * Khóa học đã kết thúc chưa (theo ngày kết thúc hoặc trạng thái).
+    */
+    public function isFinished(): bool
+    {
+        if ($this->status === 'finished' || $this->status === 'archived') {
+            return true;
+        }
+
+        return $this->end_date !== null && $this->end_date->isPast();
     }
 }

@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * Hồ sơ tổ chức: thông tin mở rộng, thương hiệu, thông tin liên hệ.
- */
+*/
 class OrganizationProfileController extends Controller
 {
     use RedirectsToSettingsHub;

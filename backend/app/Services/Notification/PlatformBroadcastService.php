@@ -16,12 +16,12 @@ use Illuminate\Support\Facades\DB;
  * trong ứng dụng (kênh `database`) và ghi vết để không gửi trùng.
  *
  * Nhóm đối tượng được định nghĩa bằng `audience`:
- *  - `all`             : mọi thành viên của tổ chức.
- *  - `admins`          : chủ tổ chức (org-owner).
- *  - `staff`           : giảng viên / nhân sự / trưởng đơn vị.
- *  - `students`        : sinh viên, học viên, nhân viên.
- *  - `custom:<role>`   : theo slug vai trò cụ thể.
- */
+ * - `all`             : mọi thành viên của tổ chức.
+ * - `admins`          : chủ tổ chức (org-owner).
+ * - `staff`           : giảng viên / nhân sự / trưởng đơn vị.
+ * - `students`        : sinh viên, học viên, nhân viên.
+ * - `custom:<role>`   : theo slug vai trò cụ thể.
+*/
 class PlatformBroadcastService
 {
     public function __construct(
@@ -33,7 +33,7 @@ class PlatformBroadcastService
      *
      * @param  array<int, string>  $roles  giới hạn theo slug vai trò (rỗng = mọi vai trò)
      * @return int số người dùng đã nhận
-     */
+    */
     public function broadcast(
         Organization $organization,
         string $title,
@@ -90,7 +90,7 @@ class PlatformBroadcastService
      *
      * @param  array<int, int>  $organizationIds
      * @return int tổng số người dùng đã nhận
-     */
+    */
     public function broadcastToOrganizations(
         array $organizationIds,
         string $title,
@@ -118,7 +118,7 @@ class PlatformBroadcastService
      *
      * @param  array<int, string>  $roles
      * @return array<int, int>
-     */
+    */
     public function resolveAudience(Organization $organization, array $roles = []): array
     {
         $query = User::query()
@@ -140,7 +140,7 @@ class PlatformBroadcastService
 
     /**
      * Số người dùng đã nhận & chưa đọc một thông báo.
-     */
+    */
     public function unreadCount(PlatformNotification $notification): int
     {
         return PlatformNotificationDelivery::query()

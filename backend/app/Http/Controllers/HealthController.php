@@ -10,14 +10,14 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * GĐ9 — hạng mục 9.8: endpoint kiểm tra sức khoẻ hệ thống.
  *
- *  - `/livez`  — liveness probe (không gọi dependency).
- *  - `/readyz` — readiness probe (DB + cache).
- *  - `/healthz` — kiểm tra đầy đủ (DB, cache, queue, disk, AI service).
- *  - `/metrics` — chỉ số vận hành dạng JSON.
+ * - `/livez`  — liveness probe (không gọi dependency).
+ * - `/readyz` — readiness probe (DB + cache).
+ * - `/healthz` — kiểm tra đầy đủ (DB, cache, queue, disk, AI service).
+ * - `/metrics` — chỉ số vận hành dạng JSON.
  *
  * Tất cả endpoint đều KHÔNG yêu cầu đăng nhập (để load balancer / orchestrator
  * gọi được) nhưng chỉ trả về thông tin không nhạy cảm.
- */
+*/
 class HealthController extends Controller
 {
     public function __construct(
@@ -26,7 +26,7 @@ class HealthController extends Controller
 
     /**
      * Liveness probe — tiến trình còn sống hay không.
-     */
+    */
     public function live(): JsonResponse
     {
         return response()->json($this->health->live());
@@ -34,7 +34,7 @@ class HealthController extends Controller
 
     /**
      * Readiness probe — đã sẵn sàng nhận traffic chưa.
-     */
+    */
     public function ready(): JsonResponse
     {
         $result = $this->health->ready();
@@ -44,7 +44,7 @@ class HealthController extends Controller
 
     /**
      * Health check đầy đủ.
-     */
+    */
     public function health(): JsonResponse
     {
         $result = $this->health->health();
@@ -54,7 +54,7 @@ class HealthController extends Controller
 
     /**
      * Chỉ số vận hành.
-     */
+    */
     public function metrics(Request $request): Response
     {
         $result = [
@@ -74,7 +74,7 @@ class HealthController extends Controller
 
     /**
      * Ánh xạ trạng thái sang HTTP code.
-     */
+    */
     protected function httpStatus(string $status): int
     {
         return match ($status) {
@@ -88,7 +88,7 @@ class HealthController extends Controller
      * Chuyển metrics sang định dạng Prometheus text.
      *
      * @param  array<string, mixed>  $metrics
-     */
+    */
     protected function toPrometheus(array $metrics): string
     {
         $lines = [];

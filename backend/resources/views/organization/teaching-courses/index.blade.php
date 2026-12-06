@@ -11,26 +11,35 @@
             </p>
         </div>
 
-        <button type="button" class="btn btn-primary btn-sm"
-                data-bs-toggle="modal"
-                data-bs-target="#sap-teaching-course-modal">
+        {{-- Tạo khóa học: dùng trang riêng (KHÔNG popup) để có không gian đầy đủ. --}}
+        <a href="{{ route('organization.teaching-courses.create') }}" class="btn btn-primary btn-sm">
             <i class="bi bi-plus-lg me-1"></i>Tạo khóa học
-        </button>
+        </a>
     </div>
 
     <div class="sap-card">
-        <div class="sap-card-header">
-            <form method="GET" class="row g-2 flex-grow-1" style="max-width: 720px;">
-                <div class="col-md-7">
+        <div class="sap-card-header sap-list-filter">
+            <form method="GET" class="row g-2 flex-grow-1" style="max-width: 980px;" data-list-filter>
+                <div class="col-md-4">
                     <input type="search" name="search" value="{{ request('search') }}"
                            class="form-control form-control-sm" placeholder="Tìm theo tên hoặc mã khóa học...">
                 </div>
                 <div class="col-md-3">
-                    <select name="status" class="form-select form-select-sm">
+                    <select name="status" class="form-select form-control-sm">
                         <option value="">Tất cả trạng thái</option>
                         @foreach ($statuses as $status)
                             <option value="{{ $status }}" @selected(request('status') === $status)>
                                 {{ \App\Models\TeachingCourse::statusLabel($status) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="class_id" class="form-select form-select-sm">
+                        <option value="">Tất cả lớp</option>
+                        @foreach ($filterClasses as $classroom)
+                            <option value="{{ $classroom->id }}" @selected((int) request('class_id') === (int) $classroom->id)>
+                                {{ $classroom->name }}
                             </option>
                         @endforeach
                     </select>
@@ -43,14 +52,13 @@
             </form>
         </div>
 
-        <div class="table-responsive">
+        <div class="table-responsive" data-live-search>
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
                         <th>Mã</th>
                         <th>Tên khóa học</th>
-                        <th>Học kỳ</th>
-                        <th>Năm học</th>
+                        <th>Thời gian</th>
                         <th>Giảng viên</th>
                         <th>Số sinh viên</th>
                         <th>Phiên điểm danh</th>
@@ -66,8 +74,12 @@
                                 <a href="{{ route('organization.teaching-courses.show', $course) }}"
                                    class="fw-medium text-decoration-none">{{ $course->name }}</a>
                             </td>
-                            <td class="small text-muted">{{ $course->term ?? '—' }}</td>
-                            <td class="small text-muted">{{ $course->academic_year ?? '—' }}</td>
+                            <td class="small text-muted">
+                                <span class="d-inline-flex align-items-center gap-1">
+                                    <i class="bi bi-calendar-range"></i>
+                                    {{ $course->dateRangeLabel() }}
+                                </span>
+                            </td>
                             <td class="small text-muted">{{ $course->teacher?->full_name ?? '—' }}</td>
                             <td>
                                 <span class="badge text-bg-light border">{{ $course->members()->count() }}</span>
@@ -94,25 +106,37 @@
                                         <i class="bi bi-eye me-2"></i>Chi tiết
                                     </a>
 
-                                    {{-- Sửa: mở POPUP (modal) — không rời trang danh sách. --}}
-                                    <button class="dropdown-item" type="button"
-                                            data-teaching-course-edit
-                                            data-course="{{ json_encode([
-                                                'id' => $course->id,
-                                                'code' => $course->code,
-                                                'name' => $course->name,
-                                                'term' => $course->term,
-                                                'academic_year' => $course->academic_year,
-                                                'status' => $course->status,
-                                            ], JSON_HEX_APOS | JSON_HEX_QUOT) }}">
+                                    <a class="dropdown-item"
+                                       href="{{ route('organization.teaching-courses.edit', $course) }}">
                                         <i class="bi bi-pencil me-2"></i>Sửa
+                                    </a>
+
+                                    {{-- Thêm sinh viên: MỞ POPUP (modal) — có tìm kiếm + lọc lớp/khoa. --}}
+                                    <button class="dropdown-item" type="button"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#sap-enroll-modal"
+                                            data-enroll-course="{{ $course->id }}"
+                                            data-enroll-course-name="{{ $course->name }}"
+                                            data-enroll-url="{{ route('organization.teaching-courses.members.available', $course) }}"
+                                            data-enroll-store-url="{{ route('organization.teaching-courses.members.store', $course) }}">
+                                        <i class="bi bi-person-plus me-2"></i>Thêm sinh viên
                                     </button>
+
+                                    <form method="POST"
+                                          action="{{ route('organization.teaching-courses.destroy', $course) }}"
+                                          onsubmit="return confirm('Xoá khóa học \'{{ $course->name }}\'?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="dropdown-item text-danger" type="submit">
+                                            <i class="bi bi-trash me-2"></i>Xoá
+                                        </button>
+                                    </form>
                                 </x-action-menu>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center text-muted py-4">
+                            <td colspan="8" class="text-center text-muted py-4">
                                 Chưa có khóa học nào. Bấm <strong>Tạo khóa học</strong> để bắt đầu.
                             </td>
                         </tr>
@@ -121,101 +145,15 @@
             </table>
         </div>
 
-        @if ($courses->hasPages())
+        @if ($courses instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $courses->hasPages())
             <div class="sap-card-body border-top">
-                {{ $courses->links() }}
+                @if ($courses instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+                    {{ $courses->links() }}
+                @endif
             </div>
         @endif
     </div>
 
-    {{-- ============ MODAL: TẠO / SỬA KHÓA HỌC (POPUP) ============ --}}
-    @include('organization.teaching-courses.partials.form-modal')
+    {{-- ============ POPUP: THÊM SINH VIÊN VÀO KHÓA HỌC ============ --}}
+    @include('organization.teaching-courses.partials.enroll-modal')
 @endsection
-
-@push('scripts')
-    <script type="module">
-        // ---------------------------------------------------------------
-        // MODAL TẠO / SỬA KHÓA HỌC GIẢNG DẠY (POPUP)
-        // ---------------------------------------------------------------
-        const tcModal = document.getElementById('sap-teaching-course-modal');
-        const tcForm = document.getElementById('sap-teaching-course-form');
-        const tcTitle = document.getElementById('sap-teaching-course-modal-label');
-        const tcSubmit = document.getElementById('sap-teaching-course-submit');
-        const tcMethodEl = document.getElementById('sap-teaching-course-method');
-
-        const tcCodeEl = document.getElementById('mf_tc_code');
-        const tcNameEl = document.getElementById('mf_tc_name');
-        const tcTermEl = document.getElementById('mf_tc_term');
-        const tcYearEl = document.getElementById('mf_tc_year');
-        const tcStatusEl = document.getElementById('mf_tc_status');
-        const tcClassesEl = document.getElementById('mf_tc_classes');
-
-        const resetTcForm = () => {
-            if (tcForm) {
-                // KHÔNG dùng `form.reset()`: sau khi gán `_method = PUT`, thuộc tính
-                // `value` của input ẩn cũng bị đổi → `reset()` sẽ khôi phục "PUT".
-                tcForm.action = tcModal?.dataset.storeUrl || '';
-            }
-
-            if (tcMethodEl) tcMethodEl.value = '';
-            if (tcCodeEl) tcCodeEl.value = '';
-            if (tcNameEl) tcNameEl.value = '';
-            if (tcTermEl) tcTermEl.value = '';
-            if (tcYearEl) tcYearEl.value = '';
-            if (tcStatusEl) tcStatusEl.value = 'active';
-            if (tcClassesEl) {
-                Array.from(tcClassesEl.options).forEach((option) => { option.selected = false; });
-            }
-
-            if (tcTitle) tcTitle.textContent = 'Tạo khóa học';
-            if (tcSubmit) tcSubmit.innerHTML = '<i class="bi bi-check-lg me-1"></i>Tạo khóa học';
-        };
-
-        // Nút "Sửa" trong menu → mở modal (popup) thay vì rời trang.
-        document.querySelectorAll('[data-teaching-course-edit]').forEach((button) => {
-            button.addEventListener('click', () => {
-                if (! tcModal) {
-                    return;
-                }
-
-                const instance = window.bootstrap?.Modal?.getOrCreateInstance(tcModal);
-
-                instance?.show(button);
-            });
-        });
-
-        tcModal?.addEventListener('show.bs.modal', (event) => {
-            const trigger = event.relatedTarget;
-
-            resetTcForm();
-
-            if (! trigger?.dataset.course) {
-                return;
-            }
-
-            let data;
-
-            try {
-                data = JSON.parse(trigger.dataset.course);
-            } catch (error) {
-                return;
-            }
-
-            const template = tcModal.dataset.updateUrlTemplate || '';
-
-            if (tcForm) {
-                tcForm.action = template.replace('__COURSE_ID__', data.id);
-            }
-
-            if (tcMethodEl) tcMethodEl.value = 'PUT';
-            if (tcCodeEl) tcCodeEl.value = data.code ?? '';
-            if (tcNameEl) tcNameEl.value = data.name ?? '';
-            if (tcTermEl) tcTermEl.value = data.term ?? '';
-            if (tcYearEl) tcYearEl.value = data.academic_year ?? '';
-            if (tcStatusEl) tcStatusEl.value = data.status ?? 'active';
-
-            if (tcTitle) tcTitle.textContent = 'Sửa khóa học — ' + (data.name ?? '');
-            if (tcSubmit) tcSubmit.innerHTML = '<i class="bi bi-check-lg me-1"></i>Lưu thay đổi';
-        });
-    </script>
-@endpush

@@ -16,13 +16,12 @@ use App\Support\PermissionCatalog;
 $app = require_once __DIR__.'/../bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
-$roles = ['org-owner', 'org-admin', 'dept-head', 'instructor', 'student'];
+$roles = ['org-owner', 'org-admin', 'instructor', 'student'];
 
 // Quyền "giới hạn phạm vi dữ liệu" — hiển thị ○ thay vì ●.
 $limited = [
     'org-owner' => [],
     'org-admin' => [],
-    'dept-head' => ['organization.members.manage'],
     'instructor' => ['reports.view.department'],
     'student' => [],
 ];
@@ -52,8 +51,8 @@ foreach (array_keys(PermissionCatalog::PERMISSIONS) as $permission) {
     $matrix[] = $row;
 }
 
-$header = ['Permission', '`org-owner`', '`org-admin`', '`dept-head`', '`instructor`', '`student`'];
-$divider = ['---', '---', '---', '---', '---', '---'];
+$header = ['Permission', '`org-owner`', '`org-admin`', '`instructor`', '`student`'];
+$divider = ['---', '---', '---', '---', '---'];
 
 $lines = [];
 $lines[] = '| ' . implode(' | ', $header) . ' |';

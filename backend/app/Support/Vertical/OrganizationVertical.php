@@ -9,16 +9,16 @@ use App\Models\Organization;
  *
  * Hệ thống có 3 nhóm nghiệp vụ được mở cho đăng ký công khai:
  *
- *   1. Tổ chức chung  — doanh nghiệp, trung tâm đào tạo, tổ chức phi lợi nhuận…
- *   2. Trường Đại học — đại học, cao đẳng
- *   3. Trường phổ thông
+ * 1. Tổ chức chung  — doanh nghiệp, trung tâm đào tạo, tổ chức phi lợi nhuận…
+ * 2. Trường Đại học — đại học, cao đẳng
+ * 3. Trường phổ thông
  *
  * Mỗi loại tổ chức (`organizations.type`) ánh xạ về một vertical; vertical
  * quyết định nhãn hiển thị và các module được bật (Khóa học / Lớp học / Học kỳ).
  *
  * "Loại thành viên" đã được gộp vào vai trò (`roles.member_kind`) — vertical
  * không còn quyết định loại thành viên hay vai trò mặc định nữa.
- */
+*/
 final class OrganizationVertical
 {
     public const KEY_ORGANIZATION = 'organization';
@@ -31,7 +31,7 @@ final class OrganizationVertical
      * Map `organizations.type` → vertical key.
      *
      * @var array<string, string>
-     */
+    */
     private const TYPE_MAP = [
         Organization::TYPE_SCHOOL => self::KEY_SCHOOL,
         Organization::TYPE_UNIVERSITY => self::KEY_UNIVERSITY,
@@ -45,7 +45,7 @@ final class OrganizationVertical
      * Các loại tổ chức mở cho đăng ký công khai (3 lựa chọn).
      *
      * @return array<int, string>
-     */
+    */
     public static function registrationTypes(): array
     {
         return [
@@ -57,7 +57,7 @@ final class OrganizationVertical
 
     /**
      * Hồ sơ vertical của một tổ chức.
-     */
+    */
     public static function for(Organization $organization): VerticalProfile
     {
         return self::forType((string) $organization->type);
@@ -65,7 +65,7 @@ final class OrganizationVertical
 
     /**
      * Hồ sơ vertical theo loại tổ chức.
-     */
+    */
     public static function forType(?string $type): VerticalProfile
     {
         $key = self::TYPE_MAP[$type ?? ''] ?? self::KEY_ORGANIZATION;
@@ -79,7 +79,7 @@ final class OrganizationVertical
 
     /**
      * Vertical "Tổ chức chung" — doanh nghiệp / trung tâm đào tạo.
-     */
+    */
     public static function organization(): VerticalProfile
     {
         return new VerticalProfile(
@@ -98,10 +98,8 @@ final class OrganizationVertical
             hasClasses: false,
             hasTerms: false,
             departmentTypes: [
-                'faculty' => 'Phòng ban / Khối',
-                'department' => 'Bộ phận',
-                'division' => 'Ban / Chi nhánh',
-                'team' => 'Nhóm / Đội',
+                'faculty' => 'Phòng ban',
+                'major' => 'Ngành',
             ],
             courseTypes: [],
         );
@@ -109,7 +107,7 @@ final class OrganizationVertical
 
     /**
      * Vertical "Trường Đại học" — đại học / cao đẳng.
-     */
+    */
     public static function university(): VerticalProfile
     {
         return new VerticalProfile(
@@ -129,9 +127,7 @@ final class OrganizationVertical
             hasTerms: true,
             departmentTypes: [
                 'faculty' => 'Khoa',
-                'department' => 'Bộ môn',
-                'division' => 'Ban / Trung tâm',
-                'team' => 'Nhóm nghiên cứu',
+                'major' => 'Ngành',
             ],
             courseTypes: [
                 'subject' => 'Học phần',
@@ -143,7 +139,7 @@ final class OrganizationVertical
 
     /**
      * Vertical "Trường phổ thông".
-     */
+    */
     public static function school(): VerticalProfile
     {
         return new VerticalProfile(
@@ -163,9 +159,7 @@ final class OrganizationVertical
             hasTerms: true,
             departmentTypes: [
                 'faculty' => 'Khối',
-                'department' => 'Bộ môn',
-                'division' => 'Tổ chuyên môn',
-                'team' => 'Nhóm lớp',
+                'major' => 'Ngành',
             ],
             courseTypes: [
                 'subject' => 'Môn học',
@@ -175,7 +169,7 @@ final class OrganizationVertical
 
     /**
      * Nhãn hiển thị của loại tổ chức trong form đăng ký.
-     */
+    */
     public static function labelFor(?string $type): string
     {
         return match ($type) {
@@ -191,7 +185,7 @@ final class OrganizationVertical
 
     /**
      * Mô tả ngắn giúp người đăng ký hiểu loại tổ chức đang chọn.
-     */
+    */
     public static function descriptionFor(?string $type): string
     {
         return match (self::forType($type)->key) {
@@ -205,7 +199,7 @@ final class OrganizationVertical
      * Cấu hình mặc định (`settings_json`) của tổ chức mới theo vertical.
      *
      * @return array<string, mixed>
-     */
+    */
     public static function defaultSettings(?string $type): array
     {
         $vertical = self::forType($type);

@@ -135,6 +135,15 @@ export class GeoMap extends HTMLElement {
         }
     }
 
+    /**
+     * Bản đồ có thể nằm trong khối đang ẩn (ví dụ khối "Vị trí điểm danh"
+     * chỉ hiện khi bật phương thức GPS). Khi khối được hiện ra, Leaflet cần
+     * được báo lại kích thước để vẽ đúng (nếu không sẽ hiện vùng trắng).
+     */
+    refreshSize() {
+        this._map?.invalidateSize();
+    }
+
     _createMap() {
         const L = window.L;
 
@@ -336,21 +345,31 @@ export class GeoMap extends HTMLElement {
     setUser(user) {
         this._user = user;
 
-        if (!this._map || !user) {
+        if (! this._map) {
             this._pendingUser = user;
 
             return;
         }
 
-        const L = window.L;
-
+        // Xoá marker cũ TRƯỚC (kể cả khi không có user mới) để vị trí của
+        // thành viên trước đó không còn sót trên bản đồ.
         if (this._userMarker) {
             this._map.removeLayer(this._userMarker);
+            this._userMarker = null;
         }
 
         if (this._accuracyCircle) {
             this._map.removeLayer(this._accuracyCircle);
+            this._accuracyCircle = null;
         }
+
+        if (! user) {
+            this._pendingUser = null;
+
+            return;
+        }
+
+        const L = window.L;
 
         const position = [user.latitude, user.longitude];
 

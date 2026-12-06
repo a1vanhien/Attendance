@@ -14,9 +14,9 @@ use Illuminate\Validation\Rule;
 /**
  * Cấu hình phương thức điểm danh của tổ chức (Giai đoạn 3 — hạng mục 3.9).
  *
- * Mỗi tổ chức bật các phương thức: QR, khuôn mặt, GPS, thủ công.
+ * Mỗi tổ chức bật các phương thức: khuôn mặt, GPS, thủ công.
  * Phương thức mặc định được dùng khi tạo phiên mới.
- */
+*/
 class AttendanceMethodController extends Controller
 {
     use RedirectsToSettingsHub;
@@ -47,6 +47,8 @@ class AttendanceMethodController extends Controller
             'methods' => $methods,
             'faceMaxRetries' => self::faceMaxRetries($organization),
             'faceMaxRetriesLimit' => (int) config('attendance.face.max_retries_limit', 10),
+            'faceReviewThreshold' => self::faceReviewThreshold($organization),
+            'faceReviewThresholdLimit' => (int) config('attendance.face.review_threshold_limit', 10),
         ]);
     }
 
@@ -67,12 +69,22 @@ class AttendanceMethodController extends Controller
                 'min:0',
                 'max:'.(int) config('attendance.face.max_retries_limit', 10),
             ],
+            // Số lần khuôn mặt không khớp trước khi hỏi gửi yêu cầu xác nhận.
+            'face_review_threshold' => [
+                'nullable',
+                'integer',
+                'min:0',
+                'max:'.(int) config('attendance.face.review_threshold_limit', 10),
+            ],
         ], [
             'enabled.*.in' => 'Phương thức điểm danh không hợp lệ.',
             'default.in' => 'Phương thức mặc định không hợp lệ.',
             'face_max_retries.max' => 'Số lần nhận diện lại tối đa là '
                 .(int) config('attendance.face.max_retries_limit', 10).'.',
             'face_max_retries.min' => 'Số lần nhận diện lại không được âm.',
+            'face_review_threshold.max' => 'Ngưỡng yêu cầu xác nhận tối đa là '
+                .(int) config('attendance.face.review_threshold_limit', 10).'.',
+            'face_review_threshold.min' => 'Ngưỡng yêu cầu xác nhận không được âm.',
         ]);
 
         $enabled = array_values(array_intersect($data['enabled'] ?? [], $supported));
@@ -83,8 +95,9 @@ class AttendanceMethodController extends Controller
         }
 
         $faceMaxRetries = (int) ($data['face_max_retries'] ?? self::faceMaxRetries($organization));
+        $faceReviewThreshold = (int) ($data['face_review_threshold'] ?? self::faceReviewThreshold($organization));
 
-        DB::transaction(function () use ($organization, $supported, $enabled, $default, $faceMaxRetries): void {
+        DB::transaction(function () use ($organization, $supported, $enabled, $default, $faceMaxRetries, $faceReviewThreshold): void {
             foreach ($supported as $method) {
                 AttendanceMethod::query()->updateOrCreate(
                     [
@@ -95,7 +108,10 @@ class AttendanceMethodController extends Controller
                         'is_enabled' => in_array($method, $enabled, true),
                         'is_default' => $default !== null && $method === $default,
                         'config_json' => $method === 'face'
-                            ? ['max_retries' => $faceMaxRetries]
+                            ? [
+                                'max_retries' => $faceMaxRetries,
+                                'review_threshold' => $faceReviewThreshold,
+                            ]
                             : null,
                     ]
                 );
@@ -115,19 +131,27 @@ class AttendanceMethodController extends Controller
      *
      * Đọc từ cấu hình phương thức "face"; nếu chưa cấu hình thì lấy mặc định
      * trong `config/attendance.php`.
-     */
+    */
     public static function faceMaxRetries(Organization $organization): int
     {
         return AttendanceMethod::faceMaxRetries((int) $organization->getKey());
     }
 
     /**
+     * Số lần khuôn mặt không khớp trước khi hỏi thành viên gửi yêu cầu
+     * xác nhận thủ công cho giảng viên.
+    */
+    public static function faceReviewThreshold(Organization $organization): int
+    {
+        return AttendanceMethod::faceReviewThreshold((int) $organization->getKey());
+    }
+
+    /**
      * Nhãn tiếng Việt của phương thức điểm danh.
-     */
+    */
     public static function methodLabel(string $method): string
     {
         return match ($method) {
-            'qr' => 'Mã QR động',
             'face' => 'Khuôn mặt & liveness',
             'gps' => 'Vị trí GPS',
             'manual' => 'Thủ công',
@@ -137,11 +161,10 @@ class AttendanceMethodController extends Controller
 
     /**
      * Mô tả ngắn phương thức điểm danh.
-     */
+    */
     public static function methodDescription(string $method): string
     {
         return match ($method) {
-            'qr' => 'Mã QR là cổng vào phiên: chứa đường dẫn điểm danh có thời gian hiệu lực, thành viên quét bằng camera điện thoại.',
             'face' => 'Nhận diện khuôn mặt kết hợp kiểm tra liveness (Giai đoạn 4).',
             'gps' => 'Kiểm tra vị trí trong bán kính cho phép (Giai đoạn 5).',
             'manual' => 'Giảng viên đánh dấu trực tiếp, bắt buộc ghi lý do.',

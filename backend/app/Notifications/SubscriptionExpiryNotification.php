@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  * Kênh: `database` (hộp thư trong ứng dụng) + `mail`.
  *
  * Dùng cho cảnh báo trước hạn (7 / 3 / 1 ngày) và thông báo đã hết hạn.
- */
+*/
 class SubscriptionExpiryNotification extends Notification
 {
     use Queueable;
@@ -30,7 +30,7 @@ class SubscriptionExpiryNotification extends Notification
 
     /**
      * @return array<int, string>
-     */
+    */
     public function via(object $notifiable): array
     {
         return ['database', 'mail'];
@@ -38,7 +38,7 @@ class SubscriptionExpiryNotification extends Notification
 
     /**
      * @return array<string, mixed>
-     */
+    */
     public function toArray(object $notifiable): array
     {
         return [
@@ -79,7 +79,7 @@ class SubscriptionExpiryNotification extends Notification
 
     /**
      * Gửi cảnh báo tới một người dùng (kênh database + email).
-     */
+    */
     public static function sendTo(
         Subscription $subscription,
         int $userId,

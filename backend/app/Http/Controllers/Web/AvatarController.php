@@ -15,10 +15,10 @@ use Symfony\Component\HttpFoundation\Response;
  * Phục vụ ảnh đại diện.
  *
  * Ảnh nằm trên disk `local` (private) nên PHẢI qua route có kiểm soát:
- *  - `account.avatar`  — ảnh của chính người đang đăng nhập (chỉ cần `auth`).
- *  - `organization.members.avatar` — ảnh của thành viên khác, kiểm tra
- *    tenant + phạm vi xem thành viên (`MemberScope`).
- */
+ * - `account.avatar`  — ảnh của chính người đang đăng nhập (chỉ cần `auth`).
+ * - `organization.members.avatar` — ảnh của thành viên khác, kiểm tra
+ * tenant + phạm vi xem thành viên (`MemberScope`).
+*/
 class AvatarController extends Controller
 {
     public function __construct(
@@ -28,7 +28,7 @@ class AvatarController extends Controller
 
     /**
      * Ảnh đại diện của chính người đang đăng nhập.
-     */
+    */
     public function show(Request $request): BinaryFileResponse|Response
     {
         $user = $request->user();
@@ -47,7 +47,7 @@ class AvatarController extends Controller
 
     /**
      * Ảnh đại diện của một thành viên trong tổ chức.
-     */
+    */
     public function member(Request $request, OrganizationMember $member): BinaryFileResponse|Response
     {
         $user = $request->user();
@@ -77,7 +77,7 @@ class AvatarController extends Controller
 
     /**
      * Trả về file ảnh từ disk private.
-     */
+    */
     protected function file(string $path): BinaryFileResponse
     {
         $response = response()->file(Storage::disk('local')->path($path), [
@@ -90,7 +90,7 @@ class AvatarController extends Controller
 
     /**
      * Ảnh placeholder 1x1 (PNG trong suốt) khi chưa có avatar.
-     */
+    */
     protected function placeholder(): Response
     {
         $png = base64_decode(
@@ -105,7 +105,7 @@ class AvatarController extends Controller
 
     /**
      * Đoán mime type theo đuôi file.
-     */
+    */
     protected function mimeType(string $path): string
     {
         return match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {

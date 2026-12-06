@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
  *
  * Đây là model NỀN TẢNG — không mang global scope của tenant, vì bảng
  * `organizations` chính là nơi định nghĩa ranh giới tenant.
- */
+*/
 class Organization extends BaseModel
 {
     use HasFactory;
@@ -42,7 +42,7 @@ class Organization extends BaseModel
      * Gồm cả trường phổ thông, cao đẳng và đại học: cả ba đều có cùng
      * mô hình nghiệp vụ (quản trị → giáo viên → học sinh) nên dùng chung
      * một nhóm nhãn.
-     */
+    */
     public const TYPE_SCHOOL = 'school';
 
     public const TYPE_UNIVERSITY = 'university';
@@ -54,7 +54,7 @@ class Organization extends BaseModel
      *
      * Mô hình nghiệp vụ khác trường học: quản trị → quản lý/nhân sự →
      * nhân viên; không có Lớp học / Khóa học.
-     */
+    */
     public const TYPE_COMPANY = 'company';
 
     public const TYPE_TRAINING_CENTER = 'training_center';
@@ -65,7 +65,7 @@ class Organization extends BaseModel
      * Các loại tổ chức thuộc nhóm trường học.
      *
      * @return array<int, string>
-     */
+    */
     public static function schoolTypes(): array
     {
         return [self::TYPE_SCHOOL, self::TYPE_UNIVERSITY, self::TYPE_COLLEGE];
@@ -85,8 +85,6 @@ class Organization extends BaseModel
         'locale',
         'logo_path',
         'custom_domain',
-        'mfa_required',
-        'ip_whitelist',
         'max_login_sessions',
         'max_failed_logins',
         'lockout_minutes',
@@ -97,8 +95,6 @@ class Organization extends BaseModel
     {
         return [
             'settings_json' => 'array',
-            'ip_whitelist' => 'array',
-            'mfa_required' => 'boolean',
             // GĐ8 — mã hóa cột nhạy cảm (mã số thuế).
             'tax_code' => EncryptedAttribute::class,
             'approved_at' => 'datetime',
@@ -122,7 +118,7 @@ class Organization extends BaseModel
      * Các gói dịch vụ mà tổ chức đang đăng ký.
      *
      * @return HasMany<Subscription, $this>
-     */
+    */
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class);
@@ -132,7 +128,7 @@ class Organization extends BaseModel
      * Thành viên thuộc tổ chức.
      *
      * @return HasMany<OrganizationMember, $this>
-     */
+    */
     public function members(): HasMany
     {
         return $this->hasMany(OrganizationMember::class);
@@ -142,7 +138,7 @@ class Organization extends BaseModel
      * Hồ sơ mở rộng của tổ chức (settings, logo, liên hệ).
      *
      * @return HasOne<OrganizationProfile, $this>
-     */
+    */
     public function profile(): HasOne
     {
         return $this->hasOne(OrganizationProfile::class);
@@ -152,7 +148,7 @@ class Organization extends BaseModel
      * Hóa đơn của tổ chức.
      *
      * @return HasMany<Invoice, $this>
-     */
+    */
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
@@ -178,7 +174,7 @@ class Organization extends BaseModel
      * Danh sách loại tổ chức được hỗ trợ.
      *
      * @return array<int, string>
-     */
+    */
     public static function types(): array
     {
         return [
@@ -195,12 +191,12 @@ class Organization extends BaseModel
      * Loại tổ chức được mở cho đăng ký công khai.
      *
      * Hệ thống mở 3 lựa chọn cho người đăng ký:
-     *   - Tổ chức chung (doanh nghiệp / trung tâm đào tạo / tổ chức phi lợi nhuận)
-     *   - Trường Đại học (bao gồm cả cao đẳng)
-     *   - Trường phổ thông
+     * - Tổ chức chung (doanh nghiệp / trung tâm đào tạo / tổ chức phi lợi nhuận)
+     * - Trường Đại học (bao gồm cả cao đẳng)
+     * - Trường phổ thông
      *
      * @return array<int, string>
-     */
+    */
     public static function publicRegistrationTypes(): array
     {
         return OrganizationVertical::registrationTypes();
@@ -208,7 +204,7 @@ class Organization extends BaseModel
 
     /**
      * Hồ sơ vertical (nhóm nghiệp vụ) của tổ chức này.
-     */
+    */
     public function vertical(): VerticalProfile
     {
         return OrganizationVertical::for($this);
@@ -218,7 +214,7 @@ class Organization extends BaseModel
      * Tổ chức này có phải là trường học không?
      *
      * Trường học dùng mô hình 3 tầng: quản trị → giáo viên → học sinh.
-     */
+    */
     public function isSchool(): bool
     {
         return in_array($this->type, self::schoolTypes(), true);
@@ -226,7 +222,7 @@ class Organization extends BaseModel
 
     /**
      * Tổ chức này có thuộc nhóm giáo dục (trường học) không?
-     */
+    */
     public function isEducation(): bool
     {
         return $this->isSchool();
@@ -236,7 +232,7 @@ class Organization extends BaseModel
      * Cấu hình mặc định cho một tổ chức trường học mới.
      *
      * @return array<string, mixed>
-     */
+    */
     public static function defaultSchoolSettings(): array
     {
         return OrganizationVertical::defaultSettings(self::TYPE_SCHOOL);
@@ -246,7 +242,7 @@ class Organization extends BaseModel
      * Cấu hình mặc định theo loại tổ chức.
      *
      * @return array<string, mixed>
-     */
+    */
     public static function defaultSettingsFor(?string $type): array
     {
         return OrganizationVertical::defaultSettings($type);
@@ -256,7 +252,7 @@ class Organization extends BaseModel
      * Danh sách trạng thái tổ chức.
      *
      * @return array<int, string>
-     */
+    */
     public static function statuses(): array
     {
         return [
@@ -270,7 +266,7 @@ class Organization extends BaseModel
 
     /**
      * Nhãn tiếng Việt của loại tổ chức.
-     */
+    */
     public static function typeLabel(?string $type): string
     {
         return OrganizationVertical::labelFor($type);
@@ -278,7 +274,7 @@ class Organization extends BaseModel
 
     /**
      * Nhãn tiếng Việt của trạng thái.
-     */
+    */
     public static function statusLabel(?string $status): string
     {
         return match ($status) {
@@ -293,7 +289,7 @@ class Organization extends BaseModel
 
     /**
      * Tạo slug duy nhất từ tên tổ chức.
-     */
+    */
     public static function uniqueSlug(string $name): string
     {
         $base = Str::slug($name);

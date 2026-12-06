@@ -11,31 +11,89 @@
     @method('PUT')
     @include('organization.settings.partials.return-to')
 
-    <div class="mb-4">
-        <div class="form-check form-switch">
-            <input class="form-check-input" type="checkbox" role="switch"
-                   id="mfa_required" name="mfa_required" value="1"
-                   @checked(old('mfa_required', $organization->mfa_required))>
-            <label class="form-check-label" for="mfa_required">
-                <span class="d-block fw-medium">Bắt buộc xác thực 2 yếu tố (MFA)</span>
-                <span class="d-block small text-muted">
-                    Mọi thành viên phải bật ứng dụng xác thực trước khi dùng hệ thống.
-                </span>
-            </label>
-        </div>
-    </div>
+    {{--
+        KHÔNG có tuỳ chọn "bắt buộc 2FA" cho tổ chức.
 
-    <div class="mb-4">
-        <label for="ip_whitelist" class="form-label small fw-medium">Whitelist IP</label>
-        <textarea name="ip_whitelist" id="ip_whitelist" rows="4"
-                  class="form-control font-monospace @error('ip_whitelist') is-invalid @enderror"
-                  placeholder="203.0.113.10&#10;198.51.100.0/24">{{ old('ip_whitelist', is_array($organization->ip_whitelist) ? implode("\n", $organization->ip_whitelist) : '') }}</textarea>
-        <div class="form-text">
-            Mỗi dòng một địa chỉ IP hoặc dải CIDR. Để trống = cho phép mọi IP.
+        Mỗi thành viên TỰ QUYẾT ĐỊNH bật ứng dụng xác thực 2 yếu tố trong
+        trang cá nhân. Khi đã bật, mỗi lần đăng nhập đều phải nhập mã OTP —
+        đây là hành vi đúng của 2FA. Tổ chức KHÔNG ép buộc (vì khi đó thành viên
+        không đăng nhập được sẽ bị chặn khỏi hệ thống).
+    --}}
+
+    {{-- ============ CHỐNG GIAN LẬN — giới hạn thiết bị đăng nhập ============ --}}
+    <div class="sap-card mb-4">
+        <div class="sap-card-header">
+            <h2 class="sap-card-title">
+                <i class="bi bi-shield-exclamation me-1"></i>Chống gian lận — thiết bị đăng nhập
+            </h2>
         </div>
-        @error('ip_whitelist')
-            <div class="invalid-feedback">{{ $message }}</div>
-        @enderror
+        <div class="sap-card-body">
+            <form method="POST" action="{{ route('organization.settings.anti-fraud-policy') }}">
+                @csrf
+                @method('PUT')
+                @include('organization.settings.partials.return-to')
+
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" role="switch"
+                           id="single_device_login" name="single_device_login" value="1"
+                           @checked(old('single_device_login', $singleDeviceLogin ?? false))>
+                    <label class="form-check-label" for="single_device_login">
+                        <span class="d-block fw-medium">Chỉ cho đăng nhập trên một thiết bị</span>
+                        <span class="d-block small text-muted">
+                            Khi bật, tài khoản đăng nhập ở thiết bị thứ hai sẽ bị từ chối và
+                            phiên ở thiết bị cũ bị kết thúc. Áp dụng cho <strong>tất cả tài khoản</strong>
+                            của tổ chức — bao gồm giảng viên và quản trị viên — nhằm tránh
+                            việc đưa điện thoại cho người khác chấm điểm danh hộ.
+                        </span>
+                    </label>
+                </div>
+
+                <div class="mb-3" style="max-width: 280px;">
+                    <label for="max_login_devices" class="form-label small fw-medium">
+                        Số thiết bị đăng nhập đồng thời
+                    </label>
+                    <input type="number" name="max_login_devices" id="max_login_devices"
+                           min="0" max="20"
+                           value="{{ old('max_login_devices', $maxLoginDevices ?? 0) }}"
+                           class="form-control form-control-sm @error('max_login_devices') is-invalid @enderror">
+                    <div class="form-text">
+                        1 = chỉ một thiết bị · 0 = không giới hạn. Chỉ áp dụng khi bật
+                        chính sách ở trên.
+                    </div>
+                    @error('max_login_devices')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <button type="submit" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-check-lg me-1"></i>Lưu chính sách chống gian lận
+                </button>
+            </form>
+
+            {{-- Danh sách thiết bị đang hoạt động của tài khoản quản trị --}}
+            @if (! empty($activeDevices) && $activeDevices->isNotEmpty())
+                <hr class="my-3">
+
+                <h3 class="small fw-semibold mb-2">Thiết bị của bạn đang đăng nhập</h3>
+
+                <ul class="list-group list-group-flush small">
+                    @foreach ($activeDevices as $device)
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+                            <span>
+                                <i class="bi bi-phone me-1"></i>{{ $device->device_name ?? 'Thiết bị' }}
+                                <span class="text-muted">· {{ $device->platform ?? '—' }}</span>
+                                @if ($device->ip_address)
+                                    <span class="text-muted">· {{ $device->ip_address }}</span>
+                                @endif
+                            </span>
+                            <span class="text-muted text-nowrap">
+                                {{ $device->last_used_at?->diffForHumans() ?? '—' }}
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
     </div>
 
     <div class="row g-3">

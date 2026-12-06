@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * @extends Factory<Course>
- */
+*/
 class CourseFactory extends Factory
 {
     protected $model = Course::class;

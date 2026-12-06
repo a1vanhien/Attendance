@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Web\Member;
 
 use App\Http\Controllers\Controller;
-use App\Models\AttendanceRecord;
-use App\Models\ClassRoom;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Services\Attendance\MemberAttendanceStatsService;
@@ -14,7 +12,11 @@ use Illuminate\Support\Carbon;
 
 /**
  * Lịch sử điểm danh & thống kê cá nhân (GĐ6 — hạng mục 6.3).
- */
+ *
+ * Trang hiển thị theo dạng LỊCH THÁNG: mỗi ô là 1 ngày, tô màu theo trạng thái
+ * điểm danh. Không có bộ lọc / danh sách chi tiết — người dùng xem lịch là biết
+ * ngay ngày nào có mặt, ngày nào vắng, ngày nào đi muộn.
+*/
 class MemberHistoryController extends Controller
 {
     public function __construct(
@@ -26,56 +28,26 @@ class MemberHistoryController extends Controller
         $organization = $this->organization($request);
         $member = $this->member($request);
 
-        $from = $request->filled('from')
-            ? Carbon::parse($request->input('from'))->startOfDay()
-            : now()->subDays(29)->startOfDay();
+        // Tháng đang xem (mặc định = tháng hiện tại).
+        $month = $request->filled('month')
+            ? Carbon::parse($request->input('month'))->startOfMonth()
+            : now()->startOfMonth();
 
-        $to = $request->filled('to')
-            ? Carbon::parse($request->input('to'))->endOfDay()
-            : now()->endOfDay();
+        $calendar = $this->stats->calendar($member, $month);
 
-        $records = AttendanceRecord::query()
-            ->with(['session', 'session.class'])
-            ->where('organization_id', $organization->getKey())
-            ->where('member_id', $member->getKey())
-            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
-            ->when($request->filled('method'), fn ($query) => $query->where('method', $request->input('method')))
-            ->when($request->filled('class_id'), fn ($query) => $query->whereHas(
-                'session',
-                fn ($inner) => $inner->where('class_id', $request->input('class_id'))
-            ))
-            ->where(function ($query) use ($from, $to): void {
-                $query->whereBetween('checked_in_at', [$from, $to])
-                    ->orWhere(function ($inner) use ($from, $to): void {
-                        $inner->whereNull('checked_in_at')
-                            ->whereBetween('created_at', [$from, $to]);
-                    });
-            })
-            ->orderByDesc('checked_in_at')
-            ->orderByDesc('created_at')
-            ->paginate(config('attendance.per_page', 20))
-            ->withQueryString();
-
-        $summary = $this->stats->summary($member, $from, $to);
-        $series = $this->stats->dailySeries($member, 14);
-        $methods = $this->stats->methodBreakdown($member, $from, $to);
-
-        $classes = ClassRoom::query()
-            ->where('organization_id', $organization->getKey())
-            ->whereHas('members', fn ($query) => $query->where('organization_members.id', $member->getKey()))
-            ->orderBy('name')
-            ->get();
+        // Thống kê tổng quan của đúng tháng đang xem — lọc theo NGÀY PHIÊN
+        // để khớp với lịch (không lọc theo `checked_in_at`/`created_at`).
+        $summary = $this->stats->summaryBySessionDate(
+            $member,
+            $month->copy()->startOfMonth(),
+            $month->copy()->endOfMonth()
+        );
 
         return view('member.history.index', [
             'organization' => $organization,
             'member' => $member,
-            'records' => $records,
+            'calendar' => $calendar,
             'summary' => $summary,
-            'series' => $series,
-            'methods' => $methods,
-            'classes' => $classes,
-            'from' => $from,
-            'to' => $to,
         ]);
     }
 
@@ -87,7 +59,7 @@ class MemberHistoryController extends Controller
 
         $member = OrganizationMember::query()
             ->where('user_id', $user->getKey())
-            ->where('status', 'active')
+            ->whereIn('status', OrganizationMember::accessibleStatuses())
             ->first();
 
         abort_if($member === null, 403, 'Tài khoản của bạn chưa được liên kết với thành viên nào.');

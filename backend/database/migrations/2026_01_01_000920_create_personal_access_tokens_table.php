@@ -11,15 +11,15 @@ use Illuminate\Support\Facades\Schema;
  *
  * Sanctum dùng bảng này để lưu token API (`createToken`). Vì bảng không
  * tồn tại nên:
- *  - mọi lệnh gọi `createToken()` ném lỗi SQL,
- *  - xác thực Bearer token trên route `/api/v1/*` không hoạt động,
- *  - tính năng đăng nhập từ mobile/PWA (offline-first, PWA ở GĐ6) không
- *    dùng được.
+ * - mọi lệnh gọi `createToken()` ném lỗi SQL,
+ * - xác thực Bearer token trên route `/api/v1/*` không hoạt động,
+ * - tính năng đăng nhập từ mobile/PWA (offline-first, PWA ở GĐ6) không
+ * dùng được.
  *
  * Schema theo đúng chuẩn Laravel Sanctum (migrate mặc định):
- *   id, token (unique, 64 ký tự — sha256), name, abilities, expires_at,
- *   tokenable_id + tokenable_type (morph), timestamps.
- */
+ * id, token (unique, 64 ký tự — sha256), name, abilities, expires_at,
+ * tokenable_id + tokenable_type (morph), timestamps.
+*/
 return new class extends Migration
 {
     public function up(): void

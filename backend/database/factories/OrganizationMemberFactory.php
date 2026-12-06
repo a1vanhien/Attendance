@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * @extends Factory<OrganizationMember>
- */
+*/
 class OrganizationMemberFactory extends Factory
 {
     protected $model = OrganizationMember::class;
@@ -54,7 +54,7 @@ class OrganizationMemberFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'role_id' => \App\Models\Role::query()
-                ->where('slug', 'dept-head')
+                ->where('slug', 'org-admin')
                 ->value('id'),
         ]);
     }

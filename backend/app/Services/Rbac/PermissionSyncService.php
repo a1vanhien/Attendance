@@ -11,19 +11,19 @@ use Illuminate\Support\Facades\DB;
  *
  * Vì sao cần:
  * - Catalog permission nằm trong code (`PermissionCatalog::PERMISSIONS`) nhưng
- *   được gán cho role qua bảng `role_permission` — nếu DB thiếu một dòng
- *   permission thì mọi role sẽ "âm thầm" mất quyền đó: menu bị ẩn, route
- *   trả 403 dù code đã cấu hình đúng.
+ * được gán cho role qua bảng `role_permission` — nếu DB thiếu một dòng
+ * permission thì mọi role sẽ "âm thầm" mất quyền đó: menu bị ẩn, route
+ * trả 403 dù code đã cấu hình đúng.
  * - Khi thêm permission mới vào catalog, chạy `php artisan db:seed` trên môi
- *   trường production là không khả thi. Vì vậy catalog phải tự đồng bộ.
- */
+ * trường production là không khả thi. Vì vậy catalog phải tự đồng bộ.
+*/
 class PermissionSyncService
 {
     /**
      * Đảm bảo mọi permission trong catalog tồn tại trong DB.
      *
      * @return array{created: int, updated: int, total: int}
-     */
+    */
     public function sync(): array
     {
         $created = 0;
@@ -79,7 +79,7 @@ class PermissionSyncService
      * Dùng khi catalog thay đổi: permission mới phải được gán cho các role
      * hệ thống của các tổ chức đang tồn tại (kể cả tổ chức `pending` — vì
      * chủ tổ chức vừa đăng ký đã có thể đăng nhập ngay).
-     */
+    */
     public function syncAndResync(): array
     {
         $result = $this->sync();

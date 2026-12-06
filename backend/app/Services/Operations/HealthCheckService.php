@@ -12,18 +12,18 @@ use Throwable;
  * GĐ9 — hạng mục 9.8: kiểm tra sức khoẻ hệ thống (health check).
  *
  * Cung cấp 3 mức probe chuẩn Kubernetes / load balancer:
- *  - `/livez`  — tiến trình còn sống (liveness). KHÔNG gọi dependency.
- *  - `/readyz` — sẵn sàng nhận traffic (readiness). Kiểm tra DB + cache.
- *  - `/healthz` — kiểm tra đầy đủ (DB, cache, AI service, disk, queue).
+ * - `/livez`  — tiến trình còn sống (liveness). KHÔNG gọi dependency.
+ * - `/readyz` — sẵn sàng nhận traffic (readiness). Kiểm tra DB + cache.
+ * - `/healthz` — kiểm tra đầy đủ (DB, cache, AI service, disk, queue).
  *
  * Nguyên tắc: liveness KHÔNG được phụ thuộc dependency, nếu không sẽ khiến
  * orchestrator restart toàn bộ pod chỉ vì DB chậm.
- */
+*/
 class HealthCheckService
 {
     /**
      * Trạng thái tổng thể: ok | degraded | down.
-     */
+    */
     public const STATUS_OK = 'ok';
 
     public const STATUS_DEGRADED = 'degraded';
@@ -37,7 +37,7 @@ class HealthCheckService
      * "tiến trình còn chạy hay không".
      *
      * @return array<string, mixed>
-     */
+    */
     public function live(): array
     {
         return [
@@ -61,7 +61,7 @@ class HealthCheckService
      * mọi request đều cần.
      *
      * @return array<string, mixed>
-     */
+    */
     public function ready(): array
     {
         $checks = [];
@@ -82,7 +82,7 @@ class HealthCheckService
      * Health check đầy đủ.
      *
      * @return array<string, mixed>
-     */
+    */
     public function health(): array
     {
         $checks = [];
@@ -107,7 +107,7 @@ class HealthCheckService
      * Chỉ số vận hành (GĐ9-9.6).
      *
      * @return array<string, mixed>
-     */
+    */
     public function metrics(): array
     {
         try {
@@ -168,7 +168,7 @@ class HealthCheckService
      * Kiểm tra kết nối cơ sở dữ liệu.
      *
      * @return array<string, mixed>
-     */
+    */
     protected function checkDatabase(): array
     {
         $start = microtime(true);
@@ -194,7 +194,7 @@ class HealthCheckService
      * Kiểm tra cache store.
      *
      * @return array<string, mixed>
-     */
+    */
     protected function checkCache(): array
     {
         $start = microtime(true);
@@ -229,7 +229,7 @@ class HealthCheckService
      * Kiểm tra hàng đợi (job đang chờ xử lý).
      *
      * @return array<string, mixed>
-     */
+    */
     protected function checkQueue(): array
     {
         try {
@@ -259,7 +259,7 @@ class HealthCheckService
      * Kiểm tra dung lượng đĩa.
      *
      * @return array<string, mixed>
-     */
+    */
     protected function checkDisk(): array
     {
         try {
@@ -293,7 +293,7 @@ class HealthCheckService
      * Kiểm tra AI microservice (FastAPI).
      *
      * @return array<string, mixed>
-     */
+    */
     protected function checkAiService(): array
     {
         $url = rtrim((string) config('services.ai.url', env('AI_SERVICE_URL', '')), '/').'/health';
@@ -349,7 +349,7 @@ class HealthCheckService
      *
      * @param  array<string, array<string, mixed>>  $checks
      * @param  array<int, string>  $critical  các check bắt buộc phải ok
-     */
+    */
     protected function aggregateStatus(array $checks, array $critical): string
     {
         foreach ($critical as $name) {

@@ -10,12 +10,6 @@
                 Mọi cấu hình của <strong>{{ $organization->name }}</strong> gom trong một chỗ.
             </p>
         </div>
-
-        @if ($currentTab = collect($tabs)->firstWhere('key', $current))
-            <a href="{{ route($currentTab['full']) }}" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-box-arrow-up-right me-1"></i>Mở trang đầy đủ
-            </a>
-        @endif
     </div>
 
     {{-- Tabs --}}
@@ -48,6 +42,12 @@
                             @case('methods')
                                 Phương thức điểm danh
                                 @break
+                            @case('settings')
+                                Giới hạn & phạm vi lớp
+                                @break
+                            @case('departments')
+                                Cấu trúc: Khoa → Ngành → Lớp
+                                @break
                             @default
                                 Cơ cấu tổ chức
                         @endswitch
@@ -63,7 +63,7 @@
                         @include('organization.settings.partials.security')
                     @elseif ($current === 'methods')
                         @include('organization.settings.partials.methods')
-                    @else
+                    @elseif ($current === 'settings')
                         @include('organization.settings.partials.structure')
                     @endif
                 </div>
@@ -176,8 +176,8 @@
                         </ul>
                     </div>
                 </div>
-            @elseif ($current === 'structure')
-                {{-- Tab "Cấu trúc": liên kết tới các trang quản lý khác. --}}
+            @elseif ($current === 'settings')
+                {{-- Tab "Cài đặt": liên kết tới các trang quản lý khác. --}}
                 @php
                     $extraLinks = [
                         [

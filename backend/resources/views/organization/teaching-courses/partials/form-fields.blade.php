@@ -1,7 +1,6 @@
 {{--
     Các trường form khóa học giảng dạy — dùng chung cho:
       - Trang form riêng (`organization.teaching-courses.form`)
-      - Modal sửa/thêm trong danh sách (`organization.teaching-courses.partials.form-modal`)
 --}}
 <div class="row g-3">
     <div class="col-12 col-md-4">
@@ -25,25 +24,27 @@
         @enderror
     </div>
 
+    {{-- Khoảng ngày: thay cho "Học kỳ" + "Năm học" (chuỗi tự do, không lọc được). --}}
     <div class="col-12 col-md-4">
-        <label for="mf_tc_term" class="form-label small fw-medium">Học kỳ</label>
-        <input type="text" name="term" id="mf_tc_term" value="{{ old('term', $course?->term) }}"
-               class="form-control form-control-sm @error('term') is-invalid @enderror"
-               placeholder="VD: Học kỳ 1">
-        @error('term')
+        <label for="mf_tc_start_date" class="form-label small fw-medium">Ngày bắt đầu</label>
+        <input type="date" name="start_date" id="mf_tc_start_date"
+               value="{{ old('start_date', $course?->start_date?->format('Y-m-d')) }}"
+               class="form-control form-control-sm @error('start_date') is-invalid @enderror">
+        @error('start_date')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
+        <small class="text-muted">Ngày bắt đầu khóa học.</small>
     </div>
 
     <div class="col-12 col-md-4">
-        <label for="mf_tc_year" class="form-label small fw-medium">Năm học</label>
-        <input type="text" name="academic_year" id="mf_tc_year"
-               value="{{ old('academic_year', $course?->academic_year) }}"
-               class="form-control form-control-sm @error('academic_year') is-invalid @enderror"
-               placeholder="VD: 2026-2027">
-        @error('academic_year')
+        <label for="mf_tc_end_date" class="form-label small fw-medium">Ngày kết thúc</label>
+        <input type="date" name="end_date" id="mf_tc_end_date"
+               value="{{ old('end_date', $course?->end_date?->format('Y-m-d')) }}"
+               class="form-control form-control-sm @error('end_date') is-invalid @enderror">
+        @error('end_date')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
+        <small class="text-muted">Bỏ trống nếu chưa xác định.</small>
     </div>
 
     <div class="col-12 col-md-4">
@@ -59,28 +60,4 @@
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
     </div>
-
-    @if ($classes->isNotEmpty())
-        <div class="col-12">
-            <label for="mf_tc_classes" class="form-label small fw-medium">
-                Gom sinh viên từ lớp
-            </label>
-            <select name="classes[]" id="mf_tc_classes" multiple size="6"
-                    class="form-select form-select-sm @error('classes') is-invalid @enderror">
-                @foreach ($classes as $classroom)
-                    <option value="{{ $classroom->code }}"
-                            @selected(in_array($classroom->code, (array) old('classes', []), true))>
-                        {{ $classroom->name }} ({{ $classroom->code }})
-                    </option>
-                @endforeach
-            </select>
-            @error('classes')
-                <div class="invalid-feedback">{{ $message }}</div>
-            @enderror
-            <small class="text-muted">
-                Chọn nhiều lớp để gom sinh viên vào cùng khóa học. Giữ Ctrl (Windows) / Cmd (macOS) để chọn nhiều.
-                Sinh viên trùng lớp sẽ được gộp một lần.
-            </small>
-        </div>
-    @endif
 </div>

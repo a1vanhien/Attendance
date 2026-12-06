@@ -5,6 +5,7 @@ namespace App\Services\Attendance;
 use App\Models\AdjustmentAttachment;
 use App\Models\AdjustmentRequest;
 use App\Models\AttendanceRecord;
+use App\Models\ClassRoom;
 use App\Models\OrganizationMember;
 use App\Models\TeachingAssignment;
 use App\Models\User;
@@ -18,17 +19,17 @@ use Illuminate\Support\Str;
  * Quy trình yêu cầu điều chỉnh kết quả điểm danh (GĐ6 — hạng mục 6.4 & 6.5).
  *
  * Nguyên tắc:
- *  - Thành viên chỉ gửi yêu cầu cho **bản ghi của chính mình**.
- *  - Mỗi bản ghi chỉ có 1 yêu cầu đang chờ tại một thời điểm.
- *  - Bằng chứng lưu trên disk private, không public.
- *  - Khi duyệt: trạng thái `attendance_records` được cập nhật và ghi log
- *    vào `attendance_record_logs` (nguồn `adjustment`).
- */
+ * - Thành viên chỉ gửi yêu cầu cho   bản ghi của chính mình  .
+ * - Mỗi bản ghi chỉ có 1 yêu cầu đang chờ tại một thời điểm.
+ * - Bằng chứng lưu trên disk private, không public.
+ * - Khi duyệt: trạng thái `attendance_records` được cập nhật và ghi log
+ * vào `attendance_record_logs` (nguồn `adjustment`).
+*/
 class AdjustmentRequestService
 {
     /**
      * Các trạng thái điểm danh được phép yêu cầu điều chỉnh.
-     */
+    */
     public const ALLOWED_STATUSES = ['present', 'late', 'absent', 'excused'];
 
     public function __construct(
@@ -41,7 +42,7 @@ class AdjustmentRequestService
      * @param  array<string, mixed>  $data
      * @param  array<int, UploadedFile>  $attachments
      * @return array{ok: bool, message: string, code: string, request: ?AdjustmentRequest}
-     */
+    */
     public function submit(OrganizationMember $member, array $data, array $attachments = []): array
     {
         $requestedStatus = strtolower(trim((string) ($data['requested_status'] ?? '')));
@@ -103,12 +104,12 @@ class AdjustmentRequestService
      * Người duyệt đồng ý yêu cầu — cập nhật trạng thái bản ghi điểm danh.
      *
      * Giáo viên có thể duyệt đúng đề xuất của học sinh, HOẶC điều chỉnh
-     * sang một trạng thái khác (ví dụ học sinh đề xuất "chuyên cần" nhưng
+     * sang một trạng thái khác (ví dụ học sinh đề xuất "đúng giờ" nhưng
      * giáo viên xác nhận "đi muộn"). Khi điều chỉnh, trạng thái cuối cùng
      * được lưu ở `final_status`.
      *
      * @param  string|null  $finalStatus  trạng thái áp dụng thực tế
-     */
+    */
     public function approve(
         AdjustmentRequest $request,
         User $reviewer,
@@ -193,7 +194,7 @@ class AdjustmentRequestService
 
     /**
      * Người duyệt từ chối yêu cầu — không thay đổi bản ghi điểm danh.
-     */
+    */
     public function reject(AdjustmentRequest $request, User $reviewer, ?string $note = null): array
     {
         if (! $request->isPending()) {
@@ -225,7 +226,7 @@ class AdjustmentRequestService
 
     /**
      * Thành viên tự huỷ yêu cầu đang chờ.
-     */
+    */
     public function cancel(AdjustmentRequest $request, OrganizationMember $member): array
     {
         if ((int) $request->member_id !== (int) $member->getKey()) {
@@ -253,14 +254,24 @@ class AdjustmentRequestService
      * Lưu bằng chứng đính kèm lên disk private.
      *
      * @param  array<int, UploadedFile>  $attachments
+     * @throws \App\Exceptions\QuotaExceededException khi vượt hạn mức dung
+     *         lượng lưu trữ của gói dịch vụ.
      */
     public function storeAttachments(AdjustmentRequest $request, array $attachments): void
     {
         $disk = Storage::disk(config('attendance.adjustment.disk', 'local'));
 
+        $organization = $request->organization;
+
         foreach ($attachments as $file) {
             if (! $file instanceof UploadedFile || ! $file->isValid()) {
                 continue;
+            }
+
+            // Chặn vượt hạn mức dung lượng lưu trữ TRƯỚC khi ghi tệp.
+            if ($organization !== null) {
+                app(\App\Services\Subscription\StorageQuotaService::class)
+                    ->assertCanStore($organization, (int) $file->getSize());
             }
 
             $path = $file->store(
@@ -287,7 +298,7 @@ class AdjustmentRequestService
 
     /**
      * Bản ghi điểm danh thuộc về thành viên.
-     */
+    */
     protected function resolveRecord(OrganizationMember $member, int $recordId): ?AttendanceRecord
     {
         if ($recordId <= 0) {
@@ -306,9 +317,9 @@ class AdjustmentRequestService
      * Không gửi cho toàn bộ người có `adjustment.request.review` (sẽ spam
      * cả trường). Thay vào đó:
      *
-     *   - giáo viên phụ trách lớp của phiên điểm danh;
-     *   - quản trị tổ chức (người có `adjustment.request.view-all`).
-     */
+     * - giáo viên phụ trách lớp của phiên điểm danh;
+     * - quản trị tổ chức (người có `adjustment.request.view-all`).
+    */
     protected function notifyReviewers(AdjustmentRequest $request): void
     {
         $organizationId = (int) $request->organization_id;
@@ -324,24 +335,29 @@ class AdjustmentRequestService
      * Danh sách id người dùng cần nhận thông báo duyệt yêu cầu.
      *
      * @return array<int, int>
-     */
+    */
     protected function reviewerUserIds(AdjustmentRequest $request, int $organizationId): array
     {
         $ids = [];
 
-        // 1) Giáo viên phụ trách lớp của phiên điểm danh.
-        $classId = $request->record?->session?->class_id;
+        // 1) Giáo viên phụ trách LỚP CỦA SINH VIÊN trong yêu cầu (phiên
+        //    điểm danh không gắn lớp — danh sách tham gia chọn thủ công).
+        $memberId = $request->record?->member_id;
 
-        if ($classId !== null) {
+        if ($memberId !== null) {
+            $classIds = ClassRoom::query()
+                ->whereHas('members', fn ($query) => $query->where('organization_members.id', (int) $memberId))
+                ->pluck('classes.id');
+
             $memberIds = TeachingAssignment::query()
                 ->where('organization_id', $organizationId)
-                ->where('class_id', (int) $classId)
+                ->whereIn('class_id', $classIds)
                 ->pluck('member_id');
 
-            foreach ($memberIds as $memberId) {
+            foreach ($memberIds as $assignedMemberId) {
                 $userId = OrganizationMember::query()
                     ->where('organization_id', $organizationId)
-                    ->where('id', $memberId)
+                    ->where('id', $assignedMemberId)
                     ->value('user_id');
 
                 if ($userId !== null) {
@@ -368,7 +384,7 @@ class AdjustmentRequestService
 
     /**
      * Thông báo kết quả xét duyệt cho thành viên gửi yêu cầu.
-     */
+    */
     protected function notifyMember(AdjustmentRequest $request, string $outcome, ?string $note): void
     {
         $member = $request->member;
@@ -385,7 +401,7 @@ class AdjustmentRequestService
      * Danh sách id người dùng thuộc tổ chức và có quyền cụ thể.
      *
      * @return array<int, int>
-     */
+    */
     protected function userIdsWithPermission(int $organizationId, string $permission): array
     {
         return User::query()
@@ -400,7 +416,7 @@ class AdjustmentRequestService
 
     /**
      * Nhãn tiếng Việt của trạng thái điểm danh.
-     */
+    */
     protected function statusLabel(string $status): string
     {
         return AdjustmentRequest::attendanceStatusLabel($status);
@@ -408,7 +424,7 @@ class AdjustmentRequestService
 
     /**
      * @return array{ok: bool, message: string, code: string, request: null}
-     */
+    */
     protected function fail(string $message, string $code): array
     {
         return ['ok' => false, 'message' => $message, 'code' => $code, 'request' => null];

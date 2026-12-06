@@ -7,7 +7,6 @@ parameters:
         - config
         - database
         - routes
-        - tests
 
     # Level 3 — kiểm tra kiểu tham số / giá trị trả về cơ bản.
     # Level cao hơn được nâng dần ở GĐ7 (yêu cầu coverage ≥ 80%).

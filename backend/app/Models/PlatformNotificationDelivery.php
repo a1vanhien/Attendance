@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Vết gửi thông báo nền tảng tới một người dùng (GĐ8 — hạng mục 8.7).
- */
+*/
 class PlatformNotificationDelivery extends BaseModel
 {
     use HasFactory;

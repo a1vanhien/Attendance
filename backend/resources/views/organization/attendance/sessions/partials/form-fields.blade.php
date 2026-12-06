@@ -1,262 +1,182 @@
 {{--
-    Nội dung form phiên điểm danh — dùng chung cho:
-      - Trang form riêng (`organization.attendance.sessions.form`)
-      - Modal sửa/tạo trong danh sách (`organization.attendance.sessions.partials.form-modal`)
+    Nội dung form phiên điểm danh — DÙNG CHUNG cho cả 2 chế độ:
+      - Tạo phiên (mode = create)
+      - Sửa phiên  (mode = edit)
 
-    Biến cần có: $session, $classes, $methodOptions, $rosterClasses,
-                  $selectedParticipants, $fences, $sessionFencesJson, $vertical
-    Biến tuỳ chọn: $isModal (true khi nằm trong modal)
+    Biến cần có:
+      $session             (null khi tạo, model AttendanceSession khi sửa)
+      $methodOptions       (['face','gps','manual'])
+      $selectedParticipants (array<int, array{id, full_name}>)
 --}}
-<div class="row g-3">
-    <div class="col-12 col-xl-7">
-        <div class="sap-card">
-            <div class="sap-card-header">
-                <h2 class="sap-card-title">Thông tin phiên</h2>
-            </div>
+@php
+    $isEditing = $session !== null && $session->exists;
+    $selectedMethods = old('allowed_methods', $session?->allowed_methods ?? ['face', 'manual']);
+    $gpsEnabled = in_array('gps', (array) $selectedMethods, true);
+@endphp
 
+<div class="row g-3">
+    {{-- ================= THÔNG TIN PHIÊN ================= --}}
+    <div class="col-12 col-lg-7">
+        <div class="sap-card h-100">
             <div class="sap-card-body">
                 <div class="row g-3">
-                    <div class="col-12 col-md-8">
+                    <div class="col-12">
                         <label for="title" class="form-label small fw-medium">
                             Tiêu đề <span class="text-danger">*</span>
                         </label>
                         <input type="text" name="title" id="title"
                                value="{{ old('title', $session?->title) }}"
                                class="form-control @error('title') is-invalid @enderror" required
-                               placeholder="VD: Buổi học 01 - Lập trình hướng đối tượng">
+                               placeholder="VD: Buổi học 01 - Lập trình hướng đốiượng">
                         @error('title')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
 
-                    <div class="col-12 col-md-4">
-                        <label for="class_id" class="form-label small fw-medium">{{ $vertical->classLabel ?? 'Lớp học' }}</label>
-                        <select name="class_id" id="class_id"
-                                class="form-select @error('class_id') is-invalid @enderror">
-                            <option value="">— Không gắn lớp —</option>
-                            @foreach ($classes as $classroom)
-                                <option value="{{ $classroom->getKey() }}"
-                                        @selected((int) old('class_id', $session?->class_id) === $classroom->getKey())>
-                                    {{ $classroom->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('class_id')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <div class="col-12 col-md-4">
+                    <div class="col-6 col-md-3">
                         <label for="session_date" class="form-label small fw-medium">
                             Ngày <span class="text-danger">*</span>
                         </label>
                         <input type="date" name="session_date" id="session_date"
                                value="{{ old('session_date', $session?->session_date?->format('Y-m-d') ?? now()->format('Y-m-d')) }}"
-                               class="form-control @error('session_date') is-invalid @enderror" required>
+                               class="form-control form-control-sm @error('session_date') is-invalid @enderror" required>
                         @error('session_date')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
 
-                    <div class="col-12 col-md-4">
+                    <div class="col-6 col-md-3">
                         <label for="start_time" class="form-label small fw-medium">
                             Bắt đầu <span class="text-danger">*</span>
                         </label>
                         <input type="datetime-local" name="start_time" id="start_time"
                                value="{{ old('start_time', $session?->start_time?->format('Y-m-d\TH:i') ?? now()->format('Y-m-d\TH:i')) }}"
-                               class="form-control @error('start_time') is-invalid @enderror" required>
+                               class="form-control form-control-sm @error('start_time') is-invalid @enderror" required>
                         @error('start_time')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
 
-                    <div class="col-12 col-md-4">
+                    <div class="col-6 col-md-3">
                         <label for="end_time" class="form-label small fw-medium">Kết thúc</label>
                         <input type="datetime-local" name="end_time" id="end_time"
                                value="{{ old('end_time', $session?->end_time?->format('Y-m-d\TH:i')) }}"
-                               class="form-control @error('end_time') is-invalid @enderror">
+                               class="form-control form-control-sm @error('end_time') is-invalid @enderror">
                         @error('end_time')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
 
-                    <div class="col-12 col-md-4">
+                    <div class="col-6 col-md-3">
                         <label for="late_after_minutes" class="form-label small fw-medium">
-                            Sau phút thứ tính là muộn
+                            Muộn sau (phút)
                         </label>
                         <input type="number" name="late_after_minutes" id="late_after_minutes"
                                value="{{ old('late_after_minutes', $session?->late_after_minutes ?? config('attendance.session.default_late_after_minutes')) }}"
-                               class="form-control @error('late_after_minutes') is-invalid @enderror"
+                               class="form-control form-control-sm @error('late_after_minutes') is-invalid @enderror"
                                min="0" max="240">
                         @error('late_after_minutes')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
 
-                    <div class="col-12 col-md-4">
-                        <label for="qr_ttl_seconds" class="form-label small fw-medium">
-                            Chu kỳ xoay mã QR (giây)
-                        </label>
-                        <input type="number" name="qr_ttl_seconds" id="qr_ttl_seconds"
-                               value="{{ old('qr_ttl_seconds', $session?->qr_ttl_seconds ?? config('attendance.qr.ttl_seconds')) }}"
-                               class="form-control @error('qr_ttl_seconds') is-invalid @enderror"
-                               min="15" max="60">
-                        <div class="form-text">
-                            Mã trên màn hình được làm mới mỗi chu kỳ này.
-                            Đường dẫn trong mã có thời gian hiệu lực
-                            <strong>{{ (int) config('attendance.qr.link_ttl_seconds', 300) }} giây</strong>
-                            (tối đa {{ (int) config('attendance.qr.link_max_ttl_minutes', 30) }} phút
-                            hoặc tới khi phiên kết thúc).
-                        </div>
-                        @error('qr_ttl_seconds')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
+                    {{-- Phương thức điểm danh --}}
                     <div class="col-12">
-                        <label class="form-label small fw-medium">Phương thức điểm danh</label>
-                        <div class="row g-2">
+                        <label class="form-label small fw-medium d-block mb-1">
+                            Phương thức điểm danh <span class="text-danger">*</span>
+                        </label>
+
+                        <div class="d-flex flex-wrap gap-3" id="sap-method-options">
                             @foreach ($methodOptions as $method)
-                                <div class="col-6 col-md-3">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox"
-                                               name="allowed_methods[]" value="{{ $method }}"
-                                               id="method_{{ $method }}"
-                                               @checked(in_array($method, old('allowed_methods', $session?->allowed_methods ?? ['qr', 'manual']), true))>
-                                        <label class="form-check-label small" for="method_{{ $method }}">
-                                            {{ \App\Http\Controllers\Web\Organization\AttendanceMethodController::methodLabel($method) }}
-                                        </label>
-                                    </div>
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="allowed_methods[]" value="{{ $method }}"
+                                           id="method_{{ $method }}"
+                                           data-method="{{ $method }}"
+                                           @checked(in_array($method, (array) $selectedMethods, true))>
+                                    <label class="form-check-label small" for="method_{{ $method }}">
+                                        {{ \App\Http\Controllers\Web\Organization\AttendanceMethodController::methodLabel($method) }}
+                                    </label>
                                 </div>
                             @endforeach
                         </div>
+
                         @error('allowed_methods')
                             <div class="text-danger small mt-1">{{ $message }}</div>
                         @enderror
-                        <div class="form-text">
-                            Chỉ cần tick các phương thức được phép. Hệ thống tự suy ra
-                            yêu cầu khuôn mặt / vị trí GPS từ danh sách này.
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
 
-        {{-- ---------------- Danh sách tham gia (đa lớp) ---------------- --}}
-        <div class="sap-card mt-3">
-            <div class="sap-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <h2 class="sap-card-title mb-0">
-                    <i class="bi bi-people me-1"></i>Danh sách tham gia
-                </h2>
-                <span class="badge text-bg-light border" id="sap-roster-count">
-                    Đã chọn: {{ count($selectedParticipants ?? []) }} sinh viên
-                </span>
-            </div>
-
-            <div class="sap-card-body">
-                <p class="small text-muted">
-                    Chọn <strong>nhiều lớp</strong> → hệ thống gom sinh viên của tất cả
-                    các lớp đó. Sinh viên học ở nhiều lớp sẽ được tính
-                    <strong>một lần duy nhất</strong>.
-                </p>
-
-                <div class="row g-3">
-                    <div class="col-12 col-md-5">
-                        <label class="form-label small fw-medium" for="sap-roster-classes">
-                            Lớp tham gia
-                        </label>
-
-                        @if ($rosterClasses->isEmpty())
-                            <div class="alert alert-light border small mb-0">
-                                Bạn không có lớp nào trong phạm vi được phép.
-                            </div>
-                        @else
-                            <div class="border rounded p-2" style="max-height: 260px; overflow-y: auto;">
-                                @foreach ($rosterClasses as $rosterClass)
-                                    <div class="form-check">
-                                        <input class="form-check-input roster-class-checkbox"
-                                               type="checkbox" value="{{ $rosterClass->getKey() }}"
-                                               id="roster-class-{{ $rosterClass->getKey() }}">
-                                        <label class="form-check-label small"
-                                               for="roster-class-{{ $rosterClass->getKey() }}">
-                                            {{ $rosterClass->name }}
-                                            @if ($rosterClass->code)
-                                                <span class="text-muted">({{ $rosterClass->code }})</span>
-                                            @endif
-                                        </label>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
-
-                        <div class="mt-2">
-                            <input type="search" class="form-control form-control-sm"
-                                   id="sap-roster-search" placeholder="Tìm sinh viên theo tên hoặc mã…">
+                        <div class="text-danger small mt-1 d-none" id="sap-method-error">
+                            Phải chọn ít nhất một phương thức điểm danh.
                         </div>
                     </div>
 
-                    <div class="col-12 col-md-7">
-                        <label class="form-label small fw-medium">
-                            Sinh viên tham gia
-                        </label>
+                    {{-- Danh sách tham gia --}}
+                    <div class="col-12">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                            <label class="form-label small fw-medium mb-0">
+                                <i class="bi bi-people me-1"></i>Danh sách tham gia
+                                <span class="badge text-bg-light border ms-1" id="sap-roster-count">
+                                    {{ count($selectedParticipants ?? []) }}
+                                </span>
+                            </label>
 
-                        <div class="border rounded p-2" id="sap-roster-list"
-                             style="max-height: 300px; overflow-y: auto;">
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#sap-participant-picker-modal"
+                                        data-picker-mode="pick"
+                                        data-enroll-url="{{ route('organization.attendance.sessions.participants') }}"
+                                        data-enroll-store-url="{{ route('organization.attendance.sessions.store') }}"
+                                        data-enroll-course-name="Phiên điểm danh">
+                                    <i class="bi bi-person-plus me-1"></i>Thêm sinh viên
+                                </button>
+
+                                <button type="button" class="btn btn-sm btn-outline-secondary d-none"
+                                        id="sap-roster-clear">
+                                    <i class="bi bi-x-circle me-1"></i>Bỏ chọn
+                                </button>
+                            </div>
+                        </div>
+
+                        {{-- Danh sách sinh viên đã chọn --}}
+                        <div class="border rounded p-2 bg-body-tertiary"
+                             id="sap-roster-list"
+                             style="max-height: 180px; overflow-y: auto;">
                             <p class="text-muted small mb-0" id="sap-roster-empty">
-                                Chọn ít nhất một lớp để xem danh sách sinh viên.
+                                Chưa chọn sinh viên nào.
                             </p>
                         </div>
 
-                        <div class="d-flex gap-2 mt-2">
-                            <button type="button" class="btn btn-sm btn-outline-secondary"
-                                    id="sap-roster-select-all">
-                                <i class="bi bi-check2-all me-1"></i>Chọn tất cả
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary"
-                                    id="sap-roster-clear">
-                                <i class="bi bi-x-circle me-1"></i>Bỏ chọn
-                            </button>
-                        </div>
+                        {{-- Input ẩn chứa danh sách id sinh viên đã chọn.
+                             Danh sách được dựng lại bởi JS (`syncRosterInputs`) nên
+                             không cần render sẵn ở server. --}}
+                        <div id="sap-roster-inputs"></div>
                     </div>
-                </div>
-
-                {{-- Input ẩn chứa danh sách id sinh viên đã chọn --}}
-                <div id="sap-roster-inputs">
-                    @foreach (($selectedParticipants ?? []) as $selectedMemberId)
-                        <input type="hidden" name="participant_ids[]" value="{{ $selectedMemberId }}">
-                    @endforeach
                 </div>
             </div>
         </div>
     </div>
 
-    {{-- ---------------- Vị trí điểm danh (bản đồ) ---------------- --}}
-    <div class="col-12 col-xl-5">
-        <div class="sap-card">
-            <div class="sap-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <h2 class="sap-card-title mb-0">
-                    <i class="bi bi-map me-1"></i>Vị trí điểm danh
-                </h2>
-                <span class="badge text-bg-light border" id="sap-session-map-status">
-                    Chưa đặt vị trí
-                </span>
-            </div>
-
+    {{-- ================= VỊ TRÍ ĐIỂM DANH (chỉ khi bật GPS) ================= --}}
+    <div class="col-12 col-lg-5">
+        <div class="sap-card h-100 d-none" id="sap-gps-block">
             <div class="sap-card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <label class="form-label small fw-medium mb-0">
+                        <i class="bi bi-map me-1"></i>Vị trí điểm danh
+                    </label>
+                    <span class="badge text-bg-light border" id="sap-session-map-status">
+                        Chưa đặt vị trí
+                    </span>
+                </div>
+
                 <geo-map id="sap-session-map"
                          mode="picker"
-                         height="380px"
-                         center-lat="{{ old('gps_latitude', $session?->gps_latitude) ?? $fences->first()?->latitude ?? 10.8231 }}"
-                         center-lon="{{ old('gps_longitude', $session?->gps_longitude) ?? $fences->first()?->longitude ?? 106.6297 }}"
-                         fences="{{ $sessionFencesJson }}"></geo-map>
+                         height="260px"
+                         center-lat="{{ old('gps_latitude', $session?->gps_latitude) ?? 10.8231 }}"
+                         center-lon="{{ old('gps_longitude', $session?->gps_longitude) ?? 106.6297 }}"></geo-map>
 
-                <p class="small text-muted mt-2 mb-0">
-                    <i class="bi bi-cursor me-1"></i>
-                    Bấm trên bản đồ để đặt tâm vùng điểm danh riêng cho phiên này.
-                    Kéo marker để tinh chỉnh.
-                </p>
-
-                <div class="mt-3">
+                <div class="mt-2">
                     <label class="form-label small fw-medium d-flex justify-content-between" for="sap-session-radius">
                         <span>Bán kính vùng điểm danh</span>
                         <strong id="sap-session-radius-value">
@@ -289,16 +209,15 @@
                     </div>
                 </div>
 
-                <div class="d-flex flex-wrap gap-2 mt-3">
-                    <button class="btn btn-sm btn-outline-primary" type="button" id="sap-session-current">
-                        <i class="bi bi-crosshair me-1"></i>Dùng vị trí hiện tại
-                    </button>
+                {{-- Bật phương thức GPS mà chưa có toạ độ → bắt buộc phải chọn vị trí. --}}
+                <div class="text-danger small mt-1 d-none" id="sap-gps-error">
+                    Phương thức điểm danh GPS yêu cầu phải chọn vị trí điểm danh.
+                </div>
 
-                    @if ($fences->isNotEmpty())
-                        <button class="btn btn-sm btn-outline-secondary" type="button" id="sap-session-use-fence">
-                            <i class="bi bi-geo-alt me-1"></i>Dùng vị trí đã cấu hình
-                        </button>
-                    @endif
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button class="btn btn-sm btn-outline-primary" type="button" id="sap-session-current">
+                        <i class="bi bi-crosshair me-1"></i>Vị trí hiện tại
+                    </button>
 
                     <button class="btn btn-sm btn-outline-secondary" type="button" id="sap-session-clear">
                         <i class="bi bi-x-circle me-1"></i>Bỏ vị trí
@@ -311,34 +230,24 @@
                 @error('gps_longitude')
                     <div class="text-danger small mt-2">{{ $message }}</div>
                 @enderror
-
-                <div class="alert alert-light border small mt-3 mb-0">
-                    <i class="bi bi-info-circle me-1"></i>
-                    Nếu phiên <strong>không có toạ độ</strong>, thành viên sẽ được điểm danh
-                    theo <strong>vị trí điểm danh đã cấu hình</strong> của tổ chức.
-                </div>
             </div>
         </div>
     </div>
 </div>
 
-<div class="d-flex flex-wrap gap-2 mt-4">
-    <button type="submit" class="btn btn-primary">
-        <i class="bi bi-check-lg me-1"></i>{{ ($session && $session->exists) ? 'Lưu thay đổi' : 'Tạo phiên' }}
+<div class="d-flex flex-wrap gap-2 mt-3">
+    <button type="submit" class="btn btn-primary btn-sm">
+        <i class="bi bi-check-lg me-1"></i>{{ $isEditing ? 'Lưu thay đổi' : 'Tạo phiên' }}
     </button>
 
-    @if ($isModal ?? false)
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Huỷ</button>
-    @else
-        <a href="{{ route('organization.attendance.sessions.index') }}" class="btn btn-outline-secondary">Huỷ</a>
-    @endif
+    <a href="{{ route('organization.attendance.sessions.index') }}" class="btn btn-outline-secondary btn-sm">Huỷ</a>
 
-    @unless ($session && $session->exists)
+    @unless ($isEditing)
         <div class="form-check ms-2 align-self-center">
             <input class="form-check-input" type="checkbox" name="start_now" value="1"
                    id="start_now" @checked(old('start_now'))>
             <label class="form-check-label small" for="start_now">
-                <i class="bi bi-play-circle me-1"></i>Tạo &amp; mở phiên ngay
+                <i class="bi bi-play-circle me-1"></i>Tạo &amp; mở ngay
             </label>
         </div>
     @endunless

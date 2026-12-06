@@ -11,31 +11,18 @@
                     <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách khóa học
                 </a>
                 · <code>{{ $course->code }}</code>
-                @if ($course->term)
-                    · {{ $course->term }}
-                @endif
-                @if ($course->academic_year)
-                    · {{ $course->academic_year }}
+                @if ($course->start_date)
+                    · {{ $course->dateRangeLabel() }}
                 @endif
             </p>
         </div>
 
         <div class="d-flex gap-2">
-            {{-- Sửa: mở POPUP (modal) — không rời trang chi tiết. --}}
-            <button type="button" class="btn btn-outline-secondary btn-sm"
-                    data-bs-toggle="modal"
-                    data-bs-target="#sap-teaching-course-modal"
-                    data-teaching-course-edit
-                    data-course="{{ json_encode([
-                        'id' => $course->id,
-                        'code' => $course->code,
-                        'name' => $course->name,
-                        'term' => $course->term,
-                        'academic_year' => $course->academic_year,
-                        'status' => $course->status,
-                    ], JSON_HEX_APOS | JSON_HEX_QUOT) }}">
+            {{-- Sửa: trang riêng (KHÔNG popup). --}}
+            <a href="{{ route('organization.teaching-courses.edit', $course) }}"
+               class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-pencil me-1"></i>Sửa
-            </button>
+            </a>
             <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#new-session">
                 <i class="bi bi-calendar-plus me-1"></i>Mở phiên điểm danh
             </button>
@@ -48,12 +35,16 @@
                 <div class="sap-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h2 class="sap-card-title mb-0">Sinh viên trong khóa học ({{ $members->count() }})</h2>
 
-                    @if ($classes->isNotEmpty())
-                        <button class="btn btn-sm btn-outline-primary" type="button"
-                                data-bs-toggle="modal" data-bs-target="#enroll-modal">
-                            <i class="bi bi-person-plus me-1"></i>Gán sinh viên từ lớp
-                        </button>
-                    @endif
+                    {{-- Thêm sinh viên: MỞ POPUP (modal) — có tìm kiếm + lọc lớp/khoa. --}}
+                    <button class="btn btn-sm btn-outline-primary" type="button"
+                            data-bs-toggle="modal"
+                            data-bs-target="#sap-enroll-modal"
+                            data-enroll-course="{{ $course->id }}"
+                            data-enroll-course-name="{{ $course->name }}"
+                            data-enroll-url="{{ route('organization.teaching-courses.members.available', $course) }}"
+                            data-enroll-store-url="{{ route('organization.teaching-courses.members.store', $course) }}">
+                        <i class="bi bi-person-plus me-1"></i>Thêm sinh viên
+                    </button>
                 </div>
 
                 <div class="table-responsive">
@@ -85,7 +76,7 @@
                                         <x-action-menu id="teaching-course-member-{{ $member->id }}">
                                             <form method="POST"
                                                   action="{{ route('organization.teaching-courses.members.destroy', [$course, $member]) }}"
-                                                  onsubmit="return confirm('Gỡ \'{{ $member->full_name }}\' khỏi khóa học?');"
+                                                  onsubmit="return confirm('Gỡ \'{{ $member->full_name }}\' khỏi khóa học?');">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button class="dropdown-item text-danger" type="submit">
@@ -98,7 +89,7 @@
                             @empty
                                 <tr>
                                     <td colspan="5" class="text-center text-muted py-4">
-                                        Khóa học chưa có sinh viên. Bấm <strong>Gán sinh viên từ lớp</strong> để thêm.
+                                        Khóa học chưa có sinh viên. Bấm <strong>Thêm sinh viên</strong> để thêm.
                                     </td>
                                 </tr>
                             @endforelse
@@ -121,11 +112,11 @@
                         <dt class="col-5 text-muted fw-normal">Giảng viên</dt>
                         <dd class="col-7">{{ $course->teacher?->full_name ?? '—' }}</dd>
 
-                        <dt class="col-5 text-muted fw-normal">Học kỳ</dt>
-                        <dd class="col-7">{{ $course->term ?? '—' }}</dd>
+                        <dt class="col-5 text-muted fw-normal">Ngày bắt đầu</dt>
+                        <dd class="col-7">{{ $course->start_date?->format('d/m/Y') ?? '—' }}</dd>
 
-                        <dt class="col-5 text-muted fw-normal">Năm học</dt>
-                        <dd class="col-7">{{ $course->academic_year ?? '—' }}</dd>
+                        <dt class="col-5 text-muted fw-normal">Ngày kết thúc</dt>
+                        <dd class="col-7">{{ $course->end_date?->format('d/m/Y') ?? '—' }}</dd>
 
                         <dt class="col-5 text-muted fw-normal">Trạng thái</dt>
                         <dd class="col-7 mb-0">{{ \App\Models\TeachingCourse::statusLabel($course->status) }}</dd>
@@ -137,7 +128,6 @@
                 <div class="sap-card-header">
                     <h2 class="sap-card-title">Phiên điểm danh ({{ $course->sessions->count() }})</h2>
                 </div>
-
                 <div class="list-group list-group-flush">
                     @forelse ($course->sessions->sortByDesc('session_date') as $session)
                         <a href="{{ route('organization.attendance.sessions.show', $session) }}"
@@ -172,55 +162,12 @@
         </div>
     </div>
 
-    {{-- Modal: gán sinh viên từ lớp --}}
-    <div class="modal fade" id="enroll-modal" tabindex="-1" aria-hidden="true" aria-labelledby="enroll-modal-label">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <form method="POST" action="{{ route('organization.teaching-courses.members.store', $course) }}">
-                    @csrf
-
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="enroll-modal-label">Gán sinh viên từ lớp</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
-                    </div>
-
-                    <div class="modal-body">
-                        <p class="small text-muted">
-                            Chọn một hoặc nhiều lớp — sinh viên của các lớp đã chọn sẽ được thêm vào khóa học
-                            (sinh viên trùng lớp chỉ được thêm một lần).
-                        </p>
-
-                        @forelse ($classes as $classroom)
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="classes[]"
-                                       value="{{ $classroom->code }}"
-                                       id="enroll-class-{{ $classroom->id }}">
-                                <label class="form-check-label" for="enroll-class-{{ $classroom->id }}">
-                                    {{ $classroom->name }}
-                                    <span class="text-muted small">({{ $classroom->code }})</span>
-                                </label>
-                            </div>
-                        @empty
-                            <p class="text-muted small mb-0">
-                                Bạn chưa được phân công lớp nào. Liên hệ quản trị tổ chức để được gán lớp phụ trách.
-                            </p>
-                        @endforelse
-                    </div>
-
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Huỷ</button>
-                        <button type="submit" class="btn btn-primary" @disabled($classes->isEmpty())>
-                            <i class="bi bi-check-lg me-1"></i>Thêm vào khóa học
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
+    {{-- ============ POPUP: THÊM SINH VIÊN VÀO KHÓA HỌC ============ --}}
+    @include('organization.teaching-courses.partials.enroll-modal')
 
     {{-- Modal: mở phiên điểm danh --}}
     <div class="modal fade" id="new-session" tabindex="-1" aria-hidden="true" aria-labelledby="new-session-label">
-        <div class="modal-dialog modal-lg">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <form method="POST" action="{{ route('organization.teaching-courses.sessions.store', $course) }}">
                     @csrf
@@ -290,20 +237,25 @@
                             </div>
 
                             <div class="col-12">
-                                <label class="form-label small fw-medium">Phương thức điểm danh</label>
+                                <label class="form-label small fw-medium d-block">
+                                    Phương thức điểm danh <span class="text-danger">*</span>
+                                </label>
                                 <div class="d-flex flex-wrap gap-3">
                                     @foreach ($methodOptions as $method)
                                         @continue(! $availableMethods->contains($method))
                                         <div class="form-check">
                                             <input class="form-check-input" type="checkbox" name="allowed_methods[]"
                                                    value="{{ $method }}" id="method-{{ $method }}"
-                                                   @checked(in_array($method, ['qr', 'manual'], true))>
+                                                   @checked(in_array($method, ['face', 'manual'], true))>
                                             <label class="form-check-label small" for="method-{{ $method }}">
                                                 {{ \App\Models\AttendanceMethod::methodLabel($method) }}
                                             </label>
                                         </div>
                                     @endforeach
                                 </div>
+                                @error('allowed_methods')
+                                    <div class="text-danger small mt-1">{{ $message }}</div>
+                                @enderror
                             </div>
 
                             <div class="col-12">
@@ -332,78 +284,4 @@
             </div>
         </div>
     </div>
-
-    {{-- ============ MODAL: SỬA KHÓA HỌC (POPUP) ============ --}}
-    @include('organization.teaching-courses.partials.form-modal')
 @endsection
-
-@push('scripts')
-    <script type="module">
-        // Nút "Sửa" → mở modal (popup) thay vì rời trang.
-        const tcModal = document.getElementById('sap-teaching-course-modal');
-        const tcForm = document.getElementById('sap-teaching-course-form');
-        const tcTitle = document.getElementById('sap-teaching-course-modal-label');
-        const tcSubmit = document.getElementById('sap-teaching-course-submit');
-        const tcMethodEl = document.getElementById('sap-teaching-course-method');
-
-        const tcCodeEl = document.getElementById('mf_tc_code');
-        const tcNameEl = document.getElementById('mf_tc_name');
-        const tcTermEl = document.getElementById('mf_tc_term');
-        const tcYearEl = document.getElementById('mf_tc_year');
-        const tcStatusEl = document.getElementById('mf_tc_status');
-        const tcClassesEl = document.getElementById('mf_tc_classes');
-
-        const resetTcForm = () => {
-            if (tcForm) {
-                tcForm.action = tcModal?.dataset.storeUrl || '';
-            }
-
-            if (tcMethodEl) tcMethodEl.value = '';
-            if (tcCodeEl) tcCodeEl.value = '';
-            if (tcNameEl) tcNameEl.value = '';
-            if (tcTermEl) tcTermEl.value = '';
-            if (tcYearEl) tcYearEl.value = '';
-            if (tcStatusEl) tcStatusEl.value = 'active';
-            if (tcClassesEl) {
-                Array.from(tcClassesEl.options).forEach((option) => { option.selected = false; });
-            }
-
-            if (tcTitle) tcTitle.textContent = 'Tạo khóa học';
-            if (tcSubmit) tcSubmit.innerHTML = '<i class="bi bi-check-lg me-1"></i>Tạo khóa học';
-        };
-
-        tcModal?.addEventListener('show.bs.modal', (event) => {
-            const trigger = event.relatedTarget;
-
-            resetTcForm();
-
-            if (! trigger?.dataset.course) {
-                return;
-            }
-
-            let data;
-
-            try {
-                data = JSON.parse(trigger.dataset.course);
-            } catch (error) {
-                return;
-            }
-
-            const template = tcModal.dataset.updateUrlTemplate || '';
-
-            if (tcForm) {
-                tcForm.action = template.replace('__COURSE_ID__', data.id);
-            }
-
-            if (tcMethodEl) tcMethodEl.value = 'PUT';
-            if (tcCodeEl) tcCodeEl.value = data.code ?? '';
-            if (tcNameEl) tcNameEl.value = data.name ?? '';
-            if (tcTermEl) tcTermEl.value = data.term ?? '';
-            if (tcYearEl) tcYearEl.value = data.academic_year ?? '';
-            if (tcStatusEl) tcStatusEl.value = data.status ?? 'active';
-
-            if (tcTitle) tcTitle.textContent = 'Sửa khóa học — ' + (data.name ?? '');
-            if (tcSubmit) tcSubmit.innerHTML = '<i class="bi bi-check-lg me-1"></i>Lưu thay đổi';
-        });
-    </script>
-@endpush

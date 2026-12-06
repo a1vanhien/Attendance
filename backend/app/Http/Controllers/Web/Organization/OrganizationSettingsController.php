@@ -11,9 +11,12 @@ use App\Models\UserLoginAttempt;
 use App\Services\Organization\AvatarService;
 use App\Services\Organization\ClassAssignmentPolicy;
 use App\Services\Organization\DepartmentService;
+use App\Services\Organization\TeachingCourseEnrollmentPolicy;
+use App\Services\Security\LoginDeviceService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Hub "Cài đặt tổ chức" — gom các trang cấu hình rải rác vào một trang
@@ -26,13 +29,24 @@ use Illuminate\Http\Request;
  * Mỗi partial gửi kèm field ẩn `_return_to` trỏ về đúng tab của hub, để sau
  * khi lưu người dùng quay lại đúng tab đang làm việc (thay vì bị đẩy sang
  * trang cũ).
- */
+*/
 class OrganizationSettingsController extends Controller
 {
     /**
      * Các tab của hub: key => [nhãn, icon, route đầy đủ, quyền xem].
-     */
+     *
+     * Tab "Cài đặt" là điểm vào gộp. Các mục Hồ sơ / Thương hiệu / Bảo mật /
+     * Điểm danh vẫn nằm trong hub (người dùng sẽ di chuyển vào tab Cài đặt sau).
+     *
+     * Tab "Cấu trúc" (cây Khoa → Ngành → Lớp) đã chuyển ra menu bên trái.
+    */
     public const TABS = [
+        'settings' => [
+            'label' => 'Cài đặt',
+            'icon' => 'bi-gear',
+            'full' => 'organization.settings.index',
+            'permission' => 'organization.profile.view',
+        ],
         'profile' => [
             'label' => 'Hồ sơ',
             'icon' => 'bi-info-circle',
@@ -57,18 +71,14 @@ class OrganizationSettingsController extends Controller
             'full' => 'organization.methods.edit',
             'permission' => 'organization.settings.manage',
         ],
-        'structure' => [
-            'label' => 'Cấu trúc',
-            'icon' => 'bi-diagram-2',
-            'full' => 'organization.departments.index',
-            'permission' => 'organization.profile.view',
-        ],
     ];
 
     public function __construct(
         protected AvatarService $avatars,
         protected DepartmentService $departments,
         protected ClassAssignmentPolicy $classPolicy,
+        protected TeachingCourseEnrollmentPolicy $enrollmentPolicy,
+        protected LoginDeviceService $loginDevices,
     ) {}
 
     public function index(Request $request): View
@@ -82,9 +92,9 @@ class OrganizationSettingsController extends Controller
             ->values()
             ->all();
 
-        $requested = (string) $request->query('tab', 'profile');
+        $requested = (string) $request->query('tab', 'settings');
 
-        $current = collect($tabs)->firstWhere('key', $requested)['key'] ?? ($tabs[0]['key'] ?? 'profile');
+        $current = collect($tabs)->firstWhere('key', $requested)['key'] ?? ($tabs[0]['key'] ?? 'settings');
 
         $data = [
             'organization' => $organization,
@@ -111,6 +121,12 @@ class OrganizationSettingsController extends Controller
                 ->get();
 
             $data['avatarAutoFromFace'] = $this->avatars->autoFromFaceEnabled($organization);
+
+            // Chống gian lận: giới hạn số thiết bị đăng nhập đồng thời.
+            $data['singleDeviceLogin'] = $this->loginDevices->singleDeviceEnabled($organization);
+            $data['maxLoginDevices'] = $this->loginDevices->maxDevices($organization);
+            $data['activeDevices'] = $this->loginDevices->devicesFor($request->user())
+                ->take(50);
         }
 
         if ($current === 'methods') {
@@ -134,21 +150,23 @@ class OrganizationSettingsController extends Controller
             $data['methods'] = $methods;
             $data['faceMaxRetries'] = AttendanceMethodController::faceMaxRetries($organization);
             $data['faceMaxRetriesLimit'] = (int) config('attendance.face.max_retries_limit', 10);
+            $data['faceReviewThreshold'] = AttendanceMethodController::faceReviewThreshold($organization);
+            $data['faceReviewThresholdLimit'] = (int) config('attendance.face.review_threshold_limit', 10);
         }
 
-        if ($current === 'structure') {
+        if ($current === 'settings') {
             $data['vertical'] = $organization->vertical();
-            $data['tree'] = $this->departments->tree($organization);
-            $data['types'] = Department::types($organization->vertical());
-            $data['parentOptions'] = $this->departments->flatOptions($organization);
-            $data['memberCounts'] = $this->memberCounts($organization);
-            $data['editingDepartment'] = null;
             // Giới hạn lớp phụ trách cho mỗi giảng viên.
             $data['maxClassesPerTeacher'] = $this->classPolicy->maxClassesPerTeacher($organization);
             $data['maxClassesPerTeacherLimit'] = ClassAssignmentPolicy::MAX_ALLOWED;
             // Số giảng viên chủ nhiệm / phụ trách tối đa mỗi lớp.
             $data['maxTeachersPerClass'] = $this->classPolicy->maxTeachersPerClass($organization);
             $data['maxTeachersPerClassLimit'] = ClassAssignmentPolicy::MAX_TEACHERS_PER_CLASS_ALLOWED;
+            // Phạm vi lớp mà giảng viên được gom sinh viên vào khóa học.
+            $data['enrollmentScope'] = $this->enrollmentPolicy->scope($organization);
+            $data['enrollmentScopes'] = TeachingCourseEnrollmentPolicy::scopes();
+            $data['enrollmentClasses'] = $this->enrollmentPolicy->allClasses($organization);
+            $data['enrollmentClassIds'] = $this->enrollmentPolicy->customClassIds($organization);
         }
 
         return view('organization.settings.index', $data);
@@ -158,7 +176,7 @@ class OrganizationSettingsController extends Controller
      * Lưu giới hạn số lớp phụ trách cho mỗi giảng viên.
      *
      * Quyền: `organization.settings.manage`.
-     */
+    */
     public function updateClassLimit(Request $request): RedirectResponse
     {
         $organization = $this->organization($request);
@@ -180,7 +198,7 @@ class OrganizationSettingsController extends Controller
         $this->classPolicy->setMaxClassesPerTeacher($organization, (int) $data['max_classes_per_teacher']);
 
         return redirect()
-            ->route('organization.settings.index', ['tab' => 'structure'])
+            ->route('organization.settings.index', ['tab' => 'settings'])
             ->with('status', 'Đã lưu giới hạn lớp phụ trách cho mỗi giảng viên.');
     }
 
@@ -188,7 +206,7 @@ class OrganizationSettingsController extends Controller
      * Lưu giới hạn số giảng viên chủ nhiệm / phụ trách tối đa cho MỖI LỚP.
      *
      * Quyền: `organization.settings.manage`.
-     */
+    */
     public function updateTeacherLimit(Request $request): RedirectResponse
     {
         $organization = $this->organization($request);
@@ -210,15 +228,71 @@ class OrganizationSettingsController extends Controller
         $this->classPolicy->setMaxTeachersPerClass($organization, (int) $data['max_teachers_per_class']);
 
         return redirect()
-            ->route('organization.settings.index', ['tab' => 'structure'])
+            ->route('organization.settings.index', ['tab' => 'settings'])
             ->with('status', 'Đã lưu số giảng viên chủ nhiệm tối đa mỗi lớp.');
+    }
+
+    /**
+     * Lưu phạm vi lớp mà giảng viên được gom sinh viên vào khóa học.
+     *
+     * Quyền: `organization.settings.manage`.
+    */
+    public function updateEnrollmentScope(Request $request): RedirectResponse
+    {
+        $organization = $this->organization($request);
+
+        $data = $request->validate([
+            'teaching_course_enrollment_scope' => [
+                'required',
+                Rule::in(TeachingCourseEnrollmentPolicy::scopes()),
+            ],
+            'teaching_course_enrollment_class_ids' => ['nullable', 'array'],
+            'teaching_course_enrollment_class_ids.*' => ['integer'],
+        ], [
+            'teaching_course_enrollment_scope.required' => 'Vui lòng chọn chế độ.',
+            'teaching_course_enrollment_scope.in' => 'Chế độ không hợp lệ.',
+        ]);
+
+        $scope = $data['teaching_course_enrollment_scope'];
+
+        $classIds = array_values(array_map(
+            'intval',
+            (array) ($data['teaching_course_enrollment_class_ids'] ?? [])
+        ));
+
+        // Chế độ `custom` bắt buộc phải có ít nhất 1 lớp.
+        if ($scope === 'custom' && $classIds === []) {
+            return redirect()
+                ->route('organization.settings.index', ['tab' => 'settings'])
+                ->withErrors([
+                    'teaching_course_enrollment_class_ids' => 'Chế độ "Danh sách lớp do tổ chức chọn" cần chọn ít nhất một lớp.',
+                ])
+                ->with('status', 'Chưa lưu được cấu hình phạm vi gom sinh viên.');
+        }
+
+        // Chỉ nhận lớp thuộc tổ chức.
+        $validClassIds = $this->enrollmentPolicy->allClasses($organization)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        $classIds = array_values(array_filter(
+            $classIds,
+            fn (int $id): bool => in_array($id, $validClassIds, true)
+        ));
+
+        $this->enrollmentPolicy->save($organization, $scope, $classIds);
+
+        return redirect()
+            ->route('organization.settings.index', ['tab' => 'settings'])
+            ->with('status', 'Đã lưu phạm vi gom sinh viên vào khóa học.');
     }
 
     /**
      * Bật/tắt việc tự động lấy ảnh chụp khuôn mặt làm ảnh đại diện.
      *
      * Quyền: `organization.security.manage`.
-     */
+    */
     public function updateAvatarPolicy(Request $request): RedirectResponse
     {
         $organization = $this->organization($request);
@@ -234,6 +308,42 @@ class OrganizationSettingsController extends Controller
             ->with('status', 'Đã cập nhật chính sách ảnh đại diện.');
     }
 
+    /**
+     * Lưu chính sách chống gian lận: số thiết bị đăng nhập đồng thời.
+     *
+     * Quyền: `organization.settings.manage`.
+    */
+    public function updateAntiFraudPolicy(Request $request): RedirectResponse
+    {
+        $organization = $this->organization($request);
+
+        $data = $request->validate([
+            'single_device_login' => ['nullable', 'boolean'],
+            'max_login_devices' => ['nullable', 'integer', 'min:0', 'max:20'],
+        ], [
+            'max_login_devices.min' => 'Số thiết bị tối đa phải từ 0 trở lên.',
+            'max_login_devices.max' => 'Số thiết bị tối đa không được vượt quá 20.',
+        ]);
+
+        $single = (bool) ($data['single_device_login'] ?? false);
+        $max = max(0, (int) ($data['max_login_devices'] ?? 0));
+
+        $this->loginDevices->setSingleDeviceEnabled($organization, $single);
+        $this->loginDevices->setMaxDevices($organization, $single ? max(1, $max) : $max);
+
+        // Quay lại đúng tab đang làm việc (hub) hoặc trang đầy đủ.
+        $target = $request->input('_return_to');
+
+        if (is_string($target) && $target !== '' && str_starts_with($target, '/')) {
+            return redirect()
+                ->to($target)
+                ->with('status', 'Đã lưu chính sách chống gian lận — giới hạn thiết bị đăng nhập.');
+        }
+
+        return redirect()
+            ->route('organization.settings.index', ['tab' => 'security'])
+            ->with('status', 'Đã lưu chính sách chống gian lận — giới hạn thiết bị đăng nhập.');
+    }
     protected function organization(Request $request): Organization
     {
         $organization = $request->attributes->get('organization');
@@ -247,7 +357,7 @@ class OrganizationSettingsController extends Controller
      * Số thành viên theo từng đơn vị (để hiển thị trong cây).
      *
      * @return \Illuminate\Support\Collection<string, int>
-     */
+    */
     protected function memberCounts(Organization $organization)
     {
         return $organization->members()
@@ -255,5 +365,26 @@ class OrganizationSettingsController extends Controller
             ->whereNotNull('department_id')
             ->groupBy('department_id')
             ->pluck('total', 'department_id');
+    }
+
+    /**
+     * Đơn vị cha hợp lệ cho TỪNG loại đơn vị — dùng để form/modal lọc động.
+     *
+     * Cấu trúc 3 tầng (trường đại học):
+     * - Khoa  → không có cha.
+     * - Ngành → cha là 1 Khoa.
+     * - Lớp   → cha là 1 Ngành.
+     *
+     * @return array<string, array<int, array{id: int, name: string, code: string}>>
+    */
+    protected function parentOptionsByType(Organization $organization): array
+    {
+        $result = [];
+
+        foreach (Department::types($organization->vertical()) as $type) {
+            $result[$type] = $this->departments->parentOptions($organization, $type)->all();
+        }
+
+        return $result;
     }
 }

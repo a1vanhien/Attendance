@@ -6,14 +6,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 /**
  * Log suy luận AI. KHÔNG lưu ảnh gốc — chỉ lưu hash và metadata.
- */
+*/
 class AiInferenceLog extends BaseTenantModel
 {
     use HasFactory;
 
     /**
      * Bảng chỉ có cột `created_at` (log bất biến, không cập nhật).
-     */
+    */
     public const UPDATED_AT = null;
 
     protected $fillable = [

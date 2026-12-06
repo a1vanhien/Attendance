@@ -11,28 +11,28 @@ use Illuminate\Support\Facades\Storage;
  * Thương hiệu theo tổ chức (GĐ8 — hạng mục 8.6).
  *
  * Mỗi tổ chức có thể đặt:
- *  - Logo (upload, lưu trên disk private & phục vụ qua route có kiểm tra quyền).
- *  - Màu chủ đạo / màu phụ.
- *  - Mẫu thông báo (tiền tố / hậu tố) dùng khi gửi thông báo hệ thống.
+ * - Logo (upload, lưu trên disk private & phục vụ qua route có kiểm tra quyền).
+ * - Màu chủ đạo / màu phụ.
+ * - Mẫu thông báo (tiền tố / hậu tố) dùng khi gửi thông báo hệ thống.
  *
  * Logo được lưu trên disk `local` (private) — không đặt trong `public/` để tránh
  * rò rỉ tổ chức chưa duyệt; frontend dùng route `organization.branding.logo`.
- */
+*/
 class BrandingService
 {
     /**
      * Thư mục lưu logo.
-     */
+    */
     public const LOGO_DIRECTORY = 'branding';
 
     /**
      * Kích thước tối đa của logo (2 MB).
-     */
+    */
     public const LOGO_MAX_KB = 2048;
 
     /**
      * Lấy hồ sơ thương hiệu của tổ chức (tạo mới nếu chưa có).
-     */
+    */
     public function profile(Organization $organization): OrganizationProfile
     {
         $profile = OrganizationProfile::query()
@@ -54,7 +54,7 @@ class BrandingService
      * Lưu màu sắc & thông tin thương hiệu.
      *
      * @param  array<string, mixed>  $data
-     */
+    */
     public function updateColors(Organization $organization, array $data): OrganizationProfile
     {
         $profile = $this->profile($organization);
@@ -69,7 +69,7 @@ class BrandingService
 
     /**
      * Upload logo mới (thay thế logo cũ).
-     */
+    */
     public function uploadLogo(Organization $organization, UploadedFile $file): OrganizationProfile
     {
         $profile = $this->profile($organization);
@@ -89,7 +89,7 @@ class BrandingService
 
     /**
      * Xoá logo.
-     */
+    */
     public function removeLogo(Organization $organization): OrganizationProfile
     {
         $profile = $this->profile($organization);
@@ -105,7 +105,7 @@ class BrandingService
 
     /**
      * Đường dẫn tuyệt đối của logo trên disk.
-     */
+    */
     public static function logoPath(string $path): string
     {
         return Storage::disk('local')->path($path);
@@ -113,7 +113,7 @@ class BrandingService
 
     /**
      * Mẫu thông báo của tổ chức — ghép tiền tố / hậu tố vào nội dung gốc.
-     */
+    */
     public function applyTemplate(Organization $organization, string $body): string
     {
         $settings = $this->profile($organization)->settings_json ?? [];
@@ -130,7 +130,7 @@ class BrandingService
 
     /**
      * Biến CSS cho màu thương hiệu — nhúng vào layout.
-     */
+    */
     public function cssVariables(Organization $organization): array
     {
         $profile = $this->profile($organization);

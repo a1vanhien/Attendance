@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Bộ đếm hiện tại so với hạn mức của gói, theo chu kỳ tháng.
- */
+*/
 class SubscriptionUsage extends BaseModel
 {
     use HasFactory;
@@ -23,6 +23,7 @@ class SubscriptionUsage extends BaseModel
         'sessions_count',
         'attempts_count',
         'ai_recognitions_count',
+        'face_enrollments_count',
     ];
 
     protected function casts(): array

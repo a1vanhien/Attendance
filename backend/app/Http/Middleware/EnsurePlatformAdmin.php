@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Chỉ Super Admin nền tảng được truy cập khu vực quản trị.
- */
+*/
 class EnsurePlatformAdmin
 {
     public function handle(Request $request, Closure $next): Response

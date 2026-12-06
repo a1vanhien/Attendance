@@ -17,31 +17,31 @@ use Throwable;
  * xoá bản gốc khỏi bảng chính.
  *
  * Cơ chế:
- *  1. Tạo bảng đích có cùng cấu trúc với bảng gốc (kèm index).
- *  2. `INSERT INTO activity_logs_YYYY_MM SELECT * FROM activity_logs
- *     WHERE created_at BETWEEN ...` — chuyển dữ liệu của tháng.
- *  3. `DELETE FROM activity_logs WHERE created_at BETWEEN ...` — dọn bảng gốc.
+ * 1. Tạo bảng đích có cùng cấu trúc với bảng gốc (kèm index).
+ * 2. `INSERT INTO activity_logs_YYYY_MM SELECT * FROM activity_logs
+ * WHERE created_at BETWEEN ...` — chuyển dữ liệu của tháng.
+ * 3. `DELETE FROM activity_logs WHERE created_at BETWEEN ...` — dọn bảng gốc.
  *
  * Bảng đã tách vẫn được truy vấn như bảng thường; các báo cáo archive có
  * thể đọc trực tiếp từ `activity_logs_YYYY_MM`.
  *
  * Tương thích: MySQL 8 (InnoDB) và SQLite (dùng cho test).
- */
+*/
 class LogPartitioner
 {
     /**
      * Bảng gốc được tách.
-     */
+    */
     public const SOURCE_TABLE = 'activity_logs';
 
     /**
      * Số tháng bảng partition được giữ lại (ngoài tháng hiện tại).
-     */
+    */
     public const KEEP_MONTHS = 12;
 
     /**
      * Số tháng tối đa quét lùi khi tìm dữ liệu cần tách.
-     */
+    */
     public const MAX_SCAN_MONTHS = 36;
 
     /**
@@ -51,7 +51,7 @@ class LogPartitioner
      * (`KEEP_MONTHS` tháng gần nhất). Tháng hiện tại luôn ở lại bảng gốc.
      *
      * @return array<string, mixed>
-     */
+    */
     public function partition(?Carbon $now = null): array
     {
         $now ??= now();
@@ -94,7 +94,7 @@ class LogPartitioner
      * Các tháng đủ điều kiện để tách (đã kết thúc & ngoài cửa sổ giữ lại).
      *
      * @return array<int, Carbon>
-     */
+    */
     protected function eligibleMonths(Carbon $now): array
     {
         $months = [];
@@ -109,7 +109,7 @@ class LogPartitioner
 
     /**
      * Tên bảng đích của một tháng.
-     */
+    */
     public function targetTable(Carbon $month): string
     {
         return self::SOURCE_TABLE.'_'.$month->format('Y_m');
@@ -117,7 +117,7 @@ class LogPartitioner
 
     /**
      * Đếm bản ghi của tháng trong bảng gốc.
-     */
+    */
     protected function countInSource(Carbon $month): int
     {
         [$from, $to] = $this->monthRange($month);
@@ -129,7 +129,7 @@ class LogPartitioner
 
     /**
      * Tạo bảng đích & chuyển dữ liệu của tháng.
-     */
+    */
     protected function createAndFill(Carbon $month, string $target): int
     {
         try {
@@ -151,8 +151,8 @@ class LogPartitioner
      *
      * - MySQL: `CREATE TABLE target LIKE source` — sao cả index.
      * - SQLite: `CREATE TABLE target AS SELECT * FROM source WHERE 0` —
-     *   sao cấu trúc cột (SQLite không hỗ trợ `LIKE`).
-     */
+     * sao cấu trúc cột (SQLite không hỗ trợ `LIKE`).
+    */
     protected function createLike(string $source, string $target): void
     {
         $driver = DB::connection()->getDriverName();
@@ -168,7 +168,7 @@ class LogPartitioner
 
     /**
      * Chuyển (hoặc chỉ dọn) dữ liệu của một tháng sang bảng đích.
-     */
+    */
     protected function moveExistingMonth(Carbon $month, string $target, bool $copy): int
     {
         $source = self::SOURCE_TABLE;
@@ -208,7 +208,7 @@ class LogPartitioner
      * Xoá các bảng partition đã quá hạn giữ lại.
      *
      * @return array<int, string>
-     */
+    */
     protected function dropExpiredTables(Carbon $now): array
     {
         $dropped = [];
@@ -233,7 +233,7 @@ class LogPartitioner
      * Danh sách bảng partition đã tồn tại.
      *
      * @return array<int, string>
-     */
+    */
     public function partitionedTables(): array
     {
         $prefix = self::SOURCE_TABLE.'_';
@@ -246,7 +246,7 @@ class LogPartitioner
 
     /**
      * Phân tích tên bảng `activity_logs_YYYY_MM` về tháng tương ứng.
-     */
+    */
     protected function parseTableMonth(string $table): ?Carbon
     {
         $suffix = substr($table, strlen(self::SOURCE_TABLE) + 1);
@@ -266,7 +266,7 @@ class LogPartitioner
      * Khoảng thời gian [từ, đến] của một tháng.
      *
      * @return array{0: string, 1: string}
-     */
+    */
     protected function monthRange(Carbon $month): array
     {
         return [

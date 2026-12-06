@@ -53,4 +53,25 @@ return [
         'retries' => (int) env('AI_SERVICE_RETRIES', 2),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Payment Gateways (MoMo / ZaloPay)
+    |--------------------------------------------------------------------------
+    |
+    | Cấu hình chi tiết cho từng cổng nằm ở `config/payment.php` — giữ
+    | tất cả thông số thanh toán trong một chỗ cho dễ tra cứu.
+    |
+    */
+
+    'momo' => [
+        'partner_code' => env('MOMO_PARTNER_CODE'),
+        'access_token' => env('MOMO_ACCESS_TOKEN'),
+        'secret_key' => env('MOMO_SECRET_KEY'),
+    ],
+
+    'zalopay' => [
+        'app_id' => env('ZALOPAY_APP_ID'),
+        'app_secret' => env('ZALOPAY_APP_SECRET'),
+    ],
+
 ];

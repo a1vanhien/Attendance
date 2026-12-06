@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Rbac\OrganizationRoleService;
+use App\Services\Subscription\TrialService;
 use App\Support\Vertical\OrganizationVertical;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +28,7 @@ use Illuminate\Validation\ValidationException;
  * hệ thống điều chỉnh giao diện & chức năng, đồng thời chọn gói dịch vụ
  * mong muốn. Yêu cầu thuê bao được gửi ở trạng thái `pending` — Super Admin
  * duyệt trước khi kích hoạt.
- */
+*/
 class RegisterController extends Controller
 {
     public function show(): View
@@ -127,19 +128,34 @@ class RegisterController extends Controller
                 $user->roles()->attach($ownerRole->getKey(), ['granted_at' => now()]);
             }
 
-            // Yêu cầu thuê bao — Super Admin sẽ duyệt và kích hoạt.
-            Subscription::create([
-                'organization_id' => $organization->getKey(),
-                'plan_id' => $plan->getKey(),
-                'status' => Subscription::STATUS_PENDING,
-                'starts_at' => now()->toDateString(),
-                'ends_at' => now()->copy()->addDays((int) $plan->duration_days)->toDateString(),
-                'source' => Subscription::SOURCE_ORGANIZATION,
-                'requested_by_user_id' => $user->getKey(),
-            ]);
+            // Gói dùng thử: nếu gói có `trial_days`, cấp thuê bao dùng thử
+            // ngay — tổ chức dùng được luôn mà không cần thanh toán.
+            $trial = app(TrialService::class)->grant($organization, $plan, $user);
+
+            if ($trial === null) {
+                // Yêu cầu thuê bao — Super Admin sẽ duyệt và kích hoạt.
+                Subscription::create([
+                    'organization_id' => $organization->getKey(),
+                    'plan_id' => $plan->getKey(),
+                    'status' => Subscription::STATUS_PENDING,
+                    'starts_at' => now()->toDateString(),
+                    'ends_at' => now()->copy()->addDays((int) $plan->duration_days)->toDateString(),
+                    'source' => Subscription::SOURCE_ORGANIZATION,
+                    'requested_by_user_id' => $user->getKey(),
+                ]);
+            }
 
             return $organization;
         });
+
+        $trialDays = (int) ($plan->trial_days ?? 0);
+
+        if ($trialDays > 0) {
+            return redirect()
+                ->route('login')
+                ->with('status', 'Đăng ký thành công! Gói "'.$plan->name.'" được dùng thử '
+                    .$trialDays.' ngày. Bạn có thể đăng nhập và sử dụng ngay.');
+        }
 
         return redirect()
             ->route('register.pending')

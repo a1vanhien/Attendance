@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
  * mà thiếu cột soft-delete, trong khi model kế thừa BaseTenantModel (dùng
  * SoftDeletes). Không có cột này, mọi truy vấn Eloquent trên các bảng đó sẽ
  * sinh lỗi SQL "no such column: <table>.deleted_at".
- */
+*/
 return new class extends Migration
 {
     /** @var list<string> */

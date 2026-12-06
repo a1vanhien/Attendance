@@ -44,7 +44,7 @@
                         <thead class="table-light">
                             <tr>
                                 <th>Phiên</th>
-                                <th>Lớp</th>
+                                <th>Khóa học</th>
                                 <th>Thời gian</th>
                                 <th>Trạng thái</th>
                                 <th class="text-end">Thao tác</th>
@@ -54,7 +54,7 @@
                             @foreach ($sessions as $session)
                                 <tr>
                                     <td class="fw-medium">{{ $session->title }}</td>
-                                    <td class="small">{{ $session->class?->name ?? '—' }}</td>
+                                    <td class="small">{{ $session->teachingCourse?->name ?? '—' }}</td>
                                     <td class="small text-muted">
                                         {{ $session->session_date?->format('d/m/Y') }}
                                         @if ($session->start_time)
@@ -72,7 +72,7 @@
                                         <x-action-menu id="teaching-session-{{ $session->id }}">
                                             @if ($session->isOpen())
                                                 <a class="dropdown-item"
-                                                   href="{{ route('organization.attendance.live.index', $session) }}">
+                                                   href="{{ route('organization.attendance.sessions.show', $session) }}">
                                                     <i class="bi bi-broadcast me-2"></i>Vào điểm danh
                                                 </a>
                                             @else
@@ -101,7 +101,9 @@
                     $total = max(1, (int) $stats['total']);
                     $presentPct = (int) round($stats['present'] / $total * 100);
                     $latePct = (int) round($stats['late'] / $total * 100);
+                    // "Vắng không phép" = không có phép (đã tách riêng "Vắng có phép").
                     $absentPct = (int) round($stats['absent'] / $total * 100);
+                    $excusedPct = (int) round($stats['excused'] / $total * 100);
                 @endphp
                 <div class="col-12 col-md-6 col-xl-4">
                     <div class="sap-card h-100">
@@ -126,7 +128,7 @@
 
                             <div class="mb-2">
                                 <div class="d-flex justify-content-between small mb-1">
-                                    <span class="text-muted">Chuyên cần</span>
+                                    <span class="text-muted">Đúng giờ</span>
                                     <span class="fw-medium">{{ $presentPct }}%</span>
                                 </div>
                                 <div class="progress" style="height:6px;">
@@ -144,13 +146,23 @@
                                 </div>
                             </div>
 
-                            <div class="mb-3">
+                            <div class="mb-2">
                                 <div class="d-flex justify-content-between small mb-1">
-                                    <span class="text-muted">Vắng mặt</span>
+                                    <span class="text-muted">Vắng không phép</span>
                                     <span class="fw-medium">{{ $absentPct }}%</span>
                                 </div>
                                 <div class="progress" style="height:6px;">
                                     <div class="progress-bar bg-danger" style="width:{{ $absentPct }}%"></div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="text-muted">Vắng có phép</span>
+                                    <span class="fw-medium">{{ $excusedPct }}%</span>
+                                </div>
+                                <div class="progress" style="height:6px;">
+                                    <div class="progress-bar" style="width:{{ $excusedPct }}%;background-color:#db2777"></div>
                                 </div>
                             </div>
 

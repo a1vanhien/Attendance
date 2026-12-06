@@ -9,3 +9,19 @@ models/
 *.onnx
 *.pt
 tests/.cache/
+
+# Log & output của script đo FRR/FAR.
+storage/*.log
+storage/uvicorn-*.log
+
+# Output debug tạm (profile, ảnh crop thử).
+storage/prof.json
+storage/loc_old.txt
+storage/crop-preview/
+
+# Biến thể fixture sinh tự động bởi scripts/make_fixtures.py.
+# Chúng là sản phẩm dẫn xuất, có thể tái tạo bất cứ lúc nào.
+storage/fixtures/variants/
+
+# Bản base64 của fixture — script tự encode khi cần.
+storage/fixtures/*.b64

@@ -71,6 +71,9 @@
                             <td class="fw-medium">{{ $subscription->organization?->name ?? '—' }}</td>
                             <td>
                                 <span class="badge text-bg-light border">{{ $subscription->plan?->name ?? '—' }}</span>
+                                @if ($subscription->is_trial)
+                                    <span class="badge text-bg-info ms-1">Dùng thử</span>
+                                @endif
                             </td>
                             <td class="small text-muted">
                                 {{ $sources[$subscription->source] ?? $subscription->source }}
@@ -134,6 +137,43 @@
                                         </button>
                                     @endif
 
+                                    @if ($subscription->status !== 'pending')
+                                        <hr class="dropdown-divider">
+
+                                        <button class="dropdown-item" type="button" data-bs-toggle="modal"
+                                                data-bs-target="#upgradeModal"
+                                                data-sub-id="{{ $subscription->id }}"
+                                                data-sub-plan="{{ $subscription->plan?->name ?? '' }}">
+                                            <i class="bi bi-arrow-up-circle me-2"></i>Nâng cấp / Đổi gói
+                                        </button>
+
+                                        <button class="dropdown-item" type="button" data-bs-toggle="modal"
+                                                data-bs-target="#extendModal"
+                                                data-sub-id="{{ $subscription->id }}"
+                                                data-sub-plan="{{ $subscription->plan?->name ?? '' }}">
+                                            <i class="bi bi-calendar-plus me-2"></i>Gia hạn thêm
+                                        </button>
+
+                                        <form method="POST" action="{{ route('platform.subscriptions.toggle-auto-renew', $subscription) }}">
+                                            @csrf
+                                            <button class="dropdown-item" type="submit">
+                                                <i class="bi bi-{{ $subscription->auto_renew ? 'toggle-on' : 'toggle-off' }} me-2"></i>
+                                                {{ $subscription->auto_renew ? 'Tắt tự gia hạn' : 'Bật tự gia hạn' }}
+                                            </button>
+                                        </form>
+
+                                        <form method="POST" action="{{ route('platform.subscriptions.cancel', $subscription) }}"
+                                              data-sap-confirm="Huỷ thuê bao của {{ $subscription->organization?->name ?? 'tổ chức' }}? Tự gia hạn sẽ bị tắt."
+                                              data-sap-confirm-title="Huỷ thuê bao"
+                                              data-sap-confirm-ok="Huỷ thuê bao"
+                                              data-sap-confirm-variant="danger">
+                                            @csrf
+                                            <button class="dropdown-item text-danger" type="submit">
+                                                <i class="bi bi-x-octagon me-2"></i>Huỷ thuê bao
+                                            </button>
+                                        </form>
+                                    @endif
+
                                     @if ($subscription->status === 'active')
                                         <hr class="dropdown-divider">
 
@@ -158,15 +198,19 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="text-center text-muted py-4">Chưa có thuê bao nào.</td>
+                            <td colspan="10" class="p-0 border-0">
+                                <x-empty-state :message="'Chưa có thuê bao nào.'" icon="bi-arrow-repeat" :colspan="10" />
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($subscriptions->hasPages())
-            <div class="sap-card-body border-top">{{ $subscriptions->links() }}</div>
+        @if ($subscriptions instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $subscriptions->hasPages())
+            @if ($subscriptions instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+                <div class="sap-card-body border-top">{{ $subscriptions->links() }}</div>
+            @endif
         @endif
     </div>
 
@@ -256,6 +300,73 @@
             </form>
         </div>
     </div>
+
+    {{-- Modal nâng cấp / đổi gói --}}
+    <div class="modal fade" id="upgradeModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" method="POST" id="upgradeForm">
+                @csrf
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5">Nâng cấp / Đổi gói</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p class="text-muted small mb-3" id="upgradePlanLabel"></p>
+
+                    <label class="form-label small">Gói dịch vụ mới <span class="text-danger">*</span></label>
+                    <select name="plan_id" class="form-select form-select-sm" required>
+                        <option value="">-- Chọn gói --</option>
+                        @foreach ($plans as $plan)
+                            <option value="{{ $plan->id }}" data-duration="{{ $plan->duration_days }}">
+                                {{ $plan->name }} — {{ $plan->duration_days }} ngày
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <div class="form-text">
+                        Bộ đếm hạn mức của kỳ hiện tại sẽ được đặt lại vì gói đã thay đổi.
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Nâng cấp</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Modal gia hạn thêm (Super Admin) --}}
+    <div class="modal fade" id="extendModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" method="POST" id="extendForm">
+                @csrf
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5">Gia hạn thêm</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p class="text-muted small mb-3" id="extendPlanLabel"></p>
+
+                    <label class="form-label small">Số ngày gia hạn <span class="text-danger">*</span></label>
+                    <input type="number" name="duration_days" value="365" min="1"
+                           class="form-control form-control-sm" required>
+
+                    <div class="form-check mt-3">
+                        <input type="checkbox" name="create_invoice" value="1" class="form-check-input" id="extendInvoice">
+                        <label class="form-check-label small" for="extendInvoice">Ghi nhận hóa đơn 0đ</label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Gia hạn thêm</button>
+                </div>
+            </form>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
@@ -271,6 +382,34 @@
 
             renewForm.action = `/platform/subscriptions/${id}/renew`;
             renewPlanLabel.textContent = `Gói hiện tại: ${plan}`;
+        });
+
+        // ---- Nâng cấp / đổi gói ----
+        const upgradeModal = document.getElementById('upgradeModal');
+        const upgradeForm = document.getElementById('upgradeForm');
+        const upgradePlanLabel = document.getElementById('upgradePlanLabel');
+
+        upgradeModal?.addEventListener('show.bs.modal', (event) => {
+            const button = event.relatedTarget;
+            const id = button?.dataset.subId;
+            const plan = button?.dataset.subPlan ?? '';
+
+            upgradeForm.action = `/platform/subscriptions/${id}/upgrade`;
+            upgradePlanLabel.textContent = `Gói hiện tại: ${plan}`;
+        });
+
+        // ---- Gia hạn thêm ----
+        const extendModal = document.getElementById('extendModal');
+        const extendForm = document.getElementById('extendForm');
+        const extendPlanLabel = document.getElementById('extendPlanLabel');
+
+        extendModal?.addEventListener('show.bs.modal', (event) => {
+            const button = event.relatedTarget;
+            const id = button?.dataset.subId;
+            const plan = button?.dataset.subPlan ?? '';
+
+            extendForm.action = `/platform/subscriptions/${id}/extend`;
+            extendPlanLabel.textContent = `Gói hiện tại: ${plan}`;
         });
     </script>
 @endpush

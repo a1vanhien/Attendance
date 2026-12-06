@@ -10,10 +10,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Yêu cầu điều chỉnh kết quả điểm danh (GĐ6 — hạng mục 6.4 & 6.5).
  *
  * Vòng đời: `pending` → `approved` | `rejected` | `cancelled`.
- *  - Thành viên gửi yêu cầu kèm lý do + bằng chứng (tệp).
- *  - Người duyệt (giảng viên / trưởng đơn vị / admin) quyết định.
- *  - Khi được duyệt, trạng thái của `attendance_records` được cập nhật tương ứng.
- */
+ * - Thành viên gửi yêu cầu kèm lý do + bằng chứng (tệp).
+ * - Người duyệt (giảng viên / trưởng đơn vị / admin) quyết định.
+ * - Khi được duyệt, trạng thái của `attendance_records` được cập nhật tương ứng.
+*/
 class AdjustmentRequest extends BaseTenantModel
 {
     use HasFactory;
@@ -69,7 +69,7 @@ class AdjustmentRequest extends BaseTenantModel
 
     /**
      * Yêu cầu còn chờ xử lý hay không.
-     */
+    */
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;
@@ -80,7 +80,7 @@ class AdjustmentRequest extends BaseTenantModel
      *
      * Nếu giáo viên duyệt đúng đề xuất thì bằng `requested_status`; nếu
      * giáo viên điều chỉnh sang trạng thái khác thì là `final_status`.
-     */
+    */
     public function appliedStatus(): ?string
     {
         return $this->final_status ?? $this->requested_status;
@@ -88,7 +88,7 @@ class AdjustmentRequest extends BaseTenantModel
 
     /**
      * Giáo viên có điều chỉnh khác với đề xuất của học sinh không?
-     */
+    */
     public function wasAdjusted(): bool
     {
         return $this->final_status !== null
@@ -97,7 +97,7 @@ class AdjustmentRequest extends BaseTenantModel
 
     /**
      * Nhãn tiếng Việt của trạng thái yêu cầu.
-     */
+    */
     public static function statusLabel(?string $status): string
     {
         return match ($status) {
@@ -110,15 +110,18 @@ class AdjustmentRequest extends BaseTenantModel
     }
 
     /**
-     * Nhãn tiếng Việt của trạng thái điểm danh được yêu cầu.
+     * Nhãn tiếng Việt của trạng thái điểm danh được yêu cầu (CHI TIẾT).
+     *
+     * - `absent`  → "Vắng không phép"
+     * - `excused` → "Vắng có phép"
      */
     public static function attendanceStatusLabel(?string $status): string
     {
         return match ($status) {
-            'present' => 'Chuyên cần',
+            'present' => 'Đúng giờ',
             'late' => 'Đi muộn',
-            'absent' => 'Vắng mặt',
-            'excused' => 'Được miễn',
+            'absent' => 'Vắng không phép',
+            'excused' => 'Vắng có phép',
             default => '—',
         };
     }

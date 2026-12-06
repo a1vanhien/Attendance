@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * @extends Factory<AttendanceRecord>
- */
+*/
 class AttendanceRecordFactory extends Factory
 {
     protected $model = AttendanceRecord::class;
@@ -21,7 +21,7 @@ class AttendanceRecordFactory extends Factory
             'excused',
         ]);
 
-        $method = fake()->randomElement(['qr', 'qr', 'qr', 'face', 'gps', 'manual']);
+        $method = fake()->randomElement(['face', 'gps', 'manual']);
 
         $checkedInAt = $status === 'absent' || $status === 'excused'
             ? null
@@ -46,7 +46,7 @@ class AttendanceRecordFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'status' => 'present',
-            'method' => 'qr',
+            'method' => 'face',
             'source' => 'self',
             'checked_in_at' => fake()->dateTimeBetween('-90 days', 'now'),
         ]);
@@ -56,7 +56,7 @@ class AttendanceRecordFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'status' => 'late',
-            'method' => 'qr',
+            'method' => 'face',
             'source' => 'self',
             'checked_in_at' => fake()->dateTimeBetween('-90 days', 'now'),
         ]);

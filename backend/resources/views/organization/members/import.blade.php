@@ -75,7 +75,7 @@
                                 <tr><td><code>email</code></td><td>Không</td><td>Email đăng nhập (duy nhất toàn hệ thống)</td></tr>
                                 <tr><td><code>phone</code></td><td>Không</td><td>Số điện thoại</td></tr>
                                 <tr><td><code>department_code</code></td><td>Không</td><td>Mã đơn vị (khớp bảng departments)</td></tr>
-                                <tr><td><code>role</code></td><td>Không</td><td>Slug vai trò (org-owner, dept-head, instructor, student)</td></tr>
+                                <tr><td><code>role</code></td><td>Không</td><td>Slug vai trò (org-owner, instructor, student)</td></tr>
                                 <tr><td><code>classes</code></td><td>Không</td><td>Mã {{ $vertical->classLabel ?? 'lớp' }} phụ trách, phân cách bằng dấu <code>|</code></td></tr>
                             </tbody>
                         </table>

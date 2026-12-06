@@ -8,8 +8,9 @@ use App\Models\AttendanceSession;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Services\Attendance\AttendanceCheckInService;
-use App\Services\Attendance\GeoFenceService;
-use App\Services\Attendance\SessionCheckInLinkService;
+use App\Services\Attendance\CheckInReviewService;
+use App\Services\Attendance\GpsVerificationService;
+use App\Services\Biometric\FaceApprovalService;
 use App\Services\Biometric\FaceVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,39 +18,32 @@ use Illuminate\Http\Request;
 /**
  * Cổng điểm danh hợp nhất của thành viên (GĐ5 — luồng điểm danh theo phiên).
  *
- * Trước đây mỗi phương thức nằm ở một trang riêng (QR / GPS / khuôn mặt),
+ * Trước đây mỗi phương thức nằm ở một trang riêng (GPS / khuôn mặt),
  * khiến thành viên phải tự biết phiên đó dùng phương thức nào.
  *
  * Nay chỉ còn **một** trang điểm danh:
- *   `/organization/attendance/check-in/{session}`
+ * `/organization/attendance/check-in/{session}`
  *
  * Trang này dựng theo yêu cầu của phiên:
- *  - Phiên cần GPS      → hiện bản đồ + nút lấy vị trí.
- *  - Phiên cần khuôn mặt → hiện camera + nút chụp & xác minh.
- *  - Phiên cần nhiều thứ → hiện tất cả, thành viên bấm nút "Điểm danh" một
- *                          lần, hệ thống tự chạy đúng chuỗi kiểm tra theo thứ
- *                          tự ưu tiên: GPS → khuôn mặt.
- *
- * Mã QR KHÔNG phải là một bước kiểm tra: QR là **link** dẫn tới trang này,
- * có thời gian hiệu lực (chữ ký HMAC + mốc hết hạn). Thành viên quét bằng
- * camera điện thoại là vào đúng luồng điểm danh của phiên đó. Nếu phiên bật
- * QR, link phải hợp lệ thì mới điểm danh được.
- *
- * Mã QR trên màn hình giảng viên giờ chứa **đường dẫn** tới trang này, nên
- * thành viên chỉ cần quét là vào đúng luồng điểm danh của phiên đó.
- */
+ * - Phiên cần GPS      → hiện bản đồ + nút lấy vị trí.
+ * - Phiên cần khuôn mặt → hiện camera + nút chụp & xác minh.
+ * - Phiên cần nhiều thứ → hiện tất cả, thành viên bấm nút "Điểm danh" một
+ * lần, hệ thống tự chạy đúng chuỗi kiểm tra theo thứ
+ * tự ưu tiên: GPS → khuôn mặt.
+*/
 class MemberSessionCheckInController extends Controller
 {
     public function __construct(
-        protected SessionCheckInLinkService $links,
         protected AttendanceCheckInService $checkIn,
-        protected GeoFenceService $geoFences,
+        protected GpsVerificationService $gps,
         protected FaceVerificationService $faces,
+        protected FaceApprovalService $faceApprovals,
+        protected CheckInReviewService $reviews,
     ) {}
 
     /**
      * Trang điểm danh của một phiên cụ thể.
-     */
+    */
     public function show(Request $request, AttendanceSession $session)
     {
         $organization = $this->organization($request);
@@ -58,25 +52,13 @@ class MemberSessionCheckInController extends Controller
 
         $member = $this->member($request);
 
-        // Link hợp lệ khi đến từ mã QR của giảng viên; nếu tới trực tiếp
-        // từ cổng thành viên thì vẫn cho xem (đã đăng nhập & đúng tổ chức).
-        $signature = $request->query('sig');
-        $fromQr = $signature !== null;
-
-        if ($fromQr && ! $this->links->verify($session, $signature)) {
-            return response()->view('organization.attendance.checkin-invalid', [
-                'organization' => $organization,
-                'session' => $session,
-            ], 403);
-        }
-
         $methods = $session->allowed_methods;
 
         // Chuỗi kiểm tra theo thứ tự ưu tiên của phiên.
         $steps = $this->buildSteps($session, $methods);
 
-        $fences = $this->geoFences->activeFences((int) $organization->getKey());
-
+        // Vùng điểm danh LUÔN lấy từ toạ độ riêng của phiên (chọn khi tạo
+        // phiên). Phiên không có toạ độ -> không có vùng để so sánh.
         $target = null;
 
         if ($session->gps_latitude !== null && $session->gps_longitude !== null) {
@@ -86,15 +68,6 @@ class MemberSessionCheckInController extends Controller
                 'longitude' => (float) $session->gps_longitude,
                 'radius_m' => (int) $session->gps_radius_m,
                 'is_default' => true,
-            ];
-        } else {
-            $target = $fences->first();
-            $target = $target === null ? null : [
-                'name' => $target->name,
-                'latitude' => (float) $target->latitude,
-                'longitude' => (float) $target->longitude,
-                'radius_m' => (int) $target->radius_m,
-                'is_default' => (bool) $target->is_default,
             ];
         }
 
@@ -114,25 +87,28 @@ class MemberSessionCheckInController extends Controller
             'steps' => $steps,
             'methods' => $methods,
             'target' => $target,
-            'fences' => $fences,
             'record' => $record,
             'alreadyCheckedIn' => $alreadyCheckedIn,
             'checkedInAt' => $alreadyCheckedIn ? $record->checked_in_at : null,
             'redirectUrl' => route('member.portal.index'),
             'hasFaceTemplate' => $this->faces->activeTemplate($member) !== null,
-            'fromQr' => $fromQr,
+            // Đang chờ giảng viên xác minh → hiện thông báo riêng.
+            'pendingFaceTemplate' => $this->faceApprovals->pendingTemplate($member),
             // Số lần tự động nhận diện lại khuôn mặt (cấu hình của tổ chức).
             'faceMaxRetries' => AttendanceMethod::faceMaxRetries((int) $organization->getKey()),
+            // Số lần nhận diện thất bại tối đa trước khi hỏi thành viên gửi
+            // yêu cầu cho giảng viên xác nhận (0 = không hỏi).
+            'faceReviewThreshold' => AttendanceMethod::faceReviewThreshold((int) $organization->getKey()),
         ]);
     }
 
     /**
      * Thực hiện điểm danh theo đúng yêu cầu của phiên.
      *
-     * Client gửi kèm những gì nó đã thu thập được (vị trí GPS, ảnh khuôn mặt,
-     * token QR). Backend tự quyết định bước nào cần thiết theo cấu hình phiên
-     * và chạy theo đúng thứ tự ưu tiên.
-     */
+     * Client gửi kèm những gì nó đã thu thập được (vị trí GPS, ảnh khuôn mặt).
+     * Backend tự quyết định bước nào cần thiết theo cấu hình phiên và chạy
+     * theo đúng thứ tự ưu tiên.
+    */
     public function store(Request $request, AttendanceSession $session): JsonResponse
     {
         $organization = $this->organization($request);
@@ -148,39 +124,120 @@ class MemberSessionCheckInController extends Controller
             'is_mocked' => ['nullable', 'boolean'],
             'is_emulator' => ['nullable', 'boolean'],
             'image' => ['nullable', 'string', 'max:8000000'],
+            // Chuỗi frame liveness. Mỗi phần tử có THỂ là:
+            //   - object `{"image": "<base64>", "t": 1234567890}` (định dạng
+            //     mới — có timestamp để chống bơm ảnh từ đĩa), hoặc
+            //   - chuỗi base64 thuần (định dạng cũ — vẫn tương thích).
+            //
+            // Vì vậy KHÔNG dùng `required_with` cho `*.image`: rule đó bắt
+            // buộc mọi phần tử phải có khoá `image`, khiến chuỗi base64
+            // thuần bị từ chối 422.
             'liveness_frames' => ['nullable', 'array', 'max:30'],
-            'liveness_frames.*' => ['required', 'string', 'max:8000000'],
-            // Chữ ký của link điểm danh (truyền kèm URL khi quét QR) — dùng làm
-            // bằng chứng cho CỔNG QR (link có thời gian hiệu lực). Backend xác
-            // thực lại bằng HMAC nên không thể giả mạo.
-            'qr_signature' => ['nullable', 'string', 'max:500'],
+            'liveness_frames.*' => ['nullable'],
+            'liveness_frames.*.image' => ['nullable', 'string', 'max:8000000'],
+            'liveness_frames.*.t' => ['nullable', 'integer'],
+            'liveness_nonce' => ['nullable', 'string', 'max:128'],
+            // --- Lớp thử thách QUAY HƯỚNG ---
+            // Chuỗi hướng server cấp + ảnh chụp riêng cho từng hướng.
+            // Tuỳ chọn — thiết bị không hỗ trợ sẽ không gửi.
+            'directions' => ['nullable', 'array', 'max:5'],
+            'directions.*' => ['nullable', 'string', 'in:up,down,left,right,center'],
+            'direction_frames' => ['nullable', 'array', 'max:24'],
+            'direction_frames.*' => ['nullable'],
+            'direction_frames.*.image' => ['nullable', 'string', 'max:8000000'],
+            'direction_frames.*.t' => ['nullable', 'integer'],
+            'direction_frames.*.direction' => ['nullable', 'string', 'in:up,down,left,right,center'],
+            // Tư thế trung tính (số đo khi nhìn thẳng) — mốc so sánh góc quay.
+            'neutral_pose' => ['nullable', 'array'],
+            'neutral_pose.yaw_ratio' => ['nullable', 'numeric', 'between:0.2,3'],
+            'neutral_pose.pitch_ratio' => ['nullable', 'numeric', 'between:-1,1'],
         ]);
-
-        // Nếu client không gửi body, lấy chữ ký từ query string (URL đã quét).
-        if (($data['qr_signature'] ?? null) === null) {
-            $data['qr_signature'] = $request->query('sig');
-        }
 
         $methods = $session->allowed_methods;
 
-        // Luồng hợp nhất: kiểm tra CỔNG QR (nếu phiên bật), rồi chạy TẤT CẢ
-        // bước kiểm tra mà phiên yêu cầu (GPS → khuôn mặt), rồi mới ghi một
-        // bản ghi điểm danh duy nhất.
+        // Luồng hợp nhất: chạy TẤT CẢ bước kiểm tra mà phiên yêu cầu
+        // (khuôn mặt → GPS), rồi mới ghi một bản ghi điểm danh duy nhất.
+        //
+        // Thứ tự MẶT trước GPS: khi hỏi thành viên "vị trí chưa đạt" thì đã
+        // biết khuôn mặt có khớp hay chưa -> popup hiển thị đúng tình hình.
         $result = $this->checkIn->checkInComposite($organization, $session, $member, $data);
 
         if (! $result['ok']) {
             return $this->reject($result['message'], $result['code'], $result);
         }
 
-        return $this->success($session, $result, $result['methods'][count($result['methods']) - 1] ?? 'qr');
+        return $this->success($session, $result, $result['methods'][count($result['methods']) - 1] ?? 'manual');
+    }
+
+    /**
+     * Thành viên đồng ý điểm danh dù điều kiện tự động KHÔNG đạt.
+     *
+     * Hai trường hợp được hỗ trợ:
+     * - `gps` : vị trí không chính xác / ngoài vùng điểm danh.
+     * - `face`: khuôn mặt không khớp quá N lần -> gửi ảnh chụp cho giảng viên.
+     *
+     * Yêu cầu được gửi tới giảng viên để xác nhận thủ công.
+    */
+    public function requestReview(Request $request, AttendanceSession $session): JsonResponse
+    {
+        $organization = $this->organization($request);
+        $member = $this->member($request);
+
+        abort_unless((int) $session->organization_id === (int) $organization->getKey(), 404);
+
+        $data = $request->validate([
+            'reason_type' => ['required', 'in:gps,face'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'accuracy' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'distance_m' => ['nullable', 'integer', 'min:0'],
+            'gps_code' => ['nullable', 'string', 'max:40'],
+            'image' => ['nullable', 'string', 'max:8000000'],
+            'similarity' => ['nullable', 'numeric'],
+            'attempts' => ['nullable', 'integer', 'min:0'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        if ($data['reason_type'] === 'gps') {
+            $result = $this->reviews->requestGpsReview(
+                $organization,
+                $session,
+                $member,
+                $data,
+                [
+                    'code' => $data['gps_code'] ?? null,
+                    'distance_m' => $data['distance_m'] ?? null,
+                ],
+                $data['note'] ?? null,
+            );
+        } else {
+            $result = $this->reviews->requestFaceReview(
+                $organization,
+                $session,
+                $member,
+                $data['image'] ?? null,
+                isset($data['similarity']) ? (float) $data['similarity'] : null,
+                (int) ($data['attempts'] ?? 0),
+                $data['note'] ?? null,
+            );
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'code' => $result['code'],
+            'data' => [
+                'review_id' => $result['review']?->getKey(),
+                'redirect_url' => route('member.portal.index'),
+            ],
+        ]);
     }
 
     /**
      * Kiểm tra vị trí (không ghi điểm danh) — dùng để hiển thị bản đồ & cảnh báo.
-     */
+    */
     public function verifyPosition(Request $request, AttendanceSession $session): JsonResponse
-    {
-        $organization = $this->organization($request);
+    {        $organization = $this->organization($request);
         $member = $this->member($request);
 
         abort_unless((int) $session->organization_id === (int) $organization->getKey(), 404);
@@ -194,13 +251,12 @@ class MemberSessionCheckInController extends Controller
             'is_emulator' => ['nullable', 'boolean'],
         ]);
 
-        $result = $this->geoFences->verifyPosition(
+        $result = $this->gps->verifyPosition(
             $data,
-            (int) $organization->getKey(),
             $this->sessionTarget($session),
         );
 
-        $this->geoFences->logCheck(
+        $this->gps->logCheck(
             (int) $organization->getKey(),
             (int) $session->getKey(),
             (int) $member->getKey(),
@@ -228,7 +284,7 @@ class MemberSessionCheckInController extends Controller
      *
      * @param  array<int, string>  $methods
      * @return array<int, array{key: string, label: string, icon: string, required: bool}>
-     */
+    */
     protected function buildSteps(AttendanceSession $session, array $methods): array
     {
         $steps = [];
@@ -264,10 +320,10 @@ class MemberSessionCheckInController extends Controller
     }
 
     /**
-     * Vùng điểm danh của phiên (ưu tiên toạ độ riêng, fallback geo fence).
+     * Vùng điểm danh của phiên (toạ độ chọn khi tạo phiên).
      *
      * @return array{latitude:float, longitude:float, radius_m:int, name:string, max_accuracy_m:int}|null
-     */
+    */
     protected function sessionTarget(AttendanceSession $session): ?array
     {
         if ($session->gps_latitude === null || $session->gps_longitude === null) {
@@ -295,7 +351,7 @@ class MemberSessionCheckInController extends Controller
 
     /**
      * @return array{ok: bool, message: string, code: string, record: null}
-     */
+    */
     protected function success(AttendanceSession $session, array $result, string $method): JsonResponse
     {
         return response()->json([
@@ -331,6 +387,11 @@ class MemberSessionCheckInController extends Controller
                 'failed_step' => $extra['failed_step'] ?? null,
                 'distance_m' => $extra['distance_m'] ?? null,
                 'accuracy_m' => $extra['accuracy_m'] ?? null,
+                // Khuôn mặt đã khớp hay chưa — client hiển thị trong popup
+                // hỏi "vị trí chưa đạt" để thành viên biết chính xác tình hình.
+                'face_matched' => (bool) ($extra['face_matched'] ?? false),
+                'similarity' => $extra['similarity'] ?? null,
+                'liveness_passed' => $extra['liveness_passed'] ?? null,
                 'already_checked_in' => $code === 'ALREADY_CHECKED_IN',
                 'redirect_url' => route('member.portal.index'),
             ],
@@ -339,7 +400,7 @@ class MemberSessionCheckInController extends Controller
 
     /**
      * Thành viên gắn với tài khoản đang đăng nhập.
-     */
+    */
     protected function member(Request $request): OrganizationMember
     {
         $user = $request->user();
@@ -351,7 +412,7 @@ class MemberSessionCheckInController extends Controller
         $member = OrganizationMember::query()
             ->where('user_id', $user->getKey())
             ->where('organization_id', $organization->getKey())
-            ->where('status', 'active')
+            ->whereIn('status', OrganizationMember::accessibleStatuses())
             ->first();
 
         abort_if($member === null, 403, 'Tài khoản của bạn chưa được liên kết với thành viên nào.');

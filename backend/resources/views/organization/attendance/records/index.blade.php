@@ -22,9 +22,10 @@
         @php
             $cards = [
                 ['Tổng', $statistics['total'], 'bi-people', 'is-blue'],
-                ['Chuyên cần', $statistics['present'], 'bi-check-circle', 'is-green'],
+                ['Đúng giờ', $statistics['present'], 'bi-check-circle', 'is-green'],
                 ['Đi muộn', $statistics['late'], 'bi-clock', 'is-amber'],
-                ['Vắng mặt', $statistics['absent'], 'bi-x-circle', 'is-red'],
+                ['Vắng không phép', $statistics['absent'], 'bi-x-circle', 'is-red'],
+                ['Vắng có phép', $statistics['excused'], 'bi-calendar-check', 'is-slate'],
                 ['Chưa điểm danh', $statistics['pending'], 'bi-hourglass-split', 'is-slate'],
             ];
         @endphp
@@ -48,10 +49,11 @@
         <div class="sap-card-header">
             <div class="d-flex align-items-center gap-2">
                 <h2 class="sap-card-title mb-0">Danh sách</h2>
-                <span class="badge text-bg-light border" id="sap-realtime-status">Đang kết nối realtime...</span>
             </div>
 
-            <form method="GET" class="row g-2 flex-grow-1" style="max-width: 620px;">
+            {{-- Thanh tìm kiếm + bộ lọc → đã hợp nhất vào overlay "Tìm kiếm nhanh".
+                 Form VẪN giữ trong DOM để JS đọc được bộ lọc của trang này. --}}
+            <form method="GET" class="row g-2 flex-grow-1 sap-list-filter" style="max-width: 620px;" data-list-filter>
                 <div class="col-md-6">
                     <input type="search" name="search" value="{{ request('search') }}"
                            class="form-control form-control-sm" placeholder="Tìm theo tên thành viên...">
@@ -59,7 +61,7 @@
                 <div class="col-md-4">
                     <select name="status" class="form-select form-select-sm">
                         <option value="">Tất cả trạng thái</option>
-                        @foreach (['present' => 'Chuyên cần', 'late' => 'Đi muộn', 'absent' => 'Vắng mặt', 'excused' => 'Được miễn', 'pending' => 'Chưa điểm danh'] as $value => $label)
+                        @foreach (['present' => 'Đúng giờ', 'late' => 'Đi muộn', 'absent' => 'Vắng không phép', 'excused' => 'Vắng có phép', 'pending' => 'Chưa điểm danh'] as $value => $label)
                             <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
@@ -70,7 +72,7 @@
             </form>
         </div>
 
-        <div class="table-responsive">
+        <div class="table-responsive" data-live-search>
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
@@ -93,13 +95,7 @@
                                 'excused' => 'text-bg-info',
                                 default => 'text-bg-secondary',
                             };
-                            $label = match ($record->status) {
-                                'present' => 'Chuyên cần',
-                                'late' => 'Đi muộn',
-                                'absent' => 'Vắng mặt',
-                                'excused' => 'Được miễn',
-                                default => 'Chưa điểm danh',
-                            };
+                            $label = \App\Models\AttendanceRecord::statusLabel($record->status);
                         @endphp
                         <tr data-record-id="{{ $record->id }}">
                             <td><code class="small">{{ $record->member?->member_code ?? '—' }}</code></td>
@@ -112,16 +108,20 @@
                         </tr>
                     @empty
                         <tr id="sap-records-empty">
-                            <td colspan="7" class="text-center text-muted py-4">Chưa có kết quả điểm danh.</td>
+                            <td colspan="7" class="p-0 border-0">
+                                <x-empty-state :message="'Chưa có kết quả điểm danh.'" icon="bi-clipboard-data" :colspan="7" />
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($records->hasPages())
+        @if ($records instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $records->hasPages())
             <div class="sap-card-body border-top">
-                {{ $records->links() }}
+                @if ($records instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+                    {{ $records->links() }}
+                @endif
             </div>
         @endif
     </div>
@@ -129,26 +129,6 @@
 
 @push('scripts')
     <script type="module">
-        const statusEl = document.getElementById('sap-realtime-status');
-
-        window.addEventListener('sap:realtime-status', (event) => {
-            const { status, message } = event.detail ?? {};
-
-            if (! statusEl) {
-                return;
-            }
-
-            const tones = {
-                connected: 'text-bg-success',
-                connecting: 'text-bg-info',
-                polling: 'text-bg-warning',
-                error: 'text-bg-danger',
-            };
-
-            statusEl.className = 'badge ' + (tones[status] ?? 'text-bg-light border');
-            statusEl.textContent = message || status;
-        });
-
         window.sapRealtimeTable?.({
             tableId: 'sap-records-table',
             emptyRowId: 'sap-records-empty',

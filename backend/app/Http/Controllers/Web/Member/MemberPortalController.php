@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web\Member;
 use App\Http\Controllers\Controller;
 use App\Models\AdjustmentRequest;
 use App\Models\AttendanceSession;
+use App\Models\CheckInReview;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Services\Attendance\MemberAttendanceStatsService;
@@ -15,9 +16,9 @@ use Illuminate\Http\Request;
 /**
  * Trang chủ cổng thành viên (GĐ6 — hạng mục 6.2 & 6.3).
  *
- * Tổng hợp: phiên đang mở, thống kê cá nhân, yêu cầu điều chỉnh gần đây
- * và số thông báo chưa đọc.
- */
+ * Tổng hợp: phiên đang mở, thống kê cá nhân, danh sách phiên có thể gửi
+ * yêu cầu điều chỉnh và số thông báo chưa đọc.
+*/
 class MemberPortalController extends Controller
 {
     public function __construct(
@@ -30,32 +31,45 @@ class MemberPortalController extends Controller
         $organization = $this->organization($request);
         $member = $this->member($request);
 
+        // Phiên đang mở mà thành viên ĐƯỢC CHỌN tham gia (bản ghi `pending`).
+        // Phiên điểm danh KHÔNG gắn lớp — danh sách tham gia chọn thủ công.
         $openSessions = AttendanceSession::query()
             ->where('organization_id', $organization->getKey())
             ->where('status', 'open')
-            ->whereIn('class_id', $member->classes()->pluck('classes.id'))
+            ->whereExists(function ($exists) use ($member): void {
+                $exists->select('attendance_records.id')
+                    ->from('attendance_records')
+                    ->whereColumn('attendance_records.session_id', 'attendance_sessions.id')
+                    ->where('attendance_records.member_id', $member->getKey());
+            })
             ->orderBy('session_date')
             ->get();
 
-        // Phiên đang mở mà thành viên CHƯA điểm danh -> dùng cho banner
-        // nổi bật + đồng hồ đếm ngược tới mốc bị tính muộn.
+        // Phiên đang mở mà thành viên CHƯA điểm danh -> popup BẮT BUỘC
+        // chặn toàn bộ thao tác cho tới khi điểm danh xong.
+        //
+        // Phiên đã hết giờ (end_time <= now) không thể điểm danh nữa nên
+        // không chặn — tránh kẹt người dùng vô hạn trong popup.
+        $now = now();
+
         $pendingSessions = $openSessions
             ->reject(fn (AttendanceSession $session): bool => $session->records()
                 ->where('member_id', $member->getKey())
                 ->whereIn('status', ['present', 'late', 'excused'])
                 ->exists())
+            ->reject(fn (AttendanceSession $session): bool => $session->end_time !== null
+                && $session->end_time->lessThanOrEqualTo($now))
             ->values();
 
-        // Chuẩn bị dữ liệu banner (mốc muộn, thời gian còn lại, link điểm danh).
-        $checkInBanners = $pendingSessions->map(function (AttendanceSession $session) use ($member): array {
+        // Chuẩn bị dữ liệu popup (mốc muộn, thời gian còn lại, link điểm danh).
+        $checkInBanners = $pendingSessions->map(function (AttendanceSession $session) use ($member, $now): array {
             $lateAt = $session->lateThreshold();
             $endsAt = $session->end_time?->copy();
-            $now = now();
 
             return [
                 'session' => $session,
                 'title' => $session->title,
-                'class_name' => $session->class?->name,
+                'class_name' => $session->teachingCourse?->name,
                 'session_code' => $session->session_code,
                 'session_date' => $session->session_date,
                 'start_time' => $session->start_time,
@@ -73,31 +87,32 @@ class MemberPortalController extends Controller
         $series = $this->stats->dailySeries($member, 14);
         $methods = $this->stats->methodBreakdown($member);
 
-        $recentRequests = AdjustmentRequest::query()
-            ->with('record.session')
-            ->where('member_id', $member->getKey())
-            ->orderByDesc('created_at')
-            ->limit(5)
-            ->get();
-
         $user = $request->user();
 
         // Các phiên đã đóng mà học sinh VẮNG MẶT / ĐI MUỘN — cho phép gửi
         // yêu cầu điều chỉnh ngay tại cổng thành viên.
         $adjustableSessions = $this->adjustableSessions($organization, $member);
 
+        // Yêu cầu xác nhận thủ công đang chờ giảng viên (GPS / khuôn mặt).
+        $pendingReviews = CheckInReview::query()
+            ->with('session')
+            ->where('organization_id', $organization->getKey())
+            ->where('member_id', $member->getKey())
+            ->where('status', CheckInReview::STATUS_PENDING)
+            ->latest('created_at')
+            ->get();
+
         return view('member.portal.index', [
             'organization' => $organization,
             'vertical' => $organization->vertical(),
             'member' => $member,
-            'openSessions' => $openSessions,
             'checkInBanners' => $checkInBanners,
             'summary' => $summary,
             'series' => $series,
             'methods' => $methods,
-            'recentRequests' => $recentRequests,
             'recentRecords' => $this->stats->recentRecords($member, 6),
             'adjustableSessions' => $adjustableSessions,
+            'pendingReviews' => $pendingReviews,
             'unreadCount' => $user !== null
                 ? $this->notifications->unreadCount($organization, (int) $user->getKey())
                 : 0,
@@ -108,7 +123,7 @@ class MemberPortalController extends Controller
      * Phiên đã đóng mà học sinh có kết quả "vắng mặt" hoặc "đi muộn".
      *
      * @return \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<int, AttendanceRecord>>
-     */
+    */
     protected function adjustableSessions(Organization $organization, OrganizationMember $member)
     {
         $records = \App\Models\AttendanceRecord::query()
@@ -144,7 +159,7 @@ class MemberPortalController extends Controller
 
         $member = OrganizationMember::query()
             ->where('user_id', $user->getKey())
-            ->where('status', 'active')
+            ->whereIn('status', OrganizationMember::accessibleStatuses())
             ->first();
 
         abort_if($member === null, 403, 'Tài khoản của bạn chưa được liên kết với thành viên nào.');

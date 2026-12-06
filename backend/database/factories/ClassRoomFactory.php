@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * @extends Factory<ClassRoom>
- */
+*/
 class ClassRoomFactory extends Factory
 {
     protected $model = ClassRoom::class;

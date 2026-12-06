@@ -17,8 +17,8 @@ use Illuminate\Http\Request;
  *
  * Giáo viên thấy ngay các lớp mình được phân công phụ trách, phiên điểm
  * danh đang mở / sắp diễn ra, số yêu cầu điều chỉnh đang chờ duyệt và
- * thống kê nhanh tỉ lệ chuyên cần / muộn / vắng của từng lớp.
- */
+ * thống kê nhanh tỉ lệ đúng giờ / muộn / vắng của từng lớp.
+*/
 class TeachingController extends Controller
 {
     public function __construct(
@@ -39,11 +39,22 @@ class TeachingController extends Controller
             ->orderBy('name')
             ->get();
 
-        // Phiên đang mở / sắp diễn ra của các lớp mình phụ trách.
+        // Phiên đang mở / sắp diễn ra có sinh viên thuộc lớp mình phụ trách.
+        // (Phiên điểm danh KHÔNG gắn lớp — danh sách tham gia chọn thủ công.)
         $sessions = AttendanceSession::query()
             ->where('organization_id', $organization->getKey())
-            ->whereIn('class_id', $classIds)
-            ->with('class')
+            ->whereExists(function ($exists) use ($classIds): void {
+                $exists->select('attendance_records.id')
+                    ->from('attendance_records')
+                    ->whereColumn('attendance_records.session_id', 'attendance_sessions.id')
+                    ->whereExists(function ($member) use ($classIds): void {
+                        $member->select('class_members.id')
+                            ->from('class_members')
+                            ->whereColumn('class_members.member_id', 'attendance_records.member_id')
+                            ->whereIn('class_members.class_id', $classIds);
+                    });
+            })
+            ->with('teachingCourse')
             ->where(function ($query): void {
                 $query->where('status', 'open')
                     ->orWhere(function ($inner): void {
@@ -77,7 +88,7 @@ class TeachingController extends Controller
      *
      * @param  array<int, int>  $classIds
      * @return array<int, int>
-     */
+    */
     protected function pendingAdjustmentsByClass(Organization $organization, array $classIds): array
     {
         if ($classIds === []) {
@@ -88,17 +99,26 @@ class TeachingController extends Controller
             ->where('organization_id', $organization->getKey())
             ->where('status', AdjustmentRequest::STATUS_PENDING)
             ->whereIn('record_id', function ($sub) use ($classIds): void {
-                $sub->select('id')
+                $sub->select('attendance_records.id')
                     ->from('attendance_records')
-                    ->whereIn('session_id', function ($session) use ($classIds): void {
-                        $session->select('id')
-                            ->from('attendance_sessions')
-                            ->whereIn('class_id', $classIds);
+                    ->whereExists(function ($exists) use ($classIds): void {
+                        $exists->select('class_members.id')
+                            ->from('class_members')
+                            ->whereColumn('class_members.member_id', 'attendance_records.member_id')
+                            ->whereIn('class_members.class_id', $classIds);
                     });
             })
-            ->with('record.session')
+            ->with('record')
             ->get()
-            ->groupBy(fn (AdjustmentRequest $request): int => (int) ($request->record?->session?->class_id ?? 0))
+            ->groupBy(function (AdjustmentRequest $request) use ($classIds): int {
+                $memberId = (int) ($request->record?->member_id ?? 0);
+
+                return (int) (ClassRoom::query()
+                    ->whereHas('members', fn ($query) => $query->where('organization_members.id', $memberId))
+                    ->whereIn('classes.id', $classIds)
+                    ->orderBy('classes.id')
+                    ->value('classes.id') ?? 0);
+            })
             ->map(fn ($group): int => $group->count())
             ->all();
     }
@@ -108,7 +128,7 @@ class TeachingController extends Controller
      *
      * @param  array<int, int>  $classIds
      * @return array<int, array<string, int>>
-     */
+    */
     protected function statisticsByClass(Organization $organization, array $classIds): array
     {
         if ($classIds === []) {
@@ -117,14 +137,16 @@ class TeachingController extends Controller
 
         $rows = AttendanceRecord::query()
             ->where('attendance_records.organization_id', $organization->getKey())
-            ->whereIn('attendance_records.session_id', function ($sub) use ($classIds): void {
-                $sub->select('id')
-                    ->from('attendance_sessions')
-                    ->whereIn('class_id', $classIds);
+            ->whereExists(function ($exists) use ($classIds): void {
+                $exists->select('class_members.id')
+                    ->from('class_members')
+                    ->whereColumn('class_members.member_id', 'attendance_records.member_id')
+                    ->whereIn('class_members.class_id', $classIds);
             })
-            ->join('attendance_sessions', 'attendance_sessions.id', '=', 'attendance_records.session_id')
-            ->selectRaw('attendance_sessions.class_id as class_id, attendance_records.status as status, COUNT(*) as total')
-            ->groupBy('attendance_sessions.class_id', 'attendance_records.status')
+            ->join('class_members', 'class_members.member_id', '=', 'attendance_records.member_id')
+            ->whereIn('class_members.class_id', $classIds)
+            ->selectRaw('class_members.class_id as class_id, attendance_records.status as status, COUNT(*) as total')
+            ->groupBy('class_members.class_id', 'attendance_records.status')
             ->get();
 
         $stats = [];
@@ -151,7 +173,7 @@ class TeachingController extends Controller
      *
      * @param  array<int, int>  $classIds
      * @return array<int, int>
-     */
+    */
     protected function studentCounts(Organization $organization, array $classIds): array
     {
         if ($classIds === []) {
@@ -170,7 +192,7 @@ class TeachingController extends Controller
 
     /**
      * Tổ chức hiện tại của request.
-     */
+    */
     protected function organization(Request $request): Organization
     {
         $organization = $request->attributes->get('organization');

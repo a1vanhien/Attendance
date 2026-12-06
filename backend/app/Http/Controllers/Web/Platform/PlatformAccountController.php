@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  * Cho phép gửi link đặt lại mật khẩu hoặc đặt lại trực tiếp cho tài khoản
  * quản trị (chủ tổ chức, quản trị viên) của bất kỳ tổ chức nào. Hành động
  * luôn được ghi vào nhật ký hoạt động.
- */
+*/
 class PlatformAccountController extends Controller
 {
     public function __construct(
@@ -25,7 +25,7 @@ class PlatformAccountController extends Controller
 
     /**
      * Gửi link đặt lại mật khẩu cho tài khoản quản trị của tổ chức.
-     */
+    */
     public function sendResetLink(Request $request, Organization $organization, User $user): RedirectResponse
     {
         abort_unless((int) $user->organization_id === (int) $organization->getKey(), 404);
@@ -47,7 +47,7 @@ class PlatformAccountController extends Controller
 
     /**
      * Đặt lại mật khẩu trực tiếp (khôi phục khẩn cấp).
-     */
+    */
     public function resetPassword(Request $request, Organization $organization, User $user): RedirectResponse
     {
         abort_unless((int) $user->organization_id === (int) $organization->getKey(), 404);

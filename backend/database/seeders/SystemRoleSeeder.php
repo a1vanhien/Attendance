@@ -18,10 +18,10 @@ use Illuminate\Support\Facades\Hash;
  * Tạo Super Admin nền tảng và các tổ chức mẫu — MỘT TỔ CHỨC CHO MỖI VERTICAL.
  *
  * Ba vertical:
- *   - `demo`            → Trường phổ thông (Khối – Lớp, Môn học)
- *   - `demo-university` → Trường Đại học   (Khoa – Lớp, Học phần)
- *   - `demo-company`    → Tổ chức chung     (Phòng ban – Nhóm, không Lớp/Khóa học)
- */
+ * - `demo`            → Trường phổ thông (Khối – Lớp, Môn học)
+ * - `demo-university` → Trường Đại học   (Khoa – Lớp, Học phần)
+ * - `demo-company`    → Tổ chức chung     (Phòng ban – Nhóm, không Lớp/Khóa học)
+*/
 class SystemRoleSeeder extends Seeder
 {
     public function run(): void
@@ -70,7 +70,7 @@ class SystemRoleSeeder extends Seeder
      * Danh sách tổ chức mẫu — mỗi vertical một tổ chức.
      *
      * @return array<int, array<string, mixed>>
-     */
+    */
     protected function sampleOrganizations(): array
     {
         return [
@@ -103,7 +103,7 @@ class SystemRoleSeeder extends Seeder
 
     /**
      * @param  array<string, mixed>  $sample
-     */
+    */
     protected function seedOrganization(array $sample): void
     {
         $organization = Organization::updateOrCreate(

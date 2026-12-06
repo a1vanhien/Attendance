@@ -37,26 +37,75 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet">
 
+    {{-- ============================================================
+         CHỐNG NHÁY GIAO DIỆN (FOUC) — Theme bootstrap
+         ------------------------------------------------------------
+         Script inline này chạy TRƯỚC khi trình duyệt vẽ bất kỳ nội
+         dung nào: đọc lựa chọn theme trong localStorage và gán
+         `data-theme` lên <html> ngay lập tức.
+
+         Nếu không có bước này, trang sẽ nháy sáng 1–2 frame trước khi
+         chuyển sang chế độ tối.
+         ============================================================ --}}
+    <script>
+        (function () {
+            try {
+                var stored = window.localStorage.getItem('sap.theme');
+                var pref = (stored === 'light' || stored === 'dark' || stored === 'system') ? stored : 'system';
+                var theme = pref === 'system'
+                    ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                    : pref;
+
+                document.documentElement.setAttribute('data-theme', theme);
+                document.documentElement.setAttribute('data-theme-preference', pref);
+
+                var meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) {
+                    meta.setAttribute('content', theme === 'dark' ? '#101827' : '#f5f7fb');
+                }
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+
     @vite(['resources/scss/app.scss', 'resources/js/app.js'])
     @stack('head')
 </head>
-<body class="sap-body">
+{{-- Thanh điều hướng nổi kiểu iOS ở đáy — dùng cho MỌI vai trò --}}
+@php
+    $glassNavUser = auth()->user();
+    $hasGlassNav = $glassNavUser !== null;
+@endphp
+
+@if ($hasGlassNav)
+    {{-- Chừa chỗ ở đáy để thanh nổi không che nội dung. --}}
+    <body class="sap-body has-glass-nav">
+@else
+    <body class="sap-body">
+@endif
 <div class="sap-layout">
 
     {{-- Sidebar --}}
     @include('layouts.partials.sidebar')
 
     <div class="sap-main">
-        {{-- Header --}}
-        @include('layouts.partials.header')
+        {{-- Dock tiện ích nổi ở góc trên bên phải (thay thế header cũ). --}}
+        @include('layouts.partials.utility-dock')
+
+        {{-- Thanh tìm kiếm + bộ lọc: NỔI CỐ ĐỊNH ở trên, chính giữa màn hình.
+                 Luôn thấy khi cuộn — giống kiểu dãy icon ở dock. --}}
+        @include('layouts.partials.search-bar')
 
         <main class="sap-content">
+            {{-- Thông báo flash (session) hiển thị dạng TOAST góc dưới bên phải.
+                 Giữ dạng ẩn trong DOM, JS đọc nội dung rồi bật toast và xoá node. --}}
             @if (session('status'))
-                <div class="alert alert-success" role="alert">{{ session('status') }}</div>
+                <div class="sap-flash" data-sap-flash="success" hidden>{{ session('status') }}</div>
             @endif
 
             @if (session('error'))
-                <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
+                <div class="sap-flash" data-sap-flash="error" hidden>{{ session('error') }}</div>
             @endif
 
             @if ($errors->any())
@@ -82,6 +131,10 @@
 
 {{-- Toast thông báo --}}
 <div class="sap-toast-stack" id="sap-toast-stack"></div>
+
+@if ($hasGlassNav)
+    @include('layouts.partials.glass-nav')
+@endif
 
 @stack('scripts')
 </body>

@@ -15,7 +15,7 @@ use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
  *
  * Đây là luồng CẤP TÀI KHOẢN TỰ ĐỘNG: tổ chức tải danh sách học sinh /
  * sinh viên / nhân viên lên, hệ thống tạo tài khoản với mật khẩu = ngày sinh.
- */
+*/
 class MemberImportController extends Controller
 {
     public function __construct(
@@ -75,7 +75,7 @@ class MemberImportController extends Controller
 
     /**
      * Tải mẫu danh sách (CSV) theo loại tổ chức.
-     */
+    */
     public function template(Request $request): Response
     {
         $organization = $this->organization($request);
@@ -90,7 +90,7 @@ class MemberImportController extends Controller
 
     /**
      * Chuyển file XLSX thành nội dung CSV.
-     */
+    */
     protected function xlsxToCsv(string $path): string
     {
         $spreadsheet = (new XlsxReader)->load($path);

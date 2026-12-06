@@ -66,7 +66,9 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="text-center text-muted py-4">Chưa có lần đăng nhập nào.</td>
+                                    <td colspan="4" class="p-0 border-0">
+                                        <x-empty-state :message="'Chưa có lần đăng nhập nào.'" icon="bi-shield-check" :colspan="4" />
+                                    </td>
                                 </tr>
                             @endforelse
                         </tbody>

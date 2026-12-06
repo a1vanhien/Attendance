@@ -15,14 +15,14 @@ use Illuminate\Support\Facades\DB;
  * Mỗi tổ chức có bộ 4 vai trò chuẩn (mô tả trong docs/authorization.md) được
  * tạo tự động. Vai trò là **hằng số trong code** — không tạo/sửa/xoá được từ
  * giao diện.
- */
+*/
 class OrganizationRoleService
 {
     /**
      * Đảm bảo tổ chức có đủ 4 vai trò chuẩn + gán đúng permission.
      *
      * Hàm này idempotent — gọi lại nhiều lần vẫn cho kết quả như nhau.
-     */
+    */
     public function ensureStandardRoles(Organization $organization): void
     {
         // Permission phải tồn tại trong DB trước khi gán cho role — nếu
@@ -38,7 +38,7 @@ class OrganizationRoleService
      *
      * Tách riêng để `resyncAll()` không phải chạy truy vấn đồng bộ permission
      * cho từng tổ chức.
-     */
+    */
     protected function applyStandardRoles(Organization $organization): void
     {
         $permissions = Permission::pluck('id', 'name');
@@ -128,7 +128,7 @@ class OrganizationRoleService
 
     /**
      * Gán lại ma trận quyền của một role hệ thống theo catalog hiện tại.
-     */
+    */
     protected function syncRolePermissions(Role $role, Organization $organization): void
     {
         $definition = PermissionCatalog::ORGANIZATION_ROLES[$role->slug] ?? null;
@@ -154,7 +154,7 @@ class OrganizationRoleService
 
     /**
      * Nhân bản bộ role chuẩn sang một tổ chức mới (dùng lúc duyệt tổ chức).
-     */
+    */
     public function provision(Organization $organization): void
     {
         $this->ensureStandardRoles($organization);
@@ -168,7 +168,7 @@ class OrganizationRoleService
      * và cần đủ quyền từ đầu.
      *
      * @return int Số tổ chức được đồng bộ.
-     */
+    */
     public function resyncAll(): int
     {
         // Đồng bộ bảng `permissions` đúng một lần cho toàn bộ lượt chạy.
@@ -191,7 +191,7 @@ class OrganizationRoleService
      * Danh sách role của tổ chức, sắp xếp theo cấp bậc giảm dần.
      *
      * @return Collection<int, Role>
-     */
+    */
     public function forOrganization(Organization $organization)
     {
         return Role::query()

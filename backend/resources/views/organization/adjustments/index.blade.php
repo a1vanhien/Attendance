@@ -79,7 +79,7 @@
                                 <small class="text-muted">{{ $request->member?->member_code }}</small>
                             </td>
                             <td class="small">
-                                {{ $request->record?->session?->class?->name ?? '—' }}
+                                {{ $request->member?->classes?->first()?->name ?? '—' }}
                                 @if (! $isUnrestricted)
                                     <br><small class="text-muted"><i class="bi bi-eye me-1"></i>Lớp của tôi</small>
                                 @endif
@@ -108,16 +108,20 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center text-muted py-4">Không có yêu cầu điều chỉnh nào.</td>
+                            <td colspan="8" class="p-0 border-0">
+                                <x-empty-state :message="'Chưa có yêu cầu điều chỉnh nào.'" icon="bi-chat-square-text" :colspan="8" />
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($requests->hasPages())
+        @if ($requests instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $requests->hasPages())
             <div class="sap-card-body border-top">
-                {{ $requests->links() }}
+                @if ($requests instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+                    {{ $requests->links() }}
+                @endif
             </div>
         @endif
     </div>

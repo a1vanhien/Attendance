@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * Backfill viết bằng PHP (không dùng `UPDATE ... JOIN` của MySQL) để migration
  * chạy được trên cả MySQL lẫn SQLite (môi trường test).
- */
+*/
 return new class extends Migration
 {
     public function up(): void

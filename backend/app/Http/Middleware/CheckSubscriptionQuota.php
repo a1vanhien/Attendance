@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Kiểm tra hạn mức sử dụng theo gói dịch vụ trước khi thực hiện thao tác
  * tốn tài nguyên (tạo phiên điểm danh, gọi AI, thêm thành viên).
- */
+*/
 class CheckSubscriptionQuota
 {
     public function __construct(

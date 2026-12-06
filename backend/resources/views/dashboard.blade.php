@@ -24,7 +24,7 @@
                 ['label' => 'Thành viên', 'value' => '0', 'icon' => 'bi-people', 'tone' => 'is-green', 'hint' => 'Chưa có dữ liệu'],
                 ['label' => 'Đơn vị', 'value' => '0', 'icon' => 'bi-diagram-2', 'tone' => 'is-blue', 'hint' => 'Chưa có dữ liệu'],
                 ['label' => 'Lớp đang hoạt động', 'value' => '0', 'icon' => 'bi-journal-bookmark', 'tone' => 'is-amber', 'hint' => 'Chưa có dữ liệu'],
-                ['label' => 'Lượt điểm danh', 'value' => '—', 'icon' => 'bi-qr-code-scan', 'tone' => 'is-slate', 'hint' => 'Sẽ có dữ liệu sau Giai đoạn 3'],
+                ['label' => 'Lượt điểm danh', 'value' => '—', 'icon' => 'bi-person-check', 'tone' => 'is-slate', 'hint' => 'Chưa có dữ liệu'],
             ]);
         @endphp
 
@@ -56,7 +56,6 @@
             <div class="sap-card h-100">
                 <div class="sap-card-header">
                     <h2 class="sap-card-title">Biểu đồ điểm danh theo thời gian</h2>
-                    <span class="badge text-bg-light border">Chart.js</span>
                 </div>
                 <div class="sap-card-body">
                     <div style="height: 300px;">
