@@ -8,6 +8,11 @@
 /docs/
 /scripts/
 
+# ---- Model AI (buffalo_l ~326MB) — tải riêng trên VPS, KHÔNG commit ----
+# Nếu không ignore, `git clean -fd` se xoa mat model khi deploy.
+/models/
+/ai-service/models/
+
 # ---- File gốc (binary / tạm) ----
 /*.doc
 /*.docx
