@@ -66,6 +66,7 @@ class Navigation
         ['label' => 'Thanh toán', 'route' => 'platform.invoices.index', 'icon' => 'bi-receipt', 'permission' => 'platform.invoices.manage'],
         ['label' => 'Giao dịch', 'route' => 'platform.payments.index', 'icon' => 'bi-credit-card', 'permission' => 'platform.payments.view'],
         ['label' => 'Cổng thanh toán', 'route' => 'platform.payment-gateways.index', 'icon' => 'bi-plug', 'permission' => 'platform.paymentgateways.manage'],
+        ['label' => 'Trang chủ', 'route' => 'platform.landing.banners.index', 'icon' => 'bi-house-door', 'permission' => 'platform.landing.manage'],
         ['label' => 'Thông báo', 'route' => 'platform.notifications.index', 'icon' => 'bi-megaphone', 'permission' => 'platform.notifications.broadcast'],
         ['label' => 'Nhật ký', 'route' => 'platform.logs.index', 'icon' => 'bi-journal-text', 'permission' => 'platform.logs.view'],
     ];

@@ -33,6 +33,7 @@ class PermissionCatalog
         'platform.admins.manage' => ['module' => 'platform', 'description' => 'Quản lý tài khoản quản trị nền tảng'],
         'platform.notifications.broadcast' => ['module' => 'platform', 'description' => 'Gửi thông báo toàn hệ thống'],
         'platform.logs.view' => ['module' => 'platform', 'description' => 'Xem nhật ký hoạt động'],
+        'platform.landing.manage' => ['module' => 'platform', 'description' => 'Quản lý banner & bài viết trang chủ'],
         'platform.metrics.view' => ['module' => 'platform', 'description' => 'Xem chỉ số nền tảng'],
 
         // Tổ chức

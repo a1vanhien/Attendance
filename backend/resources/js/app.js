@@ -20,6 +20,7 @@ import { initDataTables } from './data-table.js';
 import { initContextualSearch } from './contextual-search.js';
 import { bindCheckInReview } from './checkin-review.js';
 import { attachDeviceFingerprint } from './device-fingerprint.js';
+import { initHomeSlider } from './home-slider.js';
 
 window.bootstrap = bootstrap;
 window.axios = axios;
@@ -251,6 +252,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Hộp xác nhận xoá / gỡ (popup thay cho `confirm()` của trình duyệt).
     initConfirmModals();
+
+    // Slide banner ảnh ở trang chủ công khai (trang có banner).
+    initHomeSlider();
 
     // ---------------------------------------------------------------
     // GIAO DIỆN SÁNG / TỐI / THEO HỆ ĐIỀU HÀNH

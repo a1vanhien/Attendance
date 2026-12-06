@@ -6,6 +6,7 @@ use App\Http\Controllers\Web\AvatarController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\HomeController;
+use App\Http\Controllers\Web\LandingPostController;
 use App\Http\Controllers\Web\MfaController;
 use App\Http\Controllers\Web\NotificationBadgeController;
 use App\Http\Controllers\Web\NotificationInboxController;
@@ -129,6 +130,9 @@ Route::middleware('auth')->group(function () {
 */
 
 Route::get('/', HomeController::class)->name('home');
+
+// Trang chi tiết bài viết trên trang chủ (CÔNG KHAI).
+Route::get('/bai-viet/{slug}', [LandingPostController::class, 'show'])->name('landing.post.show');
 
 Route::middleware(['auth', 'mfa'])->group(function () {
     // Badge & danh sách nhanh thông báo (GĐ9 — bổ sung)

@@ -18,6 +18,9 @@
 // Bootstrap Icons — font + CSS
 @import 'bootstrap-icons/font/bootstrap-icons.css';
 
+// Trang chủ mới — banner ảnh + bài viết (import sau Bootstrap để ghi đè được).
+@import 'landing-home';
+
 // =============================================================================
 // DESIGN SYSTEM — Apple iOS Premium Glassmorphism
 // =============================================================================
@@ -3048,6 +3051,30 @@ body.has-glass-nav .sap-sidebar-toggle {
     justify-content: center;
     background: linear-gradient(135deg, var(--sap-navy-900) 0%, var(--sap-navy-700) 55%, var(--sap-blue-600) 100%);
     padding: 1.5rem;
+    position: relative;
+}
+
+// Nút "Về trang chủ" — đặt trên góc trái phía trên form đăng nhập.
+.sap-auth-back-home {
+    position: absolute;
+    top: 1.25rem;
+    left: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    font-size: .8125rem;
+    color: rgba(255, 255, 255, .82);
+    text-decoration: none;
+    padding: .35rem .7rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .1);
+    transition: background .2s ease, color .2s ease;
+    z-index: 2;
+}
+
+.sap-auth-back-home:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, .2);
 }
 
 .sap-auth-card {

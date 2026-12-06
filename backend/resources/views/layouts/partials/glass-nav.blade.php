@@ -92,5 +92,13 @@
                 <span class="sap-glass-nav-label">{{ $item['label'] }}</span>
             </a>
         @endforeach
+
+        {{-- Nút quay về trang chủ công khai — luôn ở cuối thanh --}}
+        <a class="sap-glass-nav-item" href="{{ route('home') }}" title="Về trang chủ">
+            <span class="sap-glass-nav-icon">
+                <i class="bi bi-house-door"></i>
+            </span>
+            <span class="sap-glass-nav-label">Trang chủ</span>
+        </a>
     </div>
 </nav>

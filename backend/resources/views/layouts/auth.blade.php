@@ -10,6 +10,11 @@
 </head>
 <body class="sap-auth-body">
 <div class="sap-auth-wrapper">
+    {{-- Nút quay lại trang chủ — hiện trên MỌI trang đăng nhập / đăng ký --}}
+    <a href="{{ route('home') }}" class="sap-auth-back-home">
+        <i class="bi bi-arrow-left me-1"></i>Về trang chủ
+    </a>
+
     <div class="sap-auth-card">
         <div class="sap-auth-brand">
             <span class="sap-brand-mark">SA</span>

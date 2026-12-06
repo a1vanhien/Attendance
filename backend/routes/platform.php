@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Web\Platform\ActivityLogController;
 use App\Http\Controllers\Web\Platform\InvoiceController;
+use App\Http\Controllers\Web\Platform\LandingContentController;
 use App\Http\Controllers\Web\Platform\NotificationController;
 use App\Http\Controllers\Web\Platform\OperationsDashboardController;
 use App\Http\Controllers\Web\Platform\OrganizationActionController;
@@ -97,4 +98,15 @@ Route::middleware(['auth', 'platform', 'activity'])->prefix(config('platform.pat
         Route::post('/notifications/{notification}/archive', [NotificationController::class, 'archive'])->name('notifications.archive');
 
         Route::get('/logs', [ActivityLogController::class, 'index'])->name('logs.index');
+
+        // ---- Nội dung trang chủ công khai (banner + bài viết) ----
+        Route::get('/landing/banners', [LandingContentController::class, 'banners'])->name('landing.banners.index');
+        Route::post('/landing/banners', [LandingContentController::class, 'saveBanner'])->name('landing.banners.save');
+        Route::post('/landing/banners/{banner}/toggle', [LandingContentController::class, 'toggleBanner'])->name('landing.banners.toggle');
+        Route::delete('/landing/banners/{banner}', [LandingContentController::class, 'destroyBanner'])->name('landing.banners.destroy');
+
+        Route::get('/landing/posts', [LandingContentController::class, 'posts'])->name('landing.posts.index');
+        Route::post('/landing/posts', [LandingContentController::class, 'savePost'])->name('landing.posts.save');
+        Route::post('/landing/posts/{post}/toggle', [LandingContentController::class, 'togglePost'])->name('landing.posts.toggle');
+        Route::delete('/landing/posts/{post}', [LandingContentController::class, 'destroyPost'])->name('landing.posts.destroy');
     });

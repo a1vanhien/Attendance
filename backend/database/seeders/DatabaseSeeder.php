@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             SystemRoleSeeder::class,
             SuperAdminSeeder::class,
             ResyncOrganizationRolesSeeder::class,
+            LandingContentSeeder::class,
         ]);
     }
 }

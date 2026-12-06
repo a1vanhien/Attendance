@@ -1,0 +1,395 @@
+// ============================================================================
+//  TRANG CHỦ MỚI — Banner (ảnh) + Bài viết
+// ----------------------------------------------------------------------------
+//  Gồm 3 phần:
+//  1. Slide banner ảnh ở đầu trang (chỉ ảnh, chữ overlay mờ).
+//  2. Lưới bài viết (tin tức / hướng dẫn).
+//  3. Style cho trang quản lý nội dung trong Super Admin.
+//
+//  Nền trang chủ giữ nền trắng cố định + chữ tối (không theo theme) để
+//  giữ đúng bản sắc "landing page" và đảm bảo tương phản tối ở cả 2 mode.
+// ============================================================================
+
+// ---------------------------------------------------------------- Slide banner
+
+.sap-home-slider {
+    position: relative;
+    background: #0f172a;
+    overflow: hidden;
+}
+
+.sap-home-slider-track {
+    display: flex;
+    transition: transform .55s cubic-bezier(.4, 0, .2, 1);
+}
+
+.sap-home-slide {
+    position: relative;
+    flex: 0 0 100%;
+    min-height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.sap-home-slide img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+// Link bao trọn ảnh banner (banner chỉ để ảnh thôi).
+.sap-home-slide-link {
+    position: absolute;
+    inset: 0;
+    display: block;
+}
+
+.sap-home-slide::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, .25) 0%, rgba(15, 23, 42, .55) 100%);
+    pointer-events: none;
+}
+
+.sap-home-slide-body {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    color: #fff;
+    padding: 3rem 1rem;
+    max-width: 760px;
+}
+
+.sap-home-slide-title {
+    font-size: clamp(1.5rem, 3.4vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: .75rem;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, .45);
+}
+
+.sap-home-slide-sub {
+    font-size: clamp(.9rem, 1.6vw, 1.1rem);
+    color: rgba(255, 255, 255, .88);
+    margin: 0;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, .4);
+}
+
+.sap-home-slider-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .18);
+    color: #fff;
+    backdrop-filter: blur(6px);
+    font-size: 1.25rem;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    transition: background .2s ease;
+}
+
+.sap-home-slider-arrow:hover {
+    background: rgba(255, 255, 255, .32);
+}
+
+.sap-home-slider-arrow.is-prev {
+    left: 1rem;
+}
+
+.sap-home-slider-arrow.is-next {
+    right: 1rem;
+}
+
+.sap-home-slider-dots {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 1.1rem;
+    z-index: 3;
+    display: flex;
+    justify-content: center;
+    gap: .5rem;
+}
+
+.sap-home-slider-dot {
+    width: 9px;
+    height: 9px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .45);
+    transition: background .2s ease, transform .2s ease;
+}
+
+.sap-home-slider-dot.is-active {
+    background: #fff;
+    transform: scale(1.25);
+}
+
+// ------------------------------------------------------------- Mục bài viết
+
+.sap-home-posts {
+    padding: 4rem 0;
+}
+
+.sap-home-section-head {
+    margin-bottom: 2rem;
+}
+
+.sap-home-eyebrow {
+    display: inline-block;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sap-primary, #2563eb);
+    margin-bottom: .5rem;
+}
+
+.sap-home-section-title {
+    font-size: clamp(1.4rem, 2.6vw, 2rem);
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: .5rem;
+}
+
+.sap-home-section-lead {
+    color: #64748b;
+    max-width: 620px;
+}
+
+.sap-home-post-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    overflow: hidden;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.sap-home-post-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 38px rgba(15, 23, 42, .1);
+    border-color: #cbd5e1;
+}
+
+.sap-home-post-cover {
+    display: block;
+    aspect-ratio: 16 / 9;
+    background: #f1f5f9;
+    overflow: hidden;
+}
+
+.sap-home-post-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .35s ease;
+}
+
+.sap-home-post-card:hover .sap-home-post-cover img {
+    transform: scale(1.04);
+}
+
+.sap-home-post-cover-empty {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    font-size: 2rem;
+    color: #cbd5e1;
+}
+
+.sap-home-post-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 1.15rem 1.25rem 1.35rem;
+}
+
+.sap-home-post-cat {
+    align-self: flex-start;
+    font-size: .7rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--sap-primary, #2563eb);
+    background: rgba(37, 99, 235, .1);
+    border-radius: 999px;
+    padding: .2rem .6rem;
+    margin-bottom: .6rem;
+}
+
+.sap-home-post-title {
+    font-size: 1.05rem;
+    font-weight: 650;
+    color: #0f172a;
+    margin-bottom: .5rem;
+    line-height: 1.35;
+}
+
+.sap-home-post-card:hover .sap-home-post-title {
+    color: var(--sap-primary, #2563eb);
+}
+
+.sap-home-post-excerpt {
+    font-size: .875rem;
+    color: #64748b;
+    line-height: 1.6;
+    margin-bottom: .9rem;
+    flex: 1;
+}
+
+.sap-home-post-meta {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    font-size: .75rem;
+    color: #94a3b8;
+    border-top: 1px solid #f1f5f9;
+    padding-top: .75rem;
+}
+
+.sap-home-post-meta a {
+    color: var(--sap-primary, #2563eb);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.sap-home-post-meta a:hover {
+    text-decoration: underline;
+}
+
+// -------------------------------------------------- Trang chi tiết bài viết
+
+.sap-post-detail {
+    padding: 2.5rem 0 4rem;
+}
+
+.sap-post-detail-cover {
+    border-radius: 1.25rem;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    background: #f1f5f9;
+}
+
+.sap-post-detail-cover img {
+    width: 100%;
+    display: block;
+}
+
+.sap-post-detail-title {
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: .75rem;
+    line-height: 1.25;
+}
+
+.sap-post-detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: .8125rem;
+    color: #94a3b8;
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.sap-post-detail-body {
+    font-size: 1rem;
+    line-height: 1.8;
+    color: #334155;
+    white-space: pre-line;
+}
+
+.sap-post-detail-body p {
+    margin-bottom: 1rem;
+}
+
+// ------------------------------------- Style trang quản lý trong Super Admin
+
+.sap-landing-admin-item {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: .75rem;
+    border: 1px solid var(--sap-border, #e2e8f0);
+    border-radius: .75rem;
+    margin-bottom: .65rem;
+    background: var(--sap-surface, #fff);
+}
+
+.sap-landing-admin-item.is-off {
+    opacity: .6;
+}
+
+.sap-landing-admin-thumb {
+    flex: 0 0 auto;
+    width: 88px;
+    height: 58px;
+    border-radius: .5rem;
+    overflow: hidden;
+    background: #f1f5f9;
+    display: grid;
+    place-items: center;
+}
+
+.sap-landing-admin-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sap-landing-admin-nophoto {
+    font-size: 1.25rem;
+    color: #cbd5e1;
+}
+
+.sap-landing-admin-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.sap-landing-admin-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    margin-top: .35rem;
+}
+
+.sap-landing-admin-actions {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+}
+
+.sap-landing-admin-actions form {
+    margin: 0;
+}
+
+@media (max-width: 575.98px) {
+    .sap-landing-admin-item {
+        flex-wrap: wrap;
+    }
+
+    .sap-landing-admin-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+}
