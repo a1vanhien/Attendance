@@ -54,15 +54,20 @@
 
 <aside class="sap-sidebar" id="sap-sidebar">
     <div class="sap-sidebar-brand">
-        @if (! empty($brandLogoUrl))
-            <img src="{{ $brandLogoUrl }}" alt="Logo tổ chức" class="sap-brand-logo">
-        @else
-            <span class="sap-brand-mark">SA</span>
-        @endif
-        <div class="sap-sidebar-brand-text">
-            <strong>{{ config('app.name') }}</strong>
-            <small>{{ $organization?->name ?? 'Nền tảng' }}</small>
-        </div>
+        {{-- LOGO ứng dụng — góc trên bên trái. Bấm vào → về trang chủ công khai. --}}
+        <a href="{{ route('home') }}" class="sap-sidebar-brand-link"
+           title="Về trang chủ" aria-label="Về trang chủ">
+            @if (! empty($brandLogoUrl))
+                <img src="{{ $brandLogoUrl }}" alt="Logo tổ chức" class="sap-brand-logo">
+            @else
+                <span class="sap-brand-mark">SA</span>
+            @endif
+            <span class="sap-sidebar-brand-text">
+                <strong>{{ config('app.name') }}</strong>
+                <small>{{ $organization?->name ?? 'Nền tảng' }}</small>
+            </span>
+        </a>
+
         <button class="sap-sidebar-toggle d-lg-none" type="button" data-sidebar-toggle aria-label="Đóng menu">
             <i class="bi bi-x-lg"></i>
         </button>

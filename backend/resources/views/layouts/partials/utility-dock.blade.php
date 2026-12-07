@@ -13,7 +13,8 @@
      * Ô TÌM KIẾM không nằm ở đây — nó là khối nổi riêng ở giữa trên
      * (xem `layouts/partials/search-bar.blade.php`).
      *
-     * Menu điều hướng (thanh nổi ở đáy) do `glass-nav.blade.php` phụ trách.
+     * Menu điều hướng nằm ở SIDEBAR dọc bên trái (xem `sidebar.blade.php`).
+     * Logo ứng dụng ở góc trên bên trái bấm được → về trang chủ.
      *
      * Không đổi API, routing, authentication hay phân quyền — chỉ dời
      * chỗ hiển thị của các chức năng có sẵn.

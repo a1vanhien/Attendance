@@ -1,4 +1,4 @@
-// Theme Smart Attendance Platform — navy / trắng / xanh dương
+﻿// Theme Smart Attendance Platform — navy / trắng / xanh dương
 @use 'bootstrap/scss/bootstrap' with (
     $primary: #1d4ed8,
     $secondary: #64748b,
@@ -327,8 +327,8 @@ body.sap-body::before {
     margin-top: 0;
 }
 
-// Sinh viên có thanh điều hướng nổi ở đáy → chừa chỗ để thanh đó KHÔNG che
-// nội dung (nút bấm cuối trang, bảng, form...).
+// Thanh điều hướng nổi ở đáy đã bị gỡ → không còn chừa chỗ ở đáy.
+// (Các rule `has-glass-nav` dưới đây được giữ lại cho tương thích.)
 body.has-glass-nav .sap-content {
     padding-bottom: 5.5rem;
 }
@@ -390,23 +390,9 @@ body.has-glass-nav .sap-footer {
     box-shadow: var(--sap-glass-shadow-hover);
 }
 
-// THANH ĐIỀU HƯỚNG NỔI (floating glass nav) thay cho sidebar cố định —
-// dùng cho MỌI vai trò → ẩn sidebar + thu lề trái để nội dung tràn rộng.
-//
-// Sidebar vẫn được render trong DOM (không xoá) nên không ảnh hưởng tới
-// phân quyền hay logic hiện có.
-body.has-glass-nav .sap-sidebar {
-    display: none;
-}
-
-body.has-glass-nav .sap-main {
-    margin-left: 0;
-}
-
-// Sidebar đã ẩn → nút "Đóng menu" trong drawer cũng không còn ý nghĩa.
-body.has-glass-nav .sap-sidebar-toggle {
-    display: none;
-}
+// Thanh điều hướng nổi ở đáy (glass-nav) ĐÃ BỊ GỎ — menu điều hướng giờ
+// nằm ở sidebar dọc bên trái. Các rule `has-glass-nav` giữ lại cho tương
+// thích (một số trang cũ vẫn set class này) nhưng không còn được dùng.
 
 .sap-sidebar-brand {
     display: flex;
@@ -416,6 +402,26 @@ body.has-glass-nav .sap-sidebar-toggle {
     border-bottom: 1px solid var(--sap-border);
     min-height: var(--sap-header-height);
     flex: 0 0 auto;
+}
+
+// Logo ứng dụng ở góc trên bên trái — bấm vào → về trang chủ công khai.
+.sap-sidebar-brand-link {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    flex: 1 1 auto;
+    min-width: 0;
+    text-decoration: none;
+    color: var(--sap-glass-text);
+    border-radius: .625rem;
+    padding: .25rem;
+    margin: -.25rem;
+    transition: background-color .18s ease;
+}
+
+.sap-sidebar-brand-link:hover {
+    background: var(--sap-glass-hover-bg);
+    color: var(--sap-glass-text);
 }
 
 .sap-sidebar-brand-text {
@@ -3760,227 +3766,6 @@ body.has-glass-nav .sap-sidebar-toggle {
     outline-offset: 2px;
 }
 
-// ================= FLOATING GLASS NAVIGATION (chỉ sinh viên) =================
-//
-// Thanh menu nổi kiểu iOS ở đáy màn hình:
-//   - Nền trắng bán trong suốt + backdrop blur → hiệu ứng kính.
-//   - Bo góc viên thuốc (pill), nổi lơ lửng, không dính mép dưới.
-//   - Mục active: nền pill xanh + icon xanh.
-//   - Responsive: desktop / tablet / mobile + safe-area iPhone.
-//
-// Partial: `resources/views/layouts/partials/glass-nav.blade.php`
-// Chỉ render khi persona = 'student' (xem `Navigation::persona()`).
-
-.sap-glass-nav {
-    position: fixed;
-    left: 50%;
-    bottom: 1.25rem;
-    z-index: 1040;
-    transform: translateX(-50%);
-    // Không kéo dài hết chiều ngang — chiều rộng theo nội dung.
-    max-width: calc(100vw - 1.5rem);
-    // Cho phép cuộn ngang khi màn hình quá hẹp (mobile nhỏ).
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-}
-
-.sap-glass-nav::-webkit-scrollbar {
-    display: none;
-}
-
-.sap-glass-nav-inner {
-    display: flex;
-    align-items: center;
-    gap: .15rem;
-    padding: .375rem;
-    border-radius: 2rem;
-    // Nền kính mờ — nhìn xuyên qua được nội dung phía sau.
-    background: var(--sap-glass-bg);
-    // Viền trắng mờ tinh tế (hiệu ứng viền kính của iOS).
-    border: 1px solid var(--sap-glass-border);
-    box-shadow: var(--sap-glass-shadow);
-    backdrop-filter: blur(var(--sap-glass-blur)) saturate(180%);
-    -webkit-backdrop-filter: blur(var(--sap-glass-blur)) saturate(180%);
-    // Nhiều mục (vai trò quản trị ~10 mục) → thanh cho phép CUỘN NGANG,
-    // giữ dạng lướt thay vì bị bóp méo hoặc gom vào menu.
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    // Cuộn mượt khi kéo chuột.
-    scroll-behavior: smooth;
-}
-
-.sap-glass-nav-inner::-webkit-scrollbar {
-    display: none;
-}
-
-.sap-glass-nav-item {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: .45rem;
-    padding: .5rem .85rem;
-    border-radius: 1.5rem;
-    color: var(--sap-glass-text-muted);
-    text-decoration: none;
-    white-space: nowrap;
-    font-size: .8125rem;
-    font-weight: 500;
-    line-height: 1;
-    transition:
-        color .22s ease,
-        background-color .22s ease,
-        transform .22s ease;
-}
-
-.sap-glass-nav-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    font-size: 1.05rem;
-    line-height: 1;
-    transition: transform .22s ease;
-}
-
-// Hover — icon nhích nhẹ + màu dịch, KHÔNG nhảy mạnh.
-.sap-glass-nav-item:hover {
-    color: var(--sap-primary);
-    background: var(--sap-glass-hover-bg);
-}
-
-.sap-glass-nav-item:hover .sap-glass-nav-icon {
-    transform: translateY(-1px) scale(1.08);
-}
-
-// Active — nền pill xanh, chữ xanh đậm.
-.sap-glass-nav-item.is-active {
-    color: var(--sap-primary);
-    background: var(--sap-glass-active-bg);
-    font-weight: 600;
-}
-
-.sap-glass-nav-item.is-active .sap-glass-nav-icon {
-    transform: none;
-}
-
-// Chặn trạng thái focus mặc định xấu của trình duyệt, thay bằng viền
-// xanh nhạt — vẫn đủ WCAG.
-.sap-glass-nav-item:focus-visible {
-    outline: 2px solid var(--sap-blue-400);
-    outline-offset: 2px;
-}
-
-// --- Badge đếm số trên icon (chờ duyệt, thông báo chưa đọc...) ---
-.sap-glass-nav-icon {
-    position: relative;
-}
-
-.sap-glass-nav-badge {
-    position: absolute;
-    top: -.35rem;
-    right: -.5rem;
-    min-width: 15px;
-    height: 15px;
-    padding: 0 3px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 999px;
-    background: #dc2626;
-    color: #fff;
-    font-size: .5625rem;
-    font-weight: 600;
-    line-height: 1;
-    border: 2px solid var(--sap-glass-bg);
-}
-
-// --- Tablet: thu gọn khoảng cách + bỏ nhãn dài ---
-@media (max-width: 991.98px) {
-    .sap-glass-nav {
-        bottom: 1rem;
-    }
-
-    .sap-glass-nav-item {
-        padding: .5rem .7rem;
-        font-size: .78rem;
-    }
-}
-
-// --- Mobile: thu nhỏ, chỉ hiện icon + nhãn ngắn, an toàn vùng home bar iPhone ---
-@media (max-width: 575.98px) {
-    .sap-glass-nav {
-        // Nới cách đáy để không đè lên home bar của iPhone.
-        bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
-        left: .75rem;
-        right: .75rem;
-        transform: none;
-        max-width: none;
-    }
-
-    .sap-glass-nav-inner {
-        justify-content: flex-start;
-        gap: 0;
-        padding: .3rem .25rem;
-        border-radius: 1.35rem;
-    }
-
-    // Nhiều mục → giữ mỗi mục một chiều rộng cố định và CUỘN NGANG,
-    // không bóp méo nhãn.
-    .sap-glass-nav-item {
-        flex: 0 0 auto;
-        flex-direction: column;
-        gap: .15rem;
-        min-width: 4.25rem;
-        max-width: 4.25rem;
-        padding: .4rem .2rem;
-        border-radius: 1rem;
-        font-size: .625rem;
-        text-align: center;
-    }
-
-    // Nhãn dài bị cắt bớt — cho phép xuống 2 dòng.
-    .sap-glass-nav-label {
-        display: block;
-        max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        line-height: 1.15;
-    }
-
-    .sap-glass-nav-icon {
-        font-size: 1.15rem;
-    }
-}
-
-// Màn hình rất thấp (landscape điện thoại) — thu gọn tối đa.
-@media (max-height: 480px) {
-    .sap-glass-nav {
-        bottom: .5rem;
-    }
-
-    .sap-glass-nav-item {
-        padding: .35rem .6rem;
-    }
-}
-
-// Tôn trọng thiết lập giảm chuyển động của hệ điều hành.
-@media (prefers-reduced-motion: reduce) {
-    .sap-glass-nav-item,
-    .sap-glass-nav-icon {
-        transition: none;
-    }
-
-    .sap-glass-nav-item:hover .sap-glass-nav-icon {
-        transform: none;
-    }
-}
 
 // =============================================================================
 // FLOATING UTILITY DOCK — góc trên bên phải (kiểu iOS)
@@ -5296,7 +5081,6 @@ body.has-glass-nav .sap-sidebar-toggle {
     // Vẫn cho phép hover đổi màu ngay lập tức (không nhảy).
     .sap-nav-link:hover > i,
     .sap-nav-sublink:hover > i:first-child,
-    .sap-glass-nav-item:hover .sap-glass-nav-icon,
     .dropdown-item:hover i {
         transform: none;
     }

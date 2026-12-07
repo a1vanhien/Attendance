@@ -72,18 +72,10 @@
     @vite(['resources/scss/app.scss', 'resources/js/app.js'])
     @stack('head')
 </head>
-{{-- Thanh điều hướng nổi kiểu iOS ở đáy — dùng cho MỌI vai trò --}}
-@php
-    $glassNavUser = auth()->user();
-    $hasGlassNav = $glassNavUser !== null;
-@endphp
-
-@if ($hasGlassNav)
-    {{-- Chừa chỗ ở đáy để thanh nổi không che nội dung. --}}
-    <body class="sap-body has-glass-nav">
-@else
-    <body class="sap-body">
-@endif
+{{-- Thanh điều hướng nổi ở đáy (kiểu iOS) ĐÃ BỊ GỎ.
+     Menu điều hướng giờ nằm ở thanh header: logo ứng dụng ở góc trên bên
+     trái (bấm vào → trang chủ) + các nút điều hướng ở góc trên bên phải. --}}
+<body class="sap-body">
 <div class="sap-layout">
 
     {{-- Sidebar --}}
@@ -131,10 +123,6 @@
 
 {{-- Toast thông báo --}}
 <div class="sap-toast-stack" id="sap-toast-stack"></div>
-
-@if ($hasGlassNav)
-    @include('layouts.partials.glass-nav')
-@endif
 
 @stack('scripts')
 </body>

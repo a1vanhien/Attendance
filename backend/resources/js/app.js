@@ -15,7 +15,6 @@ import { initMemberForm } from './member-form.js';
 import { initConfirmModals } from './confirm-modal.js';
 import { initTheme, themeIcon, themeLabel, getPreference } from './theme.js';
 import { initUtilityDock } from './utility-dock.js';
-import { initGlassNav } from './glass-nav.js';
 import { initDataTables } from './data-table.js';
 import { initContextualSearch } from './contextual-search.js';
 import { bindCheckInReview } from './checkin-review.js';
@@ -234,9 +233,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Tìm kiếm nhanh theo ngữ cảnh — overlay giữa trên, kèm bộ lọc của tab.
     initContextualSearch();
-
-    // Thanh menu nổi ở đáy — cuộn ngang + tự đưa mục active vào tầm nhìn.
-    initGlassNav();
 
     // Bảng danh sách gọn — tự co vừa 1 màn hình (tiêu đề cột dính).
     initDataTables();
