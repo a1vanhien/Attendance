@@ -50,11 +50,13 @@
 
 // Anh banner: nam trong flow → container co theo dung ti le anh.
 // `width: 100%` + `height: auto` = hien thi TRAN VEN, khong crop.
+// KHONG dat `max-height` o day: khi do element se bi "nhoi" lai vao hop
+// co dinh chieu cao → object-fit: contain sinh lai khoang trong hai ben.
+// Thay vao do, san banner rat dep (ratio ~2:1) nen hien thi vua man hinh.
 .sap-home-slide img {
     display: block;
     width: 100%;
     height: auto;
-    max-height: 78vh;
     object-fit: contain;
     background: var(--sap-surface-2);
 }
@@ -64,7 +66,6 @@
     display: block;
     width: 100%;
     height: auto;
-    max-height: 78vh;
     object-fit: contain;
     background: var(--sap-surface-2);
 }
