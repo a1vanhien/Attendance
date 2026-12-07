@@ -36,13 +36,6 @@
             <i class="bi bi-building"></i>
         </button>
 
-        {{-- 1b. Về trang chủ công khai --}}
-        <a class="sap-dock-btn" href="{{ route('home') }}"
-           data-dock-tip="Về trang chủ"
-           aria-label="Về trang chủ">
-            <i class="bi bi-house-door"></i>
-        </a>
-
         {{-- 3. Cài đặt PWA (chỉ hiện khi trình duyệt cho phép) --}}
         <button class="sap-dock-btn is-hidden" type="button"
                 data-pwa-install
@@ -135,10 +128,6 @@
             <a class="sap-dock-item" href="{{ route('notifications.index') }}">
                 <i class="bi bi-envelope"></i><span>Hộp thư</span>
                 <span class="badge rounded-pill text-bg-danger ms-auto d-none" id="sap-inbox-count">0</span>
-            </a>
-
-            <a class="sap-dock-item" href="{{ route('home') }}">
-                <i class="bi bi-house-door"></i><span>Về trang chủ</span>
             </a>
 
             <div class="sap-dock-pop-sep"></div>

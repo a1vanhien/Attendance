@@ -3011,26 +3011,11 @@ body.has-glass-nav .sap-footer {
 // ================= HEADER ĐỒNG BỘ (người đã đăng nhập) =================
 //
 // Khi đã đăng nhập, header trang chủ hiển thị đúng bộ khung như giao diện
-// tài khoản: avatar + menu tài khoản + nút "Trang chủ" + nút "Dashboard".
+// tài khoản: avatar + menu tài khoản + nút "Dashboard".
 // Dùng chung token màu/bo góc/shadow với utility-dock.
-
-.sap-landing-nav-user-link {
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    padding: .4375rem .75rem;
-    border-radius: .625rem;
-    font-size: .8125rem;
-    font-weight: 500;
-    color: var(--sap-glass-text-muted);
-    text-decoration: none;
-    transition: background-color .16s ease, color .16s ease;
-}
-
-.sap-landing-nav-user-link:hover {
-    background: var(--sap-glass-hover-bg);
-    color: var(--sap-fg-strong);
-}
+//
+// LƯU Ý: nút "Trang chủ" đã bị gỡ — logo góc trên bên trái đã dẫn về
+// trang chủ, không cần nút trùng lặp.
 
 .sap-landing-user {
     position: relative;
@@ -3117,12 +3102,6 @@ body.has-glass-nav .sap-footer {
 
 @media (max-width: 1199.98px) {
     .sap-landing-user-meta {
-        display: none;
-    }
-}
-
-@media (max-width: 991.98px) {
-    .sap-landing-nav-user-link span {
         display: none;
     }
 }

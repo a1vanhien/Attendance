@@ -66,14 +66,10 @@
                 <i class="bi bi-moon-stars" data-theme-icon></i>
             </button>
 
-            {{-- Đã đăng nhập: header đồng bộ với giao diện tài khoản. --}}
+            {{-- Đã đăng nhập: header đồng bộ với giao diện tài khoản.
+                 (Nút "Trang chủ" bị bỏ — logo góc trên bên trái đã dẫn về
+                 trang chủ rồi.) --}}
             @if ($authUser)
-                <a href="{{ route('home') }}" class="sap-landing-nav-user-link"
-                   data-dock-tip="Trang chủ" aria-label="Về trang chủ">
-                    <i class="bi bi-house-door"></i>
-                    <span>Trang chủ</span>
-                </a>
-
                 <a href="{{ route($workspaceRoute) }}" class="btn btn-sm btn-light">
                     <i class="bi bi-grid me-1"></i>Dashboard
                 </a>
@@ -91,9 +87,6 @@
                     </button>
 
                     <div class="dropdown-menu dropdown-menu-end sap-landing-user-menu">
-                        <a class="dropdown-item" href="{{ route('home') }}">
-                            <i class="bi bi-house-door me-2"></i>Trang chủ
-                        </a>
                         <a class="dropdown-item" href="{{ route($workspaceRoute) }}">
                             <i class="bi bi-grid me-2"></i>Dashboard
                         </a>
