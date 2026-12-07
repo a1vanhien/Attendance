@@ -10,6 +10,12 @@
 </head>
 <body class="sap-auth-body">
 <div class="sap-auth-wrapper">
+    {{-- Logo ứng dụng — bấm vào → về trang chủ (đồng bộ mọi trang). --}}
+    <a href="{{ route('home') }}" class="sap-auth-logo"
+       title="Về trang chủ" aria-label="Về trang chủ">
+        <img src="{{ asset('images/app-mark-white-128.png') }}" alt="{{ config('app.name') }}">
+    </a>
+
     <div class="sap-auth-card text-center">
         <span class="sap-avatar mx-auto mb-3" style="width:56px;height:56px;font-size:1.5rem;">
             <i class="bi bi-hourglass-split"></i>
