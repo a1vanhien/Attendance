@@ -57,11 +57,8 @@
         {{-- LOGO ứng dụng — góc trên bên trái. Bấm vào → về trang chủ công khai. --}}
         <a href="{{ route('home') }}" class="sap-sidebar-brand-link"
            title="Về trang chủ" aria-label="Về trang chủ">
-            @if (! empty($brandLogoUrl))
-                <img src="{{ $brandLogoUrl }}" alt="Logo tổ chức" class="sap-brand-logo">
-            @else
-                <span class="sap-brand-mark">SA</span>
-            @endif
+            <img src="{{ asset('images/app-logo-128.png') }}" alt="{{ config('app.name') }}"
+                 class="sap-brand-logo">
             <span class="sap-sidebar-brand-text">
                 <strong>{{ config('app.name') }}</strong>
                 <small>{{ $organization?->name ?? 'Nền tảng' }}</small>

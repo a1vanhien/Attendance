@@ -9,6 +9,31 @@
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet">
+
+    {{-- ============================================================
+         CHỐNG NHÁY GIAO DIỆN (FOUC) — Theme bootstrap
+         ------------------------------------------------------------
+         Script inline này chạy TRƯỚC khi trình duyệt vẽ bất kỳ nội
+         dung nào: đọc lựa chọn theme trong localStorage và gán
+         `data-theme` lên <html> ngay lập tức.
+         ============================================================ --}}
+    <script>
+        (function () {
+            try {
+                var stored = window.localStorage.getItem('sap.theme');
+                var pref = (stored === 'light' || stored === 'dark' || stored === 'system') ? stored : 'system';
+                var theme = pref === 'system'
+                    ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                    : pref;
+
+                document.documentElement.setAttribute('data-theme', theme);
+                document.documentElement.setAttribute('data-theme-preference', pref);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+
     @vite(['resources/scss/app.scss', 'resources/js/app.js'])
 </head>
 <body class="sap-landing">
@@ -24,7 +49,8 @@
 <header class="sap-landing-nav">
     <div class="container d-flex align-items-center justify-content-between gap-3">
         <a href="{{ route('home') }}" class="sap-landing-brand">
-            <span class="sap-brand-mark">SA</span>
+            <img src="{{ asset('images/app-logo-128.png') }}" alt="{{ config('app.name') }}"
+                 class="sap-landing-brand-logo" width="40" height="40">
             <span>
                 <strong>{{ config('app.name') }}</strong>
                 <small>Điểm danh thông minh đa tổ chức</small>
@@ -35,6 +61,14 @@
              Quy trình). Bấm vào logo ở góc trên bên trái → về trang chủ. --}}
 
         <div class="d-flex align-items-center gap-2">
+            {{-- Chuyển giao diện sáng / tối / theo hệ điều hành — đồng bộ
+                 với nút trong utility-dock của giao diện dashboard. --}}
+            <button class="sap-landing-theme-btn" type="button"
+                    data-theme-toggle data-dock-tip="Giao diện"
+                    aria-label="Giao diện" aria-live="polite">
+                <i class="bi bi-moon-stars" data-theme-icon></i>
+            </button>
+
             {{-- ============================================================
                  ĐÃ ĐĂNG NHẬP: header đồng bộ với giao diện tài khoản —
                  avatar + menu tài khoản + Trang chủ + Dashboard.
