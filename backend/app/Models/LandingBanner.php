@@ -38,11 +38,30 @@ class LandingBanner extends BaseModel
      */
     public const MAX_KB = 5120;
 
+    /**
+     * Kích thước tối đa của video banner (25 MB).
+     */
+    public const MAX_VIDEO_KB = 25600;
+
+    /**
+     * Loại media của banner.
+     *
+     * - `image`   : ảnh tĩnh (JPG / PNG / WEBP tĩnh).
+     * - `animated`: ảnh động (GIF / WEBP động).
+     * - `video`   : video (MP4 / WEBM) — tự phát, không tiếng, lặp lại.
+     */
+    public const MEDIA_IMAGE = 'image';
+
+    public const MEDIA_ANIMATED = 'animated';
+
+    public const MEDIA_VIDEO = 'video';
+
     protected $fillable = [
         'title',
         'subtitle',
         'link_url',
         'image_path',
+        'media_type',
         'fallback_image',
         'sort_order',
         'is_active',
@@ -54,6 +73,7 @@ class LandingBanner extends BaseModel
         return [
             'is_active' => 'boolean',
             'sort_order' => 'integer',
+            'media_type' => 'string',
         ];
     }
 
@@ -68,6 +88,34 @@ class LandingBanner extends BaseModel
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Loại media của banner (có kiểm tra giá trị hợp lệ).
+     */
+    public function mediaType(): string
+    {
+        $type = is_string($this->media_type) ? $this->media_type : self::MEDIA_IMAGE;
+
+        return in_array($type, [self::MEDIA_IMAGE, self::MEDIA_ANIMATED, self::MEDIA_VIDEO], true)
+            ? $type
+            : self::MEDIA_IMAGE;
+    }
+
+    /**
+     * Banner này có phải video không (để view chọn đúng thẻ render).
+     */
+    public function isVideo(): bool
+    {
+        return $this->mediaType() === self::MEDIA_VIDEO;
+    }
+
+    /**
+     * Banner này có phải ảnh động không.
+     */
+    public function isAnimated(): bool
+    {
+        return $this->mediaType() === self::MEDIA_ANIMATED;
     }
 
     /**

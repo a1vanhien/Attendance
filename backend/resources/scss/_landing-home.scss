@@ -11,10 +11,21 @@
 // ============================================================================
 
 // ---------------------------------------------------------------- Slide banner
+//
+//  Yeu cau: hien thi TOAN VEN hinh anh (khong bi cat/crop) tren ca PC
+//  lan mobile, khong co lop phu toi, va ho tro anh dong (GIF/WEBP) + video.
+//
+//  Cach lam chuan:
+//  - Container dung `aspect-ratio` doi theo breakpoint → giu dung ti le
+//    anh ma khong can `object-fit: cover` (von luon cat anh).
+//  - `object-fit: contain` de anh luon nam tron trong khung.
+//  - Nen container la mau surface trung tinh (khong phai teal dam) de anh
+//    khong bi "chim" vao nen toi.
+// ============================================================================
 
 .sap-home-slider {
     position: relative;
-    background: var(--sap-teal-900);
+    background: var(--sap-surface-2);
     overflow: hidden;
 }
 
@@ -26,34 +37,37 @@
 .sap-home-slide {
     position: relative;
     flex: 0 0 100%;
-    min-height: 320px;
+    width: 100%;
+    aspect-ratio: 21 / 9;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
 }
 
-.sap-home-slide img {
+// Anh banner: luon nam tron, KHONG bi cat.
+.sap-home-slide img,
+.sap-home-slide video {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    background: var(--sap-surface-2);
 }
 
-// Link bao trọn ảnh banner (banner chỉ để ảnh thôi).
+// Link bao trọn anh banner (banner chi de anh thoi).
 .sap-home-slide-link {
     position: absolute;
     inset: 0;
     display: block;
+    z-index: 2;
 }
 
-.sap-home-slide::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(11, 61, 46, .22) 0%, rgba(11, 61, 46, .55) 100%);
-    pointer-events: none;
+@media (max-width: 767.98px) {
+    .sap-home-slide {
+        aspect-ratio: 4 / 3;
+    }
 }
 
 .sap-home-slide-body {

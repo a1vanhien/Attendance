@@ -1062,20 +1062,20 @@ export class FaceCapture extends HTMLElement {
         try {
             const quality = await this.analyze();
 
-            this.dispatch('sap:quality', quality);
+        this.dispatch('sap:quality', quality);
 
             this.setMetric('sharpness', quality.sharpness, this.toneFor('sharpness', quality));
             this.setMetric('brightness', quality.brightness, this.toneFor('brightness', quality));
 
-            if (! quality.ok) {
-                this.overlay.classList.remove('is-ready');
+        if (! quality.ok) {
+            this.overlay.classList.remove('is-ready');
                 this.updateFaceBox(quality.face, this.faceBoxTone(quality));
                 this.setNotice(quality.guide || 'Đang chờ khuôn mặt…', 'warning', 'warn');
 
-                return;
-            }
+            return;
+        }
 
-            this.overlay.classList.add('is-ready');
+        this.overlay.classList.add('is-ready');
             this.updateFaceBox(quality.face, 'good');
 
             if (! this.gestureReady) {
@@ -1626,7 +1626,7 @@ export class FaceCapture extends HTMLElement {
             ? 0
             : Math.max(0, laplacianSumSq / laplacianCount - (laplacianSum / laplacianCount) ** 2);
 
-        return {
+            return {
             sharpness: Math.round((sharpness / (255 * 255)) * 1000) / 1000,
             brightness: Math.round((brightness / 255) * 1000) / 1000,
             contrast: Math.round((contrast / 255) * 1000) / 1000,
@@ -1860,7 +1860,7 @@ export class FaceCapture extends HTMLElement {
                 if (image) {
                     candidates.push({
                         direction,
-                        image,
+            image,
                         t: Date.now(),
                     });
                 }

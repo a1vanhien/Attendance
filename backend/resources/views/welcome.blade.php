@@ -147,20 +147,37 @@
             <div class="sap-home-slider-track" id="sap-home-track">
                 @foreach ($banners as $banner)
                     @php $href = $banner->link(); @endphp
-                    {{-- Banner CHỈ để ảnh — không chữ overlay.
-                         Có link thì bấm ảnh để mở; không có thì ảnh thuần. --}}
+                    {{-- Banner: anh tinh / anh dong (GIF, WEBP dong) / video (MP4).
+                         Khong co lop phu, khong crop — anh luon hien thi tron ven. --}}
                     <div class="sap-home-slide">
-                        @if ($href)
-                            <a href="{{ $href }}" class="sap-home-slide-link"
-                               aria-label="{{ $banner->title ?? 'Banner' }}">
+                        @if ($banner->isVideo())
+                            @if ($href)
+                                <a href="{{ $href }}" class="sap-home-slide-link"
+                                   aria-label="{{ $banner->title ?? 'Banner' }}">
+                                    <video autoplay muted loop playsinline preload="metadata"
+                                           aria-label="{{ $banner->title ?? 'Banner' }}">
+                                        <source src="{{ $banner->imageUrl() }}" type="video/mp4">
+                                    </video>
+                                </a>
+                            @else
+                                <video autoplay muted loop playsinline preload="metadata"
+                                       aria-label="{{ $banner->title ?? 'Banner' }}">
+                                    <source src="{{ $banner->imageUrl() }}" type="video/mp4">
+                                </video>
+                            @endif
+                        @else
+                            @if ($href)
+                                <a href="{{ $href }}" class="sap-home-slide-link"
+                                   aria-label="{{ $banner->title ?? 'Banner' }}">
+                                    <img src="{{ $banner->imageUrl() }}"
+                                         alt="{{ $banner->title ?? 'Banner' }}"
+                                         loading="{{ $loop->first ? 'eager' : 'lazy' }}">
+                                </a>
+                            @else
                                 <img src="{{ $banner->imageUrl() }}"
                                      alt="{{ $banner->title ?? 'Banner' }}"
                                      loading="{{ $loop->first ? 'eager' : 'lazy' }}">
-                            </a>
-                        @else
-                            <img src="{{ $banner->imageUrl() }}"
-                                 alt="{{ $banner->title ?? 'Banner' }}"
-                                 loading="{{ $loop->first ? 'eager' : 'lazy' }}">
+                            @endif
                         @endif
                     </div>
                 @endforeach

@@ -58,6 +58,15 @@
                                             <i class="bi bi-link-45deg me-1"></i>có link
                                         </span>
                                     @endif
+                                    @if ($banner->isVideo())
+                                        <span class="badge text-bg-dark">
+                                            <i class="bi bi-camera-video me-1"></i>video
+                                        </span>
+                                    @elseif ($banner->isAnimated())
+                                        <span class="badge text-bg-primary">
+                                            <i class="bi bi-stars me-1"></i>ảnh động
+                                        </span>
+                                    @endif
                                 </div>
                             </div>
 
@@ -155,13 +164,27 @@
 
                         <div class="mb-3">
                             <label class="form-label small fw-medium" for="sap-banner-image">
-                                Ảnh banner
+                                Ảnh banner (tĩnh hoặc động)
                             </label>
                             <input type="file" class="form-control" id="sap-banner-image"
                                    name="image" accept="image/jpeg,image/png,image/webp,image/gif">
                             <div class="form-text">
                                 JPG / PNG / WEBP / GIF, tối đa {{ number_format($maxKb / 1024, 1) }} MB.
+                                Ảnh GIF hoặc WEBP động sẽ tự chạy.
                                 Khuyến nghị 1920×640 px.
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium" for="sap-banner-video">
+                                Video banner (MP4 / WEBM) — tuỳ chọn
+                            </label>
+                            <input type="file" class="form-control" id="sap-banner-video"
+                                   name="video" accept="video/mp4,video/webm">
+                            <div class="form-text">
+                                Video tự phát, không tiếng, lặp lại. Tối đa
+                                {{ number_format($maxVideoKb / 1024, 1) }} MB.
+                                Nếu có video thì ảnh ở trên sẽ bị thay thế.
                             </div>
                         </div>
 

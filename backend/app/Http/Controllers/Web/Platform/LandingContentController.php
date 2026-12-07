@@ -9,6 +9,7 @@ use App\Services\Landing\LandingContentService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -41,6 +42,7 @@ class LandingContentController extends Controller
         return view('platform.landing.banners', [
             'banners' => $banners,
             'maxKb' => LandingBanner::MAX_KB,
+            'maxVideoKb' => LandingBanner::MAX_VIDEO_KB,
         ]);
     }
 
@@ -54,13 +56,16 @@ class LandingContentController extends Controller
             'title' => ['nullable', 'string', 'max:200'],
             'subtitle' => ['nullable', 'string', 'max:300'],
             'link_url' => ['nullable', 'string', 'max:500'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:'.LandingBanner::MAX_KB],
+            'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:'.LandingBanner::MAX_KB],
+            'video' => ['nullable', 'file', 'mimes:mp4,webm', 'max:'.LandingBanner::MAX_VIDEO_KB],
             'fallback_image' => ['nullable', 'string', 'max:500'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
         ], [
             'image.max' => 'Ảnh banner không được vượt quá 5 MB.',
             'image.mimes' => 'Ảnh banner phải là JPG, PNG, WEBP hoặc GIF.',
+            'video.max' => 'Video banner không được vượt quá 25 MB.',
+            'video.mimes' => 'Video banner phải là MP4 hoặc WEBM.',
             'link_url.max' => 'Đường dẫn liên kết quá dài (tối đa 500 ký tự).',
         ]);
 
@@ -78,14 +83,21 @@ class LandingContentController extends Controller
             'is_active' => $request->boolean('is_active'),
         ]);
 
-        if ($request->hasFile('image')) {
-            // Xoá ảnh cũ trước khi ghi ảnh mới.
-            if (is_string($banner->image_path) && $banner->image_path !== '') {
-                Storage::disk('public')->delete($banner->image_path);
-            }
+        if ($request->hasFile('video')) {
+            // Xoá media cũ trước khi ghi media mới.
+            $this->deleteBannerMedia($banner);
 
-            $path = $request->file('image')->store(LandingBanner::IMAGE_DIRECTORY, 'public');
+            $path = $request->file('video')->store(LandingBanner::IMAGE_DIRECTORY, 'public');
             $banner->image_path = $path;
+            $banner->media_type = LandingBanner::MEDIA_VIDEO;
+        } elseif ($request->hasFile('image')) {
+            // Xoá media cũ trước khi ghi media mới.
+            $this->deleteBannerMedia($banner);
+
+            $file = $request->file('image');
+            $path = $file->store(LandingBanner::IMAGE_DIRECTORY, 'public');
+            $banner->image_path = $path;
+            $banner->media_type = $this->detectImageMediaType($file);
         }
 
         $banner->created_by_user_id ??= $request->user()?->getKey();
@@ -97,13 +109,49 @@ class LandingContentController extends Controller
     }
 
     /**
+     * Xoá file media đang gắn với banner (nếu có).
+     */
+    private function deleteBannerMedia(LandingBanner $banner): void
+    {
+        if (is_string($banner->image_path) && $banner->image_path !== '') {
+            Storage::disk('public')->delete($banner->image_path);
+            $banner->image_path = null;
+        }
+    }
+
+    /**
+     * Nhận diện loại media khi admin upload ảnh.
+     *
+     * - File `.gif` luôn được coi là ảnh động.
+     * - File `.webp` có thể là ảnh động → kiểm tra bằng `getimagesize()`
+     *   (WEBP động có nhiều frame, `getimagesize` trả về `frames`).
+     * - JPG / PNG luôn là ảnh tĩnh.
+     */
+    private function detectImageMediaType(UploadedFile $file): string
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+
+        if ($extension === 'gif') {
+            return LandingBanner::MEDIA_ANIMATED;
+        }
+
+        if ($extension === 'webp') {
+            // WEBP dong co nhieu frame; anh tinh chi co 1 frame.
+            $size = @getimagesize($file->getRealPath());
+            $frames = is_array($size) ? (int) ($size['frames'] ?? 1) : 1;
+
+            return $frames > 1 ? LandingBanner::MEDIA_ANIMATED : LandingBanner::MEDIA_IMAGE;
+        }
+
+        return LandingBanner::MEDIA_IMAGE;
+    }
+
+    /**
      * Xoá banner.
      */
     public function destroyBanner(Request $request, LandingBanner $banner): RedirectResponse
     {
-        if (is_string($banner->image_path) && $banner->image_path !== '') {
-            Storage::disk('public')->delete($banner->image_path);
-        }
+        $this->deleteBannerMedia($banner);
 
         $banner->delete();
 
