@@ -47,7 +47,7 @@
 <header class="sap-landing-nav">
     <div class="container d-flex align-items-center justify-content-between gap-3">
         <a href="{{ route('home') }}" class="sap-landing-brand">
-            <img src="{{ asset('images/app-logo-128.png') }}" alt="{{ config('app.name') }}"
+            <img src="{{ asset('images/app-mark-128.png') }}" alt="{{ config('app.name') }}"
                  class="sap-landing-brand-logo" width="40" height="40">
             <span>
                 <strong>{{ config('app.name') }}</strong>

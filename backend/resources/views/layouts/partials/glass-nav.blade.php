@@ -106,8 +106,11 @@
 {{-- LOGO ứng dụng ở góc trên bên trái (đồng bộ với utility-dock ở góc trên
      bên phải) — bấm vào → về trang chủ.
      Đặt NGOÀI thanh pill vì thanh có `transform` → mọi phần tử con
-     `position: fixed` đều bị neo theo thanh thay vì theo viewport. --}}
+     `position: fixed` đều bị neo theo thanh thay vì theo viewport.
+
+     Dùng bản `app-mark-white` (đã CẮT SÁT nội dung, bỏ viền trong suốt
+     thừa của file gốc) → icon hiện to đúng ý, không bị "lùi" lại trong hộp. --}}
 <a class="sap-glass-nav-logo" href="{{ route('home') }}"
    title="Về trang chủ" aria-label="Về trang chủ">
-    <img src="{{ asset('images/app-logo-white-128.png') }}" alt="{{ config('app.name') }}">
+    <img src="{{ asset('images/app-mark-white-128.png') }}" alt="{{ config('app.name') }}">
 </a>

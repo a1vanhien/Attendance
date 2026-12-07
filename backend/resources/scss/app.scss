@@ -3646,6 +3646,8 @@ body.has-glass-nav .sap-footer {
         0 6px 18px rgba(29, 144, 111, .34),
         inset 0 1px 0 rgba(255, 255, 255, .28);
     transition: box-shadow .18s ease, transform .18s ease;
+    // Ép ảnh logo bám sát viền hộp (logo gốc có padding trắng).
+    overflow: hidden;
 }
 
 .sap-glass-nav-logo:hover {
@@ -3656,23 +3658,40 @@ body.has-glass-nav .sap-footer {
 }
 
 .sap-glass-nav-logo img {
-    width: 32px;
-    height: 32px;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
-    border-radius: .5rem;
+    border-radius: inherit;
+    // Logo mark trên nền teal → dùng bản trắng, không cần filter.
 }
 
 @media (max-width: 575.98px) {
+    // MOBILE: logo nho lai + nhe hon de khong "nang" tren man 390px.
+    // - Box 46px -> 34px
+    // - Bo goc vien thuoc -> 0.7rem (mem hon)
+    // - Shadow teal dam -> shadow trung tinh nhe
+    // - Viet trang -> vien trong suot mo hon
     .sap-glass-nav-logo {
-        top: .75rem;
-        left: .75rem;
-        width: 42px;
-        height: 42px;
+        top: .6rem;
+        left: .6rem;
+        width: 34px;
+        height: 34px;
+        border-radius: .7rem;
+        border-color: rgba(255, 255, 255, .14);
+        box-shadow:
+            0 2px 8px rgba(15, 23, 42, .16),
+            inset 0 1px 0 rgba(255, 255, 255, .18);
+    }
+
+    .sap-glass-nav-logo:hover {
+        box-shadow:
+            0 4px 12px rgba(15, 23, 42, .22),
+            inset 0 1px 0 rgba(255, 255, 255, .22);
     }
 
     .sap-glass-nav-logo img {
-        width: 30px;
-        height: 30px;
+        width: 100%;
+        height: 100%;
     }
 }
 
