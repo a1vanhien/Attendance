@@ -18,6 +18,7 @@ import { initUtilityDock } from './utility-dock.js';
 import { initGlassNav } from './glass-nav.js';
 import { initDataTables } from './data-table.js';
 import { initContextualSearch } from './contextual-search.js';
+import { initPageTransition } from './page-transition.js';
 import { bindCheckInReview } from './checkin-review.js';
 import { attachDeviceFingerprint } from './device-fingerprint.js';
 import { initHomeSlider } from './home-slider.js';
@@ -95,6 +96,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Tìm kiếm nhanh theo ngữ cảnh — overlay giữa trên, kèm bộ lọc của tab.
     initContextualSearch();
+
+    // Hiệu ứng chuyển trang (mờ dần + trượt nhẹ) khi bấm link nội bộ.
+    initPageTransition();
 
     // Thanh menu nổi NGANG ở đáy — cuộn ngang + tự đưa mục active vào tầm nhìn.
     initGlassNav();

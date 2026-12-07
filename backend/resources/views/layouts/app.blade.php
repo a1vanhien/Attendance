@@ -26,13 +26,19 @@
 
     {{-- PWA (GĐ6 — hạng mục 6.7) --}}
     <link rel="manifest" href="{{ route('pwa.manifest') }}">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#1D906F">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="{{ config('app.name') }}">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="apple-touch-icon" href="{{ asset('pwa/icon-192.svg') }}">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('pwa/icon-192.svg') }}">
+
+    {{-- Favicon: logo ứng dụng xanh ngọc (SVG cho trình duyệt hiện đại,
+         PNG/ICO dự phòng cho trình duyệt cũ / bookmark). --}}
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('pwa/icon-192.png') }}">
+    <link rel="icon" type="image/png" sizes="512x512" href="{{ asset('pwa/icon-512.png') }}">
+    <link rel="alternate icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet">

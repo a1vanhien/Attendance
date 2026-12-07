@@ -109,5 +109,5 @@
      `position: fixed` đều bị neo theo thanh thay vì theo viewport. --}}
 <a class="sap-glass-nav-logo" href="{{ route('home') }}"
    title="Về trang chủ" aria-label="Về trang chủ">
-    <img src="{{ asset('images/app-logo-128.png') }}" alt="{{ config('app.name') }}">
+    <img src="{{ asset('images/app-logo-white-128.png') }}" alt="{{ config('app.name') }}">
 </a>

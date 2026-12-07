@@ -6,6 +6,13 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ config('app.name') }} — Nền tảng quản lý điểm danh thông minh đa tổ chức</title>
     <meta name="description" content="Nền tảng quản lý điểm danh thông minh cho đại học, trường học, trung tâm đào tạo và doanh nghiệp — nhận diện khuôn mặt, GPS và báo cáo thời gian thực.">
+    <meta name="theme-color" content="#1D906F">
+
+    {{-- Favicon: logo ứng dụng xanh ngọc --}}
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('pwa/icon-192.png') }}">
+    <link rel="alternate icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet">
