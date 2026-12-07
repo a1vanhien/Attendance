@@ -100,12 +100,14 @@
             </span>
             <span class="sap-glass-nav-label">Trang chủ</span>
         </a>
-
-        {{-- LOGO ứng dụng ở góc trên bên trái (đồng bộ với utility-dock
-             ở góc trên bên phải) — bấm vào → về trang chủ. --}}
-        <a class="sap-glass-nav-logo" href="{{ route('home') }}"
-           title="Về trang chủ" aria-label="Về trang chủ">
-            <img src="{{ asset('images/app-logo-128.png') }}" alt="{{ config('app.name') }}">
-        </a>
     </div>
 </nav>
+
+{{-- LOGO ứng dụng ở góc trên bên trái (đồng bộ với utility-dock ở góc trên
+     bên phải) — bấm vào → về trang chủ.
+     Đặt NGOÀI thanh pill vì thanh có `transform` → mọi phần tử con
+     `position: fixed` đều bị neo theo thanh thay vì theo viewport. --}}
+<a class="sap-glass-nav-logo" href="{{ route('home') }}"
+   title="Về trang chủ" aria-label="Về trang chủ">
+    <img src="{{ asset('images/app-logo-128.png') }}" alt="{{ config('app.name') }}">
+</a>
