@@ -17,6 +17,7 @@ Xuất:
 """
 from PIL import Image, ImageDraw
 import base64
+import io
 import os
 
 OUT = "backend/public"
@@ -84,8 +85,12 @@ def svg_with_logo(size: int, logo_ratio: float = 0.68, radius_ratio: float = 0.2
     y = (size - h) // 2
 
     # Nhúng bản logo nhỏ (tối đa 256px) — SVG vẫn nhẹ.
+    # PHẢI encode thành FILE PNG bytes (BytesIO), không dùng tobytes() thô —
+    # nếu không trình duyệt sẽ không decode được → icon vỡ.
     lg = logo.resize((w, h), Image.LANCZOS)
-    b64 = base64.b64encode(lg.tobytes()).decode()
+    buf = io.BytesIO()
+    lg.save(buf, format="PNG", optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode()
 
     grad = (
         '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
