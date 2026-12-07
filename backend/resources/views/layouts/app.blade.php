@@ -73,7 +73,8 @@
     @stack('head')
 </head>
 {{-- Thanh điều hướng nổi kiểu iOS ở đáy — dùng cho MỌI vai trò.
-     Menu xếp NGANG trong 1 thanh pill nổi; sidebar dọc bị ẩn đi. --}}
+     Menu xếp NGANG trong 1 thanh pill nổi ở đáy màn hình.
+     Menu DỌC cũ (sidebar) đã bị gỡ hoàn toàn. --}}
 @php
     $glassNavUser = auth()->user();
     $hasGlassNav = $glassNavUser !== null;
@@ -86,9 +87,6 @@
     <body class="sap-body">
 @endif
 <div class="sap-layout">
-
-    {{-- Sidebar --}}
-    @include('layouts.partials.sidebar')
 
     <div class="sap-main">
         {{-- Dock tiện ích nổi ở góc trên bên phải (thay thế header cũ). --}}

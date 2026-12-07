@@ -1,4 +1,4 @@
-﻿// Theme Smart Attendance Platform — navy / trắng / xanh dương
+// Theme Smart Attendance Platform — navy / trắng / xanh dương
 @use 'bootstrap/scss/bootstrap' with (
     $primary: #1d4ed8,
     $secondary: #64748b,
@@ -131,7 +131,6 @@
     --sap-slate-300: #cbd5e1;
     --sap-slate-400: #94a3b8;
     --sap-slate-500: #64748b;
-    --sap-sidebar-width: 264px;
     --sap-header-height: 64px;
 
     // ===== MÀU THƯƠNG HIỆU — xanh ngọc (lấy từ logo ứng dụng) =====
@@ -326,8 +325,7 @@ body.sap-body::before {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    // Sidebar giờ NỔI cách mép trái 16px → chừa thêm khoảng cho nó.
-    margin-left: calc(var(--sap-sidebar-width) + 2rem);
+    // Không còn sidebar dọc → nội dung tràn chiều rộng.
     // Dock tiện ích nổi ở góc trên bên phải + THANH TÌM KIẾM NỔI ở giữa
     // → chừa khoảng trống ở đầu trang để chúng KHÔNG che tiêu đề / nút
     // hành động của nội dung.
@@ -345,8 +343,7 @@ body.sap-body::before {
     margin-top: 0;
 }
 
-// Thanh điều hướng nổi ở đáy đã bị gỡ → không còn chừa chỗ ở đáy.
-// (Các rule `has-glass-nav` dưới đây được giữ lại cho tương thích.)
+// Thanh điều hướng ngang nổi ở đáy → chừa chỗ ở đáy cho nội dung.
 body.has-glass-nav .sap-content {
     padding-bottom: 5.5rem;
 }
@@ -368,356 +365,6 @@ body.has-glass-nav .sap-footer {
 .sap-footer-sep {
     opacity: .5;
 }
-
-// ---------------------------------------------------------------- Sidebar
-//
-// SIDEBAR DẠNG DỌC NỔI (Vertical Floating Glass — kiểu iOS).
-//
-// - Nền trắng bán trong suốt + backdrop blur 20px.
-// - Bo góc 24px, viền trắng mờ, shadow mềm.
-// - Nổi lơ lửng cách mép trái ~16px, KHÔNG dính sát mép màn hình.
-// - Menu dọc: icon trái · tên phải.
-// - Active: nền xanh nhạt + icon xanh.
-//
-// CHUNG hệ token `--sap-glass-*` với dropdown / nav-tabs / glass nav ngang.
-.sap-sidebar {
-    position: fixed;
-    top: 1rem;
-    bottom: 1rem;
-    left: 1rem;
-    width: var(--sap-sidebar-width);
-    max-height: calc(100dvh - 2rem);
-    background: var(--sap-glass-bg);
-    border: 1px solid var(--sap-glass-border);
-    border-radius: var(--sap-glass-radius);
-    box-shadow: var(--sap-glass-shadow);
-    backdrop-filter: blur(var(--sap-glass-blur)) saturate(180%);
-    -webkit-backdrop-filter: blur(var(--sap-glass-blur)) saturate(180%);
-    color: var(--sap-glass-text);
-    display: flex;
-    flex-direction: column;
-    z-index: 1045;
-    overflow: hidden;
-    transition:
-        transform .28s cubic-bezier(.4, 0, .2, 1),
-        box-shadow .28s ease,
-        background-color .28s ease;
-}
-
-.sap-sidebar:hover {
-    box-shadow: var(--sap-glass-shadow-hover);
-}
-
-// THANH ĐIỀU HƯỚNG NỔI (floating glass nav) thay cho sidebar cố định —
-// dùng cho MỌI vai trò → ẩn sidebar + thu lề trái để nội dung tràn rộng.
-//
-// Sidebar vẫn được render trong DOM (không xoá) nên không ảnh hưởng tới
-// phân quyền hay logic hiện có.
-body.has-glass-nav .sap-sidebar {
-    display: none;
-}
-
-body.has-glass-nav .sap-main {
-    margin-left: 0;
-}
-
-// Sidebar đã ẩn → nút "Đóng menu" trong drawer cũng không còn ý nghĩa.
-body.has-glass-nav .sap-sidebar-toggle {
-    display: none;
-}
-
-.sap-sidebar-brand {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    padding: 1rem 1.125rem;
-    border-bottom: 1px solid var(--sap-border);
-    min-height: var(--sap-header-height);
-    flex: 0 0 auto;
-}
-
-// Logo ứng dụng ở góc trên bên trái — bấm vào → về trang chủ công khai.
-.sap-sidebar-brand-link {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    flex: 1 1 auto;
-    min-width: 0;
-    text-decoration: none;
-    color: var(--sap-glass-text);
-    border-radius: .625rem;
-    padding: .25rem;
-    margin: -.25rem;
-    transition: background-color .18s ease;
-}
-
-.sap-sidebar-brand-link:hover {
-    background: var(--sap-glass-hover-bg);
-    color: var(--sap-glass-text);
-}
-
-.sap-sidebar-brand-text {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.25;
-    min-width: 0;
-}
-
-.sap-sidebar-brand-text strong {
-    color: #0f172a;
-    font-size: .9375rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.sap-sidebar-brand-text small {
-    color: var(--sap-glass-text-muted);
-    font-size: .75rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.sap-brand-mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    flex: 0 0 38px;
-    border-radius: .625rem;
-    background: linear-gradient(135deg, var(--sap-brand-primary), var(--sap-brand-secondary));
-    color: #fff;
-    font-weight: 700;
-    font-size: .875rem;
-    letter-spacing: .02em;
-    box-shadow: 0 3px 10px rgba(29, 78, 216, .28);
-}
-
-.sap-brand-logo {
-    width: 38px;
-    height: 38px;
-    flex: 0 0 38px;
-    border-radius: .625rem;
-    object-fit: contain;
-    background: #fff;
-    padding: 2px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, .10);
-}
-
-.sap-sidebar-toggle {
-    margin-left: auto;
-    background: transparent;
-    border: 0;
-    color: var(--sap-glass-text-muted);
-    font-size: 1.1rem;
-    line-height: 1;
-    padding: .25rem .5rem;
-    border-radius: .5rem;
-    transition: background-color .2s ease, color .2s ease;
-}
-
-.sap-sidebar-toggle:hover {
-    background: var(--sap-glass-hover-bg);
-    color: #0f172a;
-}
-
-/* Nút thu gọn sidebar (chỉ hiện icon) — desktop */
-.sap-sidebar-collapse {
-    margin-left: auto;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    flex: 0 0 2rem;
-    background: transparent;
-    border: 0;
-    border-radius: .55rem;
-    color: var(--sap-glass-text-muted);
-    font-size: 1rem;
-    line-height: 1;
-    transition: background-color .2s ease, color .2s ease, transform .2s ease;
-}
-
-.sap-sidebar-collapse:hover {
-    background: var(--sap-glass-hover-bg);
-    color: #0f172a;
-    transform: scale(1.06);
-}
-
-// Khi sidebar đã thu gọn, nút toggle (d-lg-none) biến mất → nút collapse
-// cần margin-left auto vẫn giữ được vị trí.
-.sap-sidebar.is-collapsed .sap-sidebar-collapse {
-    margin-left: 0;
-}
-
-.sap-sidebar-nav {
-    flex: 1 1 auto;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: .75rem .625rem 1.25rem;
-}
-
-.sap-nav-group + .sap-nav-group {
-    margin-top: 1.25rem;
-}
-
-.sap-nav-group-label {
-    display: block;
-    padding: .375rem .625rem;
-    font-size: .6875rem;
-    font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--sap-glass-text-muted);
-}
-
-.sap-nav-link,
-.sap-nav-sublink {
-    display: flex;
-    align-items: center;
-    gap: .625rem;
-    width: 100%;
-    padding: .5625rem .625rem;
-    border-radius: .625rem;
-    color: var(--sap-glass-text);
-    font-size: .875rem;
-    text-decoration: none;
-    background: transparent;
-    border: 0;
-    text-align: left;
-    transition:
-        background-color .2s ease,
-        color .2s ease,
-        transform .2s ease;
-}
-
-.sap-nav-link > i,
-.sap-nav-sublink > i:first-child {
-    flex: 0 0 1.25rem;
-    width: 1.25rem;
-    text-align: center;
-    font-size: 1rem;
-    transition: transform .2s ease;
-}
-
-.sap-nav-link:hover,
-.sap-nav-sublink:hover {
-    background: var(--sap-glass-hover-bg);
-    color: #0f172a;
-}
-
-.sap-nav-link:hover > i,
-.sap-nav-sublink:hover > i:first-child {
-    transform: scale(1.12);
-}
-
-/* Active: nền xanh nhạt dạng pill + icon xanh (không dùng nền xanh đậm
-   để giữ đúng ngôn ngữ "kính mờ" của iOS). */
-.sap-nav-link.active,
-.sap-nav-sublink.active {
-    background: var(--sap-glass-active-bg);
-    color: var(--sap-glass-active-text);
-    font-weight: 600;
-}
-
-.sap-nav-link.active > i,
-.sap-nav-sublink.active > i:first-child {
-    color: var(--sap-glass-active-text);
-}
-
-.sap-nav-sublink {
-    padding-left: 2.25rem;
-    font-size: .8125rem;
-    color: var(--sap-glass-text-muted);
-}
-
-/* Badge đếm số trên menu (yêu cầu chờ duyệt, thông báo chưa đọc...) */
-.sap-nav-badge {
-    margin-left: auto;
-    min-width: 1.25rem;
-    padding: .0625rem .375rem;
-    border-radius: 999px;
-    background: #ef4444;
-    color: #fff;
-    font-size: .6875rem;
-    font-weight: 600;
-    line-height: 1.25rem;
-    text-align: center;
-    flex-shrink: 0;
-}
-
-.sap-nav-link.active .sap-nav-badge,
-.sap-nav-sublink.active .sap-nav-badge {
-    background: rgba(29, 78, 216, .22);
-    color: #fff;
-}
-
-/* Menu phẳng (giảng viên): nhãn nhóm gọn hơn, không viền cách quá xa */
-.sap-nav-group-label + .sap-nav-link {
-    margin-top: .125rem;
-}
-
-.sap-nav-chevron {
-    font-size: .75rem;
-    transition: transform .25s cubic-bezier(.4, 0, .2, 1);
-}
-
-.sap-nav-collapse-toggle[aria-expanded='true'] .sap-nav-chevron {
-    transform: rotate(180deg);
-}
-
-/* Submenu: mở rộng / thu gọn mượt mà (Bootstrap collapse + transition). */
-.sap-nav-collapse .collapse {
-    transition: height .28s cubic-bezier(.4, 0, .2, 1);
-}
-
-.sap-sidebar-footer {
-    padding: .875rem 1.125rem;
-    border-top: 1px solid var(--sap-border);
-    flex: 0 0 auto;
-}
-
-.sap-tenant-chip {
-    display: flex;
-    align-items: center;
-    gap: .625rem;
-    color: var(--sap-glass-text-muted);
-}
-
-.sap-tenant-chip div {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.25;
-    min-width: 0;
-}
-
-.sap-tenant-chip small {
-    font-size: .6875rem;
-    text-transform: uppercase;
-    letter-spacing: .06em;
-}
-
-.sap-tenant-chip strong {
-    color: #0f172a;
-    font-size: .8125rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.sap-sidebar-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    // Kính mờ tối — đồng bộ với ngôn ngữ glass của website.
-    background: rgba(15, 23, 42, .38);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    z-index: 1040;
-}
-
 // ---------------------------------------------------------------- Header
 //
 // Header cũ đã bị thay bằng DOCK TIỆN ÍCH NỔI (góc trên bên phải) —
@@ -3813,9 +3460,7 @@ body.has-glass-nav .sap-sidebar-toggle {
 
 // --- Focus rõ ràng khi dùng bàn phím ---
 .dropdown-item:focus-visible,
-.nav-tabs .nav-link:focus-visible,
-.sap-nav-link:focus-visible,
-.sap-nav-sublink:focus-visible {
+.nav-tabs .nav-link:focus-visible {
     outline: 2px solid var(--sap-blue-400);
     outline-offset: 2px;
 }
@@ -5136,104 +4781,12 @@ body.has-glass-nav .sap-sidebar-toggle {
 
 // ---------------------------------------------------------------- Responsive
 //
-// SIDEBAR FLOATING (dọc):
-//   - Desktop  : nổi cố định bên trái, cách mép 16px.
-//   - Tablet   : thu hẹp chiều rộng, vẫn nổi.
-//   - Mobile   : trở thành DRAWER kính mờ trượt từ trái, có nút mở/đóng,
-//                 hỗ trợ safe-area iOS.
-@media (max-width: 1199.98px) {
-    .sap-sidebar {
-        width: 232px;
-    }
-
-    .sap-main {
-        margin-left: calc(232px + 2rem);
-    }
-}
-
+// Menu điều hướng NGANG ở đáy (.sap-glass-nav) + dock góc trên bên phải.
+// Không còn sidebar dọc → nội dung tràn chiều rộng, chỉ chừa chỗ cho
+// dock & thanh tìm kiếm nổi ở đầu trang.
 @media (max-width: 991.98px) {
-    .sap-main {
-        margin-left: 0;
-    }
-
-    // --- Mobile / tablet nhỏ: thành DRAWER kính mờ ---
-    .sap-sidebar {
-        top: 0;
-        bottom: 0;
-        left: 0;
-        width: min(var(--sap-sidebar-width), 84vw);
-        max-height: none;
-        // An toàn vùng home bar iPhone.
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-        border-radius: 0 var(--sap-glass-radius) var(--sap-glass-radius) 0;
-        border-left: 0;
-        transform: translateX(-100%);
-        transition: transform .3s cubic-bezier(.4, 0, .2, 1);
-    }
-
-    .sap-sidebar.is-open {
-        transform: translateX(0);
-    }
-
-    .sap-sidebar-backdrop.is-open {
-        display: block;
-    }
-
     .sap-content {
         padding: 1rem;
-    }
-}
-
-@media (max-width: 575.98px) {
-    // Drawer mobile: bo góc nhẹ hơn cho cảm giác iOS.
-    .sap-sidebar {
-        border-radius: 0 1.25rem 1.25rem 0;
-    }
-
-    // Menu dọc trong drawer dùng nền kính đậm hơn một chút cho dễ đọc.
-    .sap-nav-link,
-    .sap-nav-sublink {
-        padding: .625rem .75rem;
-    }
-}
-
-// --- Sidebar thu gọn chỉ còn ICON (desktop) ---
-//
-// Bật/tắt bằng class `is-collapsed` trên `.sap-sidebar`. Khi thu gọn, chỉ
-// hiện icon; hover hoặc bấm nút mở rộng sẽ hiện đầy đủ tên.
-@media (min-width: 992px) {
-    .sap-sidebar.is-collapsed {
-        width: 4.5rem;
-    }
-
-    .sap-sidebar.is-collapsed .sap-sidebar-brand-text,
-    .sap-sidebar.is-collapsed .sap-nav-group-label,
-    .sap-sidebar.is-collapsed .sap-nav-link span,
-    .sap-sidebar.is-collapsed .sap-nav-sublink span,
-    .sap-sidebar.is-collapsed .sap-tenant-chip div {
-        display: none;
-    }
-
-    .sap-sidebar.is-collapsed .sap-nav-link,
-    .sap-sidebar.is-collapsed .sap-nav-sublink {
-        justify-content: center;
-        padding-left: .5rem;
-        padding-right: .5rem;
-    }
-
-    .sap-sidebar.is-collapsed .sap-nav-chevron,
-    .sap-sidebar.is-collapsed .sap-nav-badge {
-        display: none;
-    }
-
-    .sap-sidebar.is-collapsed .sap-sidebar-brand {
-        justify-content: center;
-        padding-left: .625rem;
-        padding-right: .625rem;
-    }
-
-    .sap-sidebar.is-collapsed .sap-tenant-chip {
-        justify-content: center;
     }
 }
 
@@ -5403,8 +4956,6 @@ body.has-glass-nav .sap-sidebar-toggle {
     }
 
     // Vẫn cho phép hover đổi màu ngay lập tức (không nhảy).
-    .sap-nav-link:hover > i,
-    .sap-nav-sublink:hover > i:first-child,
     .sap-glass-nav-item:hover .sap-glass-nav-icon,
     .dropdown-item:hover i {
         transform: none;
