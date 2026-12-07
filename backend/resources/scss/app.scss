@@ -3040,10 +3040,10 @@ body.has-glass-nav .sap-footer {
     --bs-btn-active-color: #fff;
 }
 
-// Nút `btn-light` (nền trắng) trong header → dùng màu chữ mặc định
-// của theme để không bị "chữ trắng trên nền trắng".
+// Nút `btn-light` (nền trắng) trong header → dùng màu chữ MẬT
+// để không bị "chữ trắng trên nền trắng" ở chế độ tối.
 .sap-landing-nav .btn-light {
-    color: var(--sap-fg-strong);
+    color: #0f172a;
 }
 
 .sap-landing-nav .container {
