@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers\Web\Platform;
 
-use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Models\InvoiceEvidence;
 use App\Models\Organization;
+use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Services\Subscription\InvoiceService;
@@ -23,8 +24,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class InvoiceController extends Controller
 {
-    use RendersUnpaginatedLists;
-
+    use RendersUnpaginatedLists;
+
     public function __construct(
         protected InvoiceService $invoices,
         protected SubscriptionLifecycleService $subscriptions,
@@ -35,7 +36,7 @@ class InvoiceController extends Controller
         $invoices = Invoice::query()
             ->acrossOrganizations()
             ->with('organization')
-            ->when($request->filled('status'), fn ($query) => $query->where('payment_status', $request->string('status')))
+            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
             ->when($request->string('search')->isNotEmpty(), function ($query) use ($request) {
                 $search = '%'.$request->string('search')->trim().'%';
 
@@ -87,13 +88,35 @@ class InvoiceController extends Controller
         $discount = (float) ($data['discount'] ?? 0);
         $tax = (float) ($data['tax_amount'] ?? 0);
 
-        Invoice::create($data + [
+        // GĐ9 (C-03): `total` là thuộc tính dẫn xuất, `payment_method` thuộc
+        // bảng `payments` → không ghi thẳng vào `invoices`.
+        $invoice = Invoice::create([
+            'organization_id' => $data['organization_id'],
+            'subscription_id' => $data['subscription_id'] ?? null,
             'invoice_no' => $this->invoices->nextInvoiceNumber(),
-            'total' => max($amount - $discount + $tax, 0),
+            'period_start' => $data['period_start'] ?? null,
+            'period_end' => $data['period_end'] ?? null,
+            'amount' => $amount,
+            'discount' => $discount,
+            'tax_amount' => $tax,
             'currency' => (string) config('subscription.default_currency', 'VND'),
-            'payment_status' => Invoice::STATUS_ISSUED,
+            'status' => Invoice::STATUS_ISSUED,
             'issued_at' => now(),
+            'due_at' => $data['due_at'] ?? null,
+            'note' => $data['note'] ?? null,
             'created_by' => $request->user()?->getKey(),
+        ]);
+
+        Payment::create([
+            'organization_id' => $invoice->organization_id,
+            'subscription_id' => $invoice->subscription_id,
+            'invoice_id' => $invoice->getKey(),
+            'gateway' => Payment::GATEWAY_MANUAL,
+            'method' => $data['payment_method'],
+            'order_id' => $invoice->invoice_no,
+            'amount' => max($amount - $discount + $tax, 0),
+            'currency' => $invoice->currency,
+            'status' => Payment::STATUS_PENDING,
         ]);
 
         return back()->with('status', 'Đã tạo hóa đơn.');

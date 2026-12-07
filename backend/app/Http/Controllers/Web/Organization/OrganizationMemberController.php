@@ -173,13 +173,16 @@ class OrganizationMemberController extends Controller
         $group = $this->currentGroup($request, $canManageAccounts || $canResetAccountPassword);
 
         $members = OrganizationMember::query()
-            ->with(['department', 'role', 'teachingAssignments.class', 'classes'])
+            ->with(['user', 'department', 'role', 'teachingAssignments.class', 'classes'])
             ->when($request->filled('search'), function ($query) use ($request): void {
                 $search = trim((string) $request->input('search'));
+                // GĐ9 (C-01): `full_name` / `email` đã bị xoá khỏi bảng
+                // `organization_members` → tìm trong `users` (nguồn duy nhất).
                 $query->where(function ($inner) use ($search): void {
-                    $inner->where('full_name', 'like', "%{$search}%")
-                        ->orWhere('member_code', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                    $inner->where('member_code', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn ($userQuery) => $userQuery
+                            ->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%"));
                 });
             })
             ->when($request->filled('department_id'), fn ($query) => $query->where('department_id', $request->input('department_id')))
@@ -190,7 +193,8 @@ class OrganizationMemberController extends Controller
                 $query->whereHas('role', fn ($roleQuery) => $roleQuery->where('member_kind', $kind));
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
-            ->orderBy('full_name');
+            // GĐ9 (C-01): sắp xếp theo tên trong `users`.
+            ->orderBy(\App\Models\User::query()->select('name')->whereColumn('users.id', 'organization_members.user_id')->limit(1));
 
         // Giảng viên chỉ thấy sinh viên trong lớp mình phụ trách.
         $members = $this->listResults(
@@ -830,9 +834,6 @@ class OrganizationMemberController extends Controller
         $member->forceFill([
             'role_id' => $role->getKey(),
             'member_code' => ($data['member_code'] ?? null) ?: $member->member_code,
-            'full_name' => $data['full_name'],
-            'email' => $data['email'] ?? null,
-            'phone' => $data['phone'] ?? null,
             'department_id' => $data['department_id'] ?? null,
             'status' => $data['status'],
             'dob' => $data['dob'] ?? null,

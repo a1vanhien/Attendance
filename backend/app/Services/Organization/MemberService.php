@@ -77,9 +77,6 @@ class MemberService
                 'user_id' => $user->getKey(),
                 'role_id' => $role->getKey(),
                 'member_code' => $data['member_code'],
-                'full_name' => $data['full_name'],
-                'email' => $data['email'] ?? null,
-                'phone' => $data['phone'] ?? null,
                 'department_id' => $data['department_id'] ?? null,
                 // KHÓA (chương trình đào tạo) — sinh viên thuộc lớp nào thì
                 // thuộc khóa của lớp đó. Gán ở đây để khi khóa kết thúc,
@@ -348,14 +345,10 @@ class MemberService
     ): void {
         $user = $member->user;
 
-        // Hồ sơ thành viên.
-        $member->roles()->detach();
-        $member->roles()->attach($role->getKey(), [
-            'granted_at' => now(),
-            'granted_by' => $grantedBy,
-        ]);
-
+        // GĐ9 (C-02): hồ sơ thành viên chỉ có 1 vai trò → `role_id` là nguồn
+        // sự thật duy nhất (bảng pivot `organization_member_roles` đã bị xoá).
         $member->forceFill(['role_id' => $role->getKey()])->save();
+        $member->unsetRelation('role');
 
         if ($user === null) {
             return;
@@ -561,9 +554,8 @@ class MemberService
     */
     public function revokeRoles(OrganizationMember $member): void
     {
-        $member->roles()->detach();
-
         $member->forceFill(['role_id' => null])->save();
+        $member->unsetRelation('role');
 
         $member->user?->roles()
             ->where('organization_id', $member->organization_id)

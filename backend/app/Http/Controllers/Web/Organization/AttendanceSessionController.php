@@ -261,8 +261,11 @@ class AttendanceSessionController extends Controller
 
         if ($search !== '') {
             $query->whereHas('member', function ($inner) use ($search): void {
-                $inner->where('full_name', 'like', "%{$search}%")
-                    ->orWhere('member_code', 'like', "%{$search}%");
+                // GĐ9 (C-01): `full_name` đã bị xoá khỏi bảng
+                // `organization_members` → tìm trong `users` (nguồn duy nhất).
+                $inner->where('member_code', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn ($userQuery) => $userQuery
+                        ->where('name', 'like', "%{$search}%"));
             });
         }
 
@@ -274,9 +277,12 @@ class AttendanceSessionController extends Controller
         // các ô lưới KHÔNG bị xáo trộn khi vừa điểm danh xong.
         // Dùng `join` + `select` để chỉ lấy cột của attendance_records
         // (tránh cột `status` bị trùng với organization_members).
+        //
+        // GĐ9 (C-01): tên nằm ở bảng `users` (đã xoá `organization_members.full_name`).
         $recordsQuery = $query
             ->join('organization_members', 'organization_members.id', '=', 'attendance_records.member_id')
-            ->orderBy('organization_members.full_name')
+            ->join('users', 'users.id', '=', 'organization_members.user_id')
+            ->orderBy('users.name')
             ->orderBy('organization_members.member_code')
             ->orderBy('attendance_records.member_id')
             ->select('attendance_records.*');
@@ -350,9 +356,14 @@ class AttendanceSessionController extends Controller
         }
 
         return OrganizationMember::query()
-            ->where('organization_id', $organization->getKey())
-            ->whereIn('id', $memberIds)
-            ->get(['id', 'full_name'])
+            // GĐ9 (C-01): tên nằm ở `users` → cần join để lấy `full_name`.
+            // Phải qualify tên cột vì `organization_id` / `id` tồn tại ở CẢ HAI
+            // bảng (`users` cũng có `organization_id`).
+            ->join('users', 'users.id', '=', 'organization_members.user_id')
+            ->where('organization_members.organization_id', $organization->getKey())
+            ->whereIn('organization_members.id', $memberIds)
+            ->select(['organization_members.id', 'users.name as full_name'])
+            ->get()
             ->map(fn (OrganizationMember $member): array => [
                 'id' => (int) $member->getKey(),
                 'full_name' => (string) $member->full_name,
@@ -376,13 +387,19 @@ class AttendanceSessionController extends Controller
             'start_time' => $data['start_time'],
             'end_time' => $data['end_time'] ?? null,
             'late_after_minutes' => $data['late_after_minutes'],
-            'allowed_methods' => $this->sessions->normalizeMethods($data['allowed_methods'] ?? []),
             'require_face' => (bool) ($data['require_face'] ?? false),
             'require_gps' => (bool) ($data['require_gps'] ?? false),
             'gps_radius_m' => $data['gps_radius_m'] ?? config('attendance.geofence.default_radius_m'),
             'gps_latitude' => $data['gps_latitude'] ?? null,
             'gps_longitude' => $data['gps_longitude'] ?? null,
         ])->save();
+
+        // GĐ9 (C-04): phương thức được phép nằm ở bảng con
+        // `attendance_session_methods` (cột CSV đã bị xoá).
+        $this->sessions->syncMethods(
+            $session,
+            $this->sessions->normalizeMethods($data['allowed_methods'] ?? [])
+        );
 
         $this->sessions->syncParticipants($session, $data['participant_ids'] ?? null);
 

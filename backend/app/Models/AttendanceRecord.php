@@ -20,7 +20,6 @@ class AttendanceRecord extends BaseTenantModel
         'member_id',
         'status',
         'method',
-        'methods',
         'face_similarity',
         'liveness_passed',
         'distance_m',

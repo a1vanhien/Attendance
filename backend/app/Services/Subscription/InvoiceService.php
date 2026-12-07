@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceEvidence;
 use App\Models\InvoiceItem;
 use App\Models\Organization;
+use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Subscription;
 use Illuminate\Http\UploadedFile;
@@ -79,15 +80,17 @@ class InvoiceService
                 'amount' => $amount,
                 'discount' => $discount,
                 'tax_amount' => $tax,
-                'total' => $total,
                 'currency' => (string) config('subscription.default_currency', 'VND'),
-                'payment_method' => $data['payment_method'] ?? 'bank_transfer',
-                'payment_status' => Invoice::STATUS_ISSUED,
+                'status' => Invoice::STATUS_ISSUED,
                 'issued_at' => now(),
                 'due_at' => $data['due_at'] ?? now()->addDays((int) config('subscription.invoice_due_days', 14))->toDateString(),
                 'note' => $data['note'] ?? null,
                 'created_by' => $createdBy,
             ]);
+
+            // GĐ9 (C-03): thuộc tính giao dịch thanh toán nằm ở bảng `payments`.
+            // KHÔNG tạo ở đây vì `PaymentService::createForSubscription()` sẽ tạo
+            // giao dịch thật (có `order_id` riêng) — tránh trùng bản ghi.
 
             foreach ($items as $item) {
                 $quantity = (int) ($item['quantity'] ?? 1);
@@ -114,9 +117,32 @@ class InvoiceService
     public function markPaid(Invoice $invoice, array $data = [], ?int $paidBy = null): Invoice
     {
         DB::transaction(function () use ($invoice, $data): void {
-            $invoice->update([
-                'payment_status' => Invoice::STATUS_PAID,
+            // GĐ9 (C-03): trạng thái thanh toán nằm ở bảng `payments`.
+            $payment = $invoice->payments()->orderByDesc('id')->first();
+
+            if ($payment === null) {
+                $payment = Payment::query()->create([
+                    'organization_id' => $invoice->organization_id,
+                    'subscription_id' => $invoice->subscription_id,
+                    'invoice_id' => $invoice->getKey(),
+                    'gateway' => Payment::GATEWAY_MANUAL,
+                    'method' => $data['payment_method'] ?? 'bank_transfer',
+                    'order_id' => $invoice->invoice_no,
+                    'amount' => (float) $invoice->amount - (float) $invoice->discount + (float) $invoice->tax_amount,
+                    'currency' => $invoice->currency,
+                    'status' => Payment::STATUS_PENDING,
+                ]);
+            }
+
+            $payment->update([
+                'status' => Payment::STATUS_SUCCEEDED,
                 'paid_at' => now(),
+                'method' => $data['payment_method'] ?? $payment->method ?? 'bank_transfer',
+                'reference_code' => $data['reference_code'] ?? $payment->reference_code,
+            ]);
+
+            $invoice->update([
+                'status' => Invoice::STATUS_PAID,
                 'reference_code' => $data['reference_code'] ?? $invoice->reference_code,
                 'note' => $data['note'] ?? $invoice->note,
             ]);
@@ -195,10 +221,10 @@ class InvoiceService
 
         return Invoice::query()
             ->acrossOrganizations()
-            ->where('payment_status', Invoice::STATUS_ISSUED)
+            ->where('status', Invoice::STATUS_ISSUED)
             ->whereNotNull('due_at')
             ->whereDate('due_at', '<', $cutoff)
-            ->update(['payment_status' => Invoice::STATUS_OVERDUE]);
+            ->update(['status' => Invoice::STATUS_OVERDUE]);
     }
 
     /**
@@ -233,12 +259,19 @@ class InvoiceService
 
         $rows = Invoice::query()
             ->acrossOrganizations()
-            ->where('payment_status', Invoice::STATUS_PAID)
-            ->where('paid_at', '>=', Carbon::now()->subMonths($months - 1)->startOfMonth())
-            ->get(['paid_at', 'total']);
+            ->where('status', Invoice::STATUS_PAID)
+            ->whereHas('payments', fn ($q) => $q->whereNotNull('paid_at'))
+            ->with(['payments' => fn ($q) => $q->whereNotNull('paid_at')])
+            ->get();
 
         foreach ($rows as $invoice) {
-            $key = Carbon::parse($invoice->paid_at)->format('Y-m');
+            $paidAt = $invoice->paid_at;
+
+            if ($paidAt === null) {
+                continue;
+            }
+
+            $key = Carbon::parse($paidAt)->format('Y-m');
 
             if (isset($result[$key])) {
                 $result[$key] += (float) $invoice->total;

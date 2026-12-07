@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
+use App\Models\OrganizationSetting;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
@@ -97,10 +98,35 @@ class RegisterController extends Controller
                 'tax_code' => $data['tax_code'] ?? null,
                 'timezone' => config('app.timezone', 'Asia/Ho_Chi_Minh'),
                 'locale' => 'vi',
-                'settings_json' => Organization::defaultSettingsFor($data['organization_type']),
                 'approved_at' => config('platform.auto_approve') ? now() : null,
                 'activated_at' => config('platform.auto_approve') ? now() : null,
             ]);
+
+            // GĐ9 (C-06) — cấu hình mặc định theo vertical được lưu vào bảng
+            // EAV `organization_settings` (thay cho cột JSON đã bị xoá).
+            $organization->profile()->create([
+                'organization_id' => $organization->getKey(),
+                'primary_color' => '#1e3a8a',
+                'secondary_color' => '#2563eb',
+            ]);
+
+            OrganizationSetting::query()->insert(
+                collect(Organization::defaultSettingsFor($data['organization_type']))
+                    ->map(fn ($value, $key): array => [
+                        'organization_id' => $organization->getKey(),
+                        'key' => $key,
+                        'value' => is_array($value)
+                            ? json_encode($value, JSON_UNESCAPED_UNICODE)
+                            : (is_bool($value) ? ($value ? '1' : '0') : (string) $value),
+                        'type' => is_array($value)
+                            ? 'json'
+                            : (is_bool($value) ? 'bool' : (is_int($value) ? 'int' : 'string')),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ])
+                    ->values()
+                    ->all()
+            );
 
             $user = User::create([
                 'name' => $data['admin_name'],

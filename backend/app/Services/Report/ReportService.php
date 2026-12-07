@@ -312,8 +312,10 @@ class ReportService
             ->join('attendance_sessions', 'attendance_sessions.id', '=', 'attendance_records.session_id')
             ->join('teaching_courses', 'teaching_courses.id', '=', 'attendance_sessions.teaching_course_id')
             ->leftJoin('organization_members', 'organization_members.id', '=', 'teaching_courses.teacher_member_id')
-            ->selectRaw('teaching_courses.id as course_id, teaching_courses.name as course_name, teaching_courses.code as course_code, organization_members.full_name as teacher_name, attendance_records.status, COUNT(*) as total')
-            ->groupBy('teaching_courses.id', 'teaching_courses.name', 'teaching_courses.code', 'organization_members.full_name', 'attendance_records.status')
+            // GĐ9 (C-01): tên nằm ở bảng `users`.
+            ->leftJoin('users', 'users.id', '=', 'organization_members.user_id')
+            ->selectRaw('teaching_courses.id as course_id, teaching_courses.name as course_name, teaching_courses.code as course_code, users.name as teacher_name, attendance_records.status, COUNT(*) as total')
+            ->groupBy('teaching_courses.id', 'teaching_courses.name', 'teaching_courses.code', 'users.name', 'attendance_records.status')
             ->get();
 
         $grouped = $rows->groupBy('course_id');
@@ -360,8 +362,10 @@ class ReportService
             ->join('attendance_sessions', 'attendance_sessions.id', '=', 'attendance_records.session_id')
             ->join('teaching_courses', 'teaching_courses.id', '=', 'attendance_sessions.teaching_course_id')
             ->join('organization_members', 'organization_members.id', '=', 'teaching_courses.teacher_member_id')
-            ->selectRaw('organization_members.id as teacher_id, organization_members.full_name as teacher_name, organization_members.member_code as teacher_code, teaching_courses.id as course_id, attendance_records.status, COUNT(*) as total')
-            ->groupBy('organization_members.id', 'organization_members.full_name', 'organization_members.member_code', 'teaching_courses.id', 'attendance_records.status')
+            // GĐ9 (C-01): tên nằm ở bảng `users`.
+            ->join('users', 'users.id', '=', 'organization_members.user_id')
+            ->selectRaw('organization_members.id as teacher_id, users.name as teacher_name, organization_members.member_code as teacher_code, teaching_courses.id as course_id, attendance_records.status, COUNT(*) as total')
+            ->groupBy('organization_members.id', 'users.name', 'organization_members.member_code', 'teaching_courses.id', 'attendance_records.status')
             ->get();
 
         $grouped = $rows->groupBy('teacher_id');
@@ -506,8 +510,10 @@ class ReportService
             ->join('attendance_sessions', 'attendance_sessions.id', '=', 'attendance_records.session_id')
             ->leftJoin('teaching_courses', 'teaching_courses.id', '=', 'attendance_sessions.teaching_course_id')
             ->leftJoin('organization_members', 'organization_members.id', '=', 'teaching_courses.teacher_member_id')
-            ->selectRaw('attendance_sessions.id as session_id, attendance_sessions.title as session_title, attendance_sessions.session_code as session_code, attendance_sessions.session_date as session_date, organization_members.full_name as teacher_name, attendance_records.status, COUNT(*) as total')
-            ->groupBy('attendance_sessions.id', 'attendance_sessions.title', 'attendance_sessions.session_code', 'attendance_sessions.session_date', 'organization_members.full_name', 'attendance_records.status')
+            // GĐ9 (C-01): tên nằm ở bảng `users`.
+            ->leftJoin('users', 'users.id', '=', 'organization_members.user_id')
+            ->selectRaw('attendance_sessions.id as session_id, attendance_sessions.title as session_title, attendance_sessions.session_code as session_code, attendance_sessions.session_date as session_date, users.name as teacher_name, attendance_records.status, COUNT(*) as total')
+            ->groupBy('attendance_sessions.id', 'attendance_sessions.title', 'attendance_sessions.session_code', 'attendance_sessions.session_date', 'users.name', 'attendance_records.status')
             ->get();
 
         $grouped = $rows->groupBy('session_id');
@@ -584,8 +590,10 @@ class ReportService
         $rows = $this->recordQuery($organization, $filter)
             ->join('organization_members', 'organization_members.id', '=', 'attendance_records.member_id')
             ->leftJoin('departments', 'departments.id', '=', 'organization_members.department_id')
-            ->selectRaw('organization_members.id as member_id, organization_members.full_name as member_name, organization_members.member_code as member_code, departments.name as department_name, attendance_records.status, COUNT(*) as total')
-            ->groupBy('organization_members.id', 'organization_members.full_name', 'organization_members.member_code', 'departments.name', 'attendance_records.status')
+            // GĐ9 (C-01): tên nằm ở bảng `users`.
+            ->join('users', 'users.id', '=', 'organization_members.user_id')
+            ->selectRaw('organization_members.id as member_id, users.name as member_name, organization_members.member_code as member_code, departments.name as department_name, attendance_records.status, COUNT(*) as total')
+            ->groupBy('organization_members.id', 'users.name', 'organization_members.member_code', 'departments.name', 'attendance_records.status')
             ->get();
 
         $grouped = $rows->groupBy('member_id');
@@ -1128,7 +1136,7 @@ class ReportService
             ->whereIn('id', TeachingCourse::query()
                 ->select('teacher_member_id')
                 ->where('organization_id', $organization->getKey()))
-            ->orderBy('full_name')
+            ->orderBy(\App\Models\User::query()->select('name')->whereColumn('users.id', 'organization_members.user_id')->limit(1))
             ->get();
     }
 

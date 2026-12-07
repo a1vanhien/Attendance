@@ -152,7 +152,7 @@ class ReportScopeResolver
 
         $query = OrganizationMember::query()
             ->where('organization_id', $organization->getKey())
-            ->orderBy('full_name');
+            ->orderBy(\App\Models\User::query()->select('name')->whereColumn('users.id', 'organization_members.user_id')->limit(1));
 
         if ($scope->memberIds !== null) {
             $query->whereIn('id', $scope->memberIds);

@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers\Web\Organization;
 
-use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
+
 use App\Http\Controllers\Controller;
 use App\Models\ClassRoom;
 use App\Models\CourseProgram;
@@ -29,8 +30,10 @@ use Illuminate\Validation\ValidationException;
  */
 class ClassRoomController extends Controller
 {
-    use RendersUnpaginatedLists;
-
+    use RendersUnpaginatedLists;
+
+
+
     public function __construct(
         protected AttendanceSessionService $sessions,
         protected MemberService $memberService,
@@ -222,7 +225,7 @@ class ClassRoomController extends Controller
                 $query->where('status', '!=', 'graduated')
                     ->orWhereNull('status');
             })
-            ->orderBy('full_name')
+            ->orderBy(\App\Models\User::query()->select('name')->whereColumn('users.id', 'organization_members.user_id')->limit(1))
             ->get();
 
         return view('organization.classes.members', [
@@ -467,7 +470,7 @@ class ClassRoomController extends Controller
                     ->orWhereNull('department_id');
             })
             ->when($assigned !== [], fn ($query) => $query->whereNotIn('id', $assigned))
-            ->orderBy('full_name')
+            ->orderBy(\App\Models\User::query()->select('name')->whereColumn('users.id', 'organization_members.user_id')->limit(1))
             ->get()
             // Loại giảng viên đã phụ trách ĐỦ số lớp tối đa.
             ->filter(fn (OrganizationMember $member): bool => $member->teaching_assignments_count < $maxClassesPerTeacher)
@@ -1234,7 +1237,7 @@ class ClassRoomController extends Controller
         return OrganizationMember::query()
             ->where('organization_id', $organization->getKey())
             ->whereHas('role', fn ($query) => $query->where('member_kind', 'teacher'))
-            ->orderBy('full_name')
+            ->orderBy(\App\Models\User::query()->select('name')->whereColumn('users.id', 'organization_members.user_id')->limit(1))
             ->get();
     }
 

@@ -83,18 +83,15 @@ class Organization extends BaseModel
         'tax_code',
         'timezone',
         'locale',
-        'logo_path',
         'custom_domain',
         'max_login_sessions',
         'max_failed_logins',
         'lockout_minutes',
-        'settings_json',
     ];
 
     protected function casts(): array
     {
         return [
-            'settings_json' => 'array',
             // GĐ8 — mã hóa cột nhạy cảm (mã số thuế).
             'tax_code' => EncryptedAttribute::class,
             'approved_at' => 'datetime',
@@ -112,6 +109,113 @@ class Organization extends BaseModel
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_user_id');
+    }
+
+    /**
+     * Cấu hình tổ chức dạng EAV.
+     *
+     * GĐ9 (C-06): 2 cột JSON blob (`organizations.settings_json` và
+     * `organization_profiles.settings_json`) đã bị xoá, thay bằng bảng
+     * `organization_settings` với unique constraint `(organization_id, key)`.
+     *
+     * @return HasMany<OrganizationSetting, $this>
+     */
+    public function settings(): HasMany
+    {
+        return $this->hasMany(OrganizationSetting::class);
+    }
+
+    /**
+     * Đọc MỘT cấu hình của tổ chức.
+     *
+     * @param  mixed  $default  Giá trị trả về khi không có cấu hình này.
+     */
+    public function setting(string $key, mixed $default = null): mixed
+    {
+        $row = $this->settings()
+            ->where('key', $key)
+            ->first();
+
+        if ($row === null) {
+            return $default;
+        }
+
+        return $row->typedValue();
+    }
+
+    /**
+     * Toàn bộ cấu hình của tổ chức, dạng mảng `key => value`.
+     *
+     * @return array<string, mixed>
+     */
+    public function settingsMap(): array
+    {
+        return $this->settings()
+            ->get()
+            ->mapWithKeys(fn (OrganizationSetting $setting): array => [$setting->key => $setting->typedValue()])
+            ->all();
+    }
+
+    /**
+     * Alias tương thích ngược — đọc cấu hình tổ chức dạng mảng.
+     *
+     * GĐ9 (C-06): trước đây đây là cột JSON thật; nay là accessor đọc từ bảng
+     * EAV `organization_settings`.
+     *
+     * @return array<string, mixed>
+     */
+    public function getSettingsJsonAttribute(): array
+    {
+        return $this->settingsMap();
+    }
+
+    /**
+     * Alias tương thích ngược — ghi cấu hình tổ chức dạng mảng.
+     *
+     * @param  array<string, mixed>|null  $value
+     */
+    public function setSettingsJsonAttribute(mixed $value): void
+    {
+        $settings = is_array($value) ? $value : [];
+
+        foreach ($settings as $key => $item) {
+            [$normalized, $type] = $this->normalizeSettingValue($item);
+
+            $this->settings()->updateOrCreate(
+                ['key' => $key],
+                ['value' => $normalized, 'type' => $type],
+            );
+        }
+
+        $this->unsetRelation('settings');
+    }
+
+    /**
+     * @return array{0: ?string, 1: string}
+     */
+    protected function normalizeSettingValue(mixed $value): array
+    {
+        if ($value === null) {
+            return [null, 'string'];
+        }
+
+        if (is_bool($value)) {
+            return [$value ? '1' : '0', 'bool'];
+        }
+
+        if (is_int($value)) {
+            return [(string) $value, 'int'];
+        }
+
+        if (is_float($value)) {
+            return [(string) $value, 'float'];
+        }
+
+        if (is_array($value)) {
+            return [(string) json_encode($value, JSON_UNESCAPED_UNICODE), 'json'];
+        }
+
+        return [(string) $value, 'string'];
     }
 
     /**

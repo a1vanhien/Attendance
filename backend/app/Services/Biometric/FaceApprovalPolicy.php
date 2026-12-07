@@ -14,14 +14,14 @@ namespace App\Services\Biometric;
  *                   để điểm danh.
  *  - `manual`     : giảng viên phải duyệt từ đầu (không có bước tự động).
  *
- * Cấu hình được lưu trong `organization_profiles.settings_json`:
+ * Cấu hình được lưu trong bảng `organization_settings` (EAV — GĐ9 / C-06):
  *
- *   [
- *       'face_approval_mode'      => 'two_step',
- *       'face_auto_quality_min'   => 0.70,   // ngưỡng chất lượng để auto duyệt
- *       'face_require_liveness'   => true,   // bắt buộc liveness cho auto duyệt
- *       'face_allow_student_revoke' => false, // sinh viên tự xoá được không
- *   ]
+ *   key                       | type   | value
+ *   ------------------------- | ------ | ------
+ *   face_approval_mode        | string | two_step
+ *   face_auto_quality_min     | float  | 0.70
+ *   face_require_liveness     | bool   | 1
+ *   face_allow_student_revoke | bool   | 0
  */
 class FaceApprovalPolicy
 {
@@ -154,36 +154,60 @@ class FaceApprovalPolicy
      */
     public function save(\App\Models\Organization $organization, array $values): void
     {
-        $profile = $organization->profile()->first();
-
-        if ($profile === null) {
-            $profile = new \App\Models\OrganizationProfile([
-                'organization_id' => $organization->getKey(),
-                'primary_color' => '#1e3a8a',
-                'secondary_color' => '#2563eb',
-            ]);
-        }
-
-        $settings = $profile->settings_json ?? [];
-        $settings = is_array($settings) ? $settings : [];
-
         foreach ($values as $key => $value) {
-            $settings[$key] = $value;
+            $organization->settings()->updateOrCreate(
+                ['key' => $key],
+                [
+                    'value' => $this->encode($value),
+                    'type' => $this->typeOf($value),
+                ],
+            );
         }
-
-        $profile->settings_json = $settings;
-        $profile->save();
     }
 
     /**
      * Toàn bộ cấu hình liên quan tới duyệt khuôn mặt.
      *
+     * GĐ9 (C-06): đọc từ bảng EAV `organization_settings`.
+     *
      * @return array<string, mixed>
      */
     public function settings(\App\Models\Organization $organization): array
     {
-        $settings = $organization->profile()->first()?->settings_json ?? [];
+        return $organization->settingsMap();
+    }
 
-        return is_array($settings) ? $settings : [];
+    /**
+     * Mã hoá giá trị thành chuỗi để lưu vào cột `value`.
+     */
+    protected function encode(mixed $value): string
+    {
+        if (is_bool($value)) {
+            return $value ? '1' : '0';
+        }
+
+        if (is_array($value)) {
+            return (string) json_encode($value);
+        }
+
+        if ($value === null) {
+            return '';
+        }
+
+        return (string) $value;
+    }
+
+    /**
+     * Kiểu dữ liệu của giá trị — lưu vào cột `type` để đọc lại đúng kiểu.
+     */
+    protected function typeOf(mixed $value): string
+    {
+        return match (true) {
+            is_bool($value) => 'bool',
+            is_int($value) => 'int',
+            is_float($value) => 'float',
+            is_array($value) => 'json',
+            default => 'string',
+        };
     }
 }

@@ -169,12 +169,15 @@ class SubscriptionActivationService
             return;
         }
 
+        // GĐ9 (C-03): `paid_at` / `payment_method` đã chuyển sang bảng `payments`.
         $invoice->update([
-            'payment_status' => Invoice::STATUS_PAID,
-            'paid_at' => now(),
+            'status' => Invoice::STATUS_PAID,
             'reference_code' => $payment->gateway_transaction_id ?? $payment->order_id,
-            'payment_method' => $this->invoicePaymentMethod($payment->gateway),
         ]);
+
+        if ($payment->method === null) {
+            $payment->update(['method' => $this->invoicePaymentMethod($payment->gateway)]);
+        }
     }
 
     /**

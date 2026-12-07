@@ -6,6 +6,7 @@ use App\Models\AttendanceMethod;
 use App\Models\AttendanceRecord;
 use App\Models\AttendanceRecordLog;
 use App\Models\AttendanceSession;
+use App\Models\AttendanceSessionMethod;
 use App\Models\ClassRoom;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
@@ -48,7 +49,6 @@ class AttendanceSessionService
                 'start_time' => $data['start_time'] ?? now(),
                 'end_time' => $data['end_time'] ?? null,
                 'late_after_minutes' => $data['late_after_minutes'] ?? config('attendance.session.default_late_after_minutes'),
-                'allowed_methods' => $allowedMethods,
                 'require_face' => (bool) ($data['require_face'] ?? false),
                 'require_gps' => (bool) ($data['require_gps'] ?? false),
                 'gps_radius_m' => $data['gps_radius_m'] ?? config('attendance.geofence.default_radius_m'),
@@ -57,6 +57,10 @@ class AttendanceSessionService
                 'status' => 'scheduled',
                 'created_by' => $createdBy,
             ]);
+
+            // GĐ9 (C-04): phương thức điểm danh được phép lưu ở bảng con
+            // `attendance_session_methods` (thay cho cột CSV đã bị xoá).
+            $this->syncMethods($session, $allowedMethods);
 
             $this->syncParticipants($session, $data['participant_ids'] ?? null);
 
@@ -407,10 +411,42 @@ class AttendanceSessionService
     }
 
     /**
-     * Các phương thức đang được bật của tổ chức.
+     * Ghi danh sách phương thức điểm danh được phép vào bảng con.
+     *
+     * GĐ9 (C-04): `attendance_sessions.allowed_methods` (CSV) đã bị xoá —
+     * mỗi phương thức nay nằm ở 1 dòng của bảng
+     * `attendance_session_methods` (vi phạm 1NF trước đây).
+     *
+     * @param  array<int, string>  $methods
+     */
+    public function syncMethods(AttendanceSession $session, array $methods): void
+    {
+        $session->sessionMethods()->delete();
+
+        $rows = [];
+
+        foreach (array_values(array_unique($methods)) as $method) {
+            $rows[] = [
+                'organization_id' => $session->organization_id,
+                'attendance_session_id' => $session->getKey(),
+                'method' => $method,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+        }
+
+        if ($rows !== []) {
+            AttendanceSessionMethod::query()->insert($rows);
+        }
+
+        $session->unsetRelation('sessionMethods');
+    }
+
+    /**
+     * Danh sách phương thức đang được bật của tổ chức.
      *
      * @return Collection<int, AttendanceMethod>
-    */
+     */
     public function enabledMethods(Organization $organization): Collection
     {
         return AttendanceMethod::query()

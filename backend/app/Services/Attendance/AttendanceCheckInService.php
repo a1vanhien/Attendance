@@ -341,9 +341,10 @@ class AttendanceCheckInService
 
         $record = $written['record'];
 
-        if ($record !== null) {
-            $record->forceFill(['methods' => implode(',', $completed)])->save();
-        }
+        // GĐ9 (C-05): cột `attendance_records.methods` (CSV chết — 100% NULL
+        // trên dữ liệu thật) đã bị xoá. Danh sách phương thức đã được lưu
+        // trong `metadata.methods` / `metadata.source_methods` ở trên, nên không
+        // cần ghi thêm cột CSV nữa.
 
         return [
             'ok' => true,

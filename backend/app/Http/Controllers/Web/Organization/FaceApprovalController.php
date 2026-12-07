@@ -80,8 +80,10 @@ class FaceApprovalController extends Controller
 
         if ($search !== '') {
             $query->whereHas('member', function ($inner) use ($search): void {
-                $inner->where('full_name', 'like', "%{$search}%")
-                    ->orWhere('member_code', 'like', "%{$search}%");
+                // GĐ9 (C-01): `full_name` đã bị xoá → tìm trong `users`.
+                $inner->where('member_code', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn ($userQuery) => $userQuery
+                        ->where('name', 'like', "%{$search}%"));
             });
         }
 

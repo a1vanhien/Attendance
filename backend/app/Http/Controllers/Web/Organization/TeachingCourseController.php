@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers\Web\Organization;
 
-use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
+
 use App\Http\Controllers\Controller;
 use App\Models\AttendanceSession;
 use App\Models\ClassRoom;
@@ -27,8 +28,10 @@ use Illuminate\Validation\Rule;
  */
 class TeachingCourseController extends Controller
 {
-    use RendersUnpaginatedLists;
-
+    use RendersUnpaginatedLists;
+
+
+
     public function __construct(
         protected TeachingCourseService $courses,
         protected AttendanceSessionService $sessions,
@@ -122,7 +125,7 @@ class TeachingCourseController extends Controller
 
         $members = $course->members()
             ->with('department')
-            ->orderBy('full_name')
+            ->orderBy(\App\Models\User::query()->select('name')->whereColumn('users.id', 'organization_members.user_id')->limit(1))
             ->get();
 
         return view('organization.teaching-courses.show', [

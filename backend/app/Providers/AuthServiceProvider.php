@@ -92,7 +92,7 @@ class AuthServiceProvider extends ServiceProvider
             return false;
         }
 
-        return $member->roles()
+        return $member->role()
             ->where(function ($query) use ($organizationId) {
                 $query->where('organization_id', $organizationId)
                     ->orWhereNull('organization_id');

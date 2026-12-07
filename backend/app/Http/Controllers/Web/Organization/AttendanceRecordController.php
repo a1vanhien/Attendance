@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers\Web\Organization;
 
-use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
+use App\Http\Controllers\Web\Concerns\RendersUnpaginatedLists;
+
 use App\Http\Controllers\Controller;
 use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
@@ -21,8 +22,10 @@ use Illuminate\Validation\Rule;
  */
 class AttendanceRecordController extends Controller
 {
-    use RendersUnpaginatedLists;
-
+    use RendersUnpaginatedLists;
+
+
+
     public function __construct(
         protected AttendanceCheckInService $checkIn,
         protected AttendanceSessionService $sessions,
@@ -43,7 +46,7 @@ class AttendanceRecordController extends Controller
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
             ->when($request->filled('search'), function ($query) use ($request): void {
                 $search = trim((string) $request->input('search'));
-                $query->whereHas('member', fn ($inner) => $inner->where('full_name', 'like', "%{$search}%"));
+                $query->whereHas('member.user', fn ($inner) => $inner->where('name', 'like', "%{$search}%"));
             })
             ->orderBy('status')
             ->orderBy('checked_in_at');

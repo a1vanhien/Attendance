@@ -68,12 +68,8 @@ class AccountSettingsController extends Controller
             'phone' => $data['phone'] ?? null,
         ])->save();
 
-        // Đồng bộ tên hiển thị với hồ sơ thành viên (nếu có).
-        $member = $this->member($request);
-
-        if ($member !== null && $member->full_name !== $data['name']) {
-            $member->forceFill(['full_name' => $data['name']])->save();
-        }
+        // GĐ9 (C-01): tên hiển thị nằm ở `users` — hồ sơ thành viên chỉ
+        // tham chiếu qua `user_id`, không cần đồng bộ thêm.
 
         return back()->with('status', 'Đã cập nhật thông tin cá nhân.');
     }

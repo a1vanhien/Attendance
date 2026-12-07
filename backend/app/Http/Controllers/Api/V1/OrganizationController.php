@@ -44,8 +44,12 @@ class OrganizationController extends Controller
                 $search = '%'.$request->string('search')->trim().'%';
 
                 $query->where(function ($q) use ($search) {
-                    $q->where('full_name', 'like', $search)
-                        ->orWhere('member_code', 'like', $search);
+                    // GĐ9 (C-01): `full_name` / `email` đã bị xoá khỏi bảng
+                    // `organization_members` → lọc trong `users` (nguồn duy nhất).
+                    $q->where('member_code', 'like', $search)
+                        ->orWhereHas('user', fn ($u) => $u
+                            ->where('name', 'like', $search)
+                            ->orWhere('email', 'like', $search));
                 });
             })
             ->when($request->filled('role'), fn ($query) => $query->whereHas('role', fn ($q) => $q->where('slug', $request->string('role'))))

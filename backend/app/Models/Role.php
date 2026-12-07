@@ -6,6 +6,7 @@ use App\Models\Concerns\HasOrganizationQueries;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Vai trò (role). NULL organization_id = role nền tảng.
@@ -196,13 +197,15 @@ class Role extends BaseModel
     }
 
     /**
-     * Hồ sơ thành viên được gán vai trò này (`organization_member_roles`).
-    */
-    public function members(): BelongsToMany
+     * Hồ sơ thành viên được gán vai trò này.
+     *
+     * GĐ9 (C-02): bảng pivot `organization_member_roles` đã bị xoá vì trùng
+     * lặp — mỗi thành viên có đúng 1 vai trò, lưu tại `organization_members.role_id`.
+     * Vì vậy quan hệ giờ là hasMany (1 role → nhiều member).
+     */
+    public function members(): HasMany
     {
-        return $this->belongsToMany(OrganizationMember::class, 'organization_member_roles', 'role_id', 'member_id')
-            ->withPivot(['granted_at', 'granted_by'])
-            ->withTimestamps();
+        return $this->hasMany(OrganizationMember::class);
     }
 
     public function organization(): BelongsTo

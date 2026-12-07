@@ -194,6 +194,7 @@ class PaymentService
             'invoice_id' => $invoice->getKey(),
             'plan_id' => $plan->getKey(),
             'gateway' => $gateway,
+            'method' => $gateway === Payment::GATEWAY_MANUAL ? 'bank_transfer' : $gateway,
             'order_id' => $orderId,
             'amount' => $amount,
             'currency' => $currency,

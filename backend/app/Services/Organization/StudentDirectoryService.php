@@ -52,9 +52,11 @@ class StudentDirectoryService
             ->join('class_members', 'class_members.member_id', '=', 'organization_members.id')
             ->where('class_members.role', 'student')
             ->whereIn('class_members.class_id', $allowedClassIds)
+            // GĐ9 (C-01): tên sinh viên nằm ở bảng `users`.
+            ->join('users', 'users.id', '=', 'organization_members.user_id')
             ->select([
                 'organization_members.id',
-                'organization_members.full_name',
+                'users.name as full_name',
                 'organization_members.member_code',
                 'organization_members.department_id',
                 'class_members.class_id',
@@ -72,12 +74,12 @@ class StudentDirectoryService
             $keyword = trim($search);
 
             $query->where(function ($inner) use ($keyword): void {
-                $inner->where('organization_members.full_name', 'like', "%{$keyword}%")
+                $inner->where('users.name', 'like', "%{$keyword}%")
                     ->orWhere('organization_members.member_code', 'like', "%{$keyword}%");
             });
         }
 
-        $rows = $query->orderBy('organization_members.full_name')->get();
+        $rows = $query->orderBy('users.name')->get();
 
         // Dedupe: 1 sinh viên có thể học nhiều lớp → giữ lớp đầu tiên.
         $students = [];
