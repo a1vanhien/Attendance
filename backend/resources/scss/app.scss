@@ -2931,10 +2931,12 @@ body.has-glass-nav .sap-footer {
 // Logo ứng dụng ở góc trên bên trái — bấm vào → về trang chủ.
 // Thay cho nút "← Về trang chủ" (đồng bộ với glass-nav ở mọi trang khác).
 .sap-auth-logo {
-    position: absolute;
+    // `fixed` chứ không phải `absolute`: logo phải neo vào GÓC MÀN HÌNH,
+    // không phụ thuộc vị trí của `.sap-auth-wrapper` (khối này được căn giữa).
+    position: fixed;
     top: 1.25rem;
     left: 1.5rem;
-    z-index: 2;
+    z-index: 5;
     display: inline-flex;
     align-items: center;
     justify-content: center;
