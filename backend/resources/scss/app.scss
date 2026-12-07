@@ -3027,6 +3027,25 @@ body.has-glass-nav .sap-footer {
     box-shadow: var(--sap-glass-shadow);
 }
 
+// Header landing có nền SÁNG (kính trắng) → nút `btn-outline-light`
+// (chữ trắng, viền trắng) sẽ không đọc được. Ép sang màu thương hiệu.
+.sap-landing-nav .btn-outline-light {
+    --bs-btn-color: var(--sap-primary);
+    --bs-btn-border-color: var(--sap-primary);
+    --bs-btn-hover-bg: var(--sap-primary);
+    --bs-btn-hover-border-color: var(--sap-primary);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: var(--sap-primary-hover);
+    --bs-btn-active-border-color: var(--sap-primary-hover);
+    --bs-btn-active-color: #fff;
+}
+
+// Nút `btn-light` (nền trắng) trong header → dùng màu chữ mặc định
+// của theme để không bị "chữ trắng trên nền trắng".
+.sap-landing-nav .btn-light {
+    color: var(--sap-fg-strong);
+}
+
 .sap-landing-nav .container {
     display: flex;
     align-items: center;

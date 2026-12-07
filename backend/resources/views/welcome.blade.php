@@ -122,7 +122,7 @@
                 {{-- ============================================================
                      KHÁCH: chỉ 1 cổng đăng nhập + 1 nút đăng ký.
                      ============================================================ --}}
-                <a href="{{ route('login') }}" class="btn btn-sm btn-outline-light">
+                <a href="{{ route('login') }}" class="btn btn-sm btn-outline-primary">
                     <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
                 </a>
                 <a href="{{ route('register') }}" class="btn btn-sm btn-light">
