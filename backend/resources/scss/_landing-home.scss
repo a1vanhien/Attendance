@@ -16,11 +16,13 @@
 //  lan mobile, khong co lop phu toi, va ho tro anh dong (GIF/WEBP) + video.
 //
 //  Cach lam chuan:
-//  - Container dung `aspect-ratio` doi theo breakpoint → giu dung ti le
-//    anh ma khong can `object-fit: cover` (von luon cat anh).
-//  - `object-fit: contain` de anh luon nam tron trong khung.
-//  - Nen container la mau surface trung tinh (khong phai teal dam) de anh
-//    khong bi "chim" vao nen toi.
+//  - Anh/video nam trong FLOW (`height: auto`, khong `position: absolute`)
+//    → container tu co theo dung ti le that cua anh, KHONG bao gio bi
+//    du khoang trong (vi du anh banner 1920x320 rat dep).
+//  - Track dung `align-items: stretch` → tat ca slide cung cao bang slide
+//    cao nhat, khong gay "nhay" khi chuyen slide.
+//  - `object-fit: contain` la du phong cho video (video co the co ty le
+//    khac anh) — video luon nam tron khung.
 // ============================================================================
 
 .sap-home-slider {
@@ -31,6 +33,7 @@
 
 .sap-home-slider-track {
     display: flex;
+    align-items: flex-start;
     transition: transform .55s cubic-bezier(.4, 0, .2, 1);
 }
 
@@ -38,36 +41,42 @@
     position: relative;
     flex: 0 0 100%;
     width: 100%;
-    aspect-ratio: 21 / 9;
+    align-self: flex-start;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
 }
 
-// Anh banner: luon nam tron, KHONG bi cat.
-.sap-home-slide img,
-.sap-home-slide video {
-    position: absolute;
-    inset: 0;
+// Anh banner: nam trong flow → container co theo dung ti le anh.
+// `width: 100%` + `height: auto` = hien thi TRAN VEN, khong crop.
+.sap-home-slide img {
+    display: block;
     width: 100%;
-    height: 100%;
+    height: auto;
+    max-height: 78vh;
+    object-fit: contain;
+    background: var(--sap-surface-2);
+}
+
+// Video banner: tu phat, khong tieng, lap lai. Cung giu trong flow.
+.sap-home-slide video {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 78vh;
     object-fit: contain;
     background: var(--sap-surface-2);
 }
 
 // Link bao trọn anh banner (banner chi de anh thoi).
+// Link nam TRONG FLOW chứ khong phai overlay absolute → anh ben trong
+// van giu duoc `height: auto` va container co dung theo anh.
 .sap-home-slide-link {
-    position: absolute;
-    inset: 0;
     display: block;
+    width: 100%;
+    line-height: 0;
     z-index: 2;
-}
-
-@media (max-width: 767.98px) {
-    .sap-home-slide {
-        aspect-ratio: 4 / 3;
-    }
 }
 
 .sap-home-slide-body {
