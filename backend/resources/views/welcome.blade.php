@@ -31,12 +31,8 @@
             </span>
         </a>
 
-        <nav class="sap-landing-nav-links">
-            <a href="#bai-viet">Bài viết</a>
-            <a href="#tinh-nang">Tính năng</a>
-            <a href="#doi-tuong">Đối tượng</a>
-            <a href="#quy-trinh">Quy trình</a>
-        </nav>
+        {{-- ĐÃ BỎ thanh tab trong header (Bài viết / Tính năng / Đối tượng /
+             Quy trình). Bấm vào logo ở góc trên bên trái → về trang chủ. --}}
 
         <div class="d-flex align-items-center gap-2">
             {{-- ============================================================

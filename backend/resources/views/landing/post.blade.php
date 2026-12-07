@@ -28,10 +28,8 @@
             </span>
         </a>
 
-        <nav class="sap-landing-nav-links">
-            <a href="{{ route('home') }}#bai-viet">Bài viết</a>
-            <a href="{{ route('home') }}#tinh-nang">Tính năng</a>
-        </nav>
+        {{-- ĐÃ BỎ thanh tab trong header (Bài viết / Tính năng).
+             Bấm vào logo ở góc trên bên trái → về trang chủ. --}}
 
         <div class="d-flex align-items-center gap-2">
             {{-- Đã đăng nhập: header đồng bộ với giao diện tài khoản. --}}

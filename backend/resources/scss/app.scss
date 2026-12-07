@@ -3190,26 +3190,14 @@ body.has-glass-nav .sap-footer {
     color: #94a3b8;
 }
 
-.sap-landing-nav-links {
-    display: flex;
-    gap: 1.5rem;
-}
-
-.sap-landing-nav-links a {
-    color: #cbd5e1;
-    font-size: .875rem;
-    text-decoration: none;
-}
-
-.sap-landing-nav-links a:hover {
-    color: #fff;
-}
+// Thanh tab trong header (Bài viết / Tính năng / Đối tượng / Quy trình)
+// đã bị gỡ — chỉ còn logo bên trái + nút hành động bên phải.
 
 // ================= HEADER ĐỒNG BỘ (người đã đăng nhập) =================
 //
 // Khi đã đăng nhập, header trang chủ hiển thị đúng bộ khung như giao diện
 // tài khoản: avatar + menu tài khoản + nút "Trang chủ" + nút "Dashboard".
-// Dùng chung token màu/bo góc/shadow với utility-dock & glass-nav.
+// Dùng chung token màu/bo góc/shadow với utility-dock.
 
 .sap-landing-nav-user-link {
     display: inline-flex;
@@ -3624,10 +3612,6 @@ body.has-glass-nav .sap-footer {
 }
 
 @media (max-width: 991.98px) {
-    .sap-landing-nav-links {
-        display: none;
-    }
-
     .sap-landing-hero {
         padding: 3rem 0 3rem;
     }
