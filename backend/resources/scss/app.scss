@@ -206,10 +206,10 @@
     --sap-glass-hover-bg: rgba(255, 255, 255, .06);
 
     // ===== Hoa văn nền =====
-    --sap-pattern-dot: rgba(255, 255, 255, .10);
+    --sap-pattern-dot: rgba(255, 255, 255, .13);
     --sap-pattern-dot-size: 22px;
-    --sap-pattern-gradient-1: rgba(69, 193, 150, .22);
-    --sap-pattern-gradient-2: rgba(37, 99, 235, .18);
+    --sap-pattern-gradient-1: rgba(69, 193, 150, .24);
+    --sap-pattern-gradient-2: rgba(45, 212, 191, .16);
     --sap-pattern-gradient-3: rgba(15, 23, 42, .40);
 
     // ===== Shadow chung =====
@@ -2904,7 +2904,11 @@ body.has-glass-nav .sap-footer {
     position: relative;
 
     // Nền tối → dot phải màu trắng mờ (không dùng token của light theme).
-    --sap-pattern-dot: rgba(255, 255, 255, .12);
+    --sap-pattern-dot: rgba(255, 255, 255, .22);
+    --sap-pattern-dot-size: 18px;
+    --sap-pattern-gradient-1: rgba(69, 193, 150, .30);
+    --sap-pattern-gradient-2: rgba(45, 212, 191, .18);
+    --sap-pattern-gradient-3: rgba(4, 47, 36, .55);
 }
 
 // Hoa văn dot grid + gradient mềm phủ trang đăng nhập.
@@ -3574,7 +3578,11 @@ body.sap-landing::before {
     padding: 4rem 0;
 
     // Nền gradient tối → dot màu trắng mờ.
-    --sap-pattern-dot: rgba(255, 255, 255, .16);
+    --sap-pattern-dot: rgba(255, 255, 255, .26);
+    --sap-pattern-dot-size: 18px;
+    --sap-pattern-gradient-1: rgba(255, 255, 255, .16);
+    --sap-pattern-gradient-2: rgba(4, 47, 36, .22);
+    --sap-pattern-gradient-3: rgba(4, 47, 36, .28);
 }
 
 .sap-landing-cta h2 {
@@ -3595,7 +3603,11 @@ body.sap-landing::before {
     font-size: .875rem;
 
     // Nền tối → dot màu trắng mờ.
-    --sap-pattern-dot: rgba(255, 255, 255, .12);
+    --sap-pattern-dot: rgba(255, 255, 255, .22);
+    --sap-pattern-dot-size: 18px;
+    --sap-pattern-gradient-1: rgba(69, 193, 150, .22);
+    --sap-pattern-gradient-2: rgba(4, 47, 36, .30);
+    --sap-pattern-gradient-3: rgba(4, 47, 36, .40);
 }
 
 .sap-landing-footer-links {
