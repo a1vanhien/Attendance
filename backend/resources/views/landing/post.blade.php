@@ -13,6 +13,11 @@
 </head>
 <body class="sap-landing">
 
+@php
+    $authUser = auth()->user();
+    $workspaceRoute = \App\Support\PostLoginRedirect::routeFor($authUser);
+@endphp
+
 <header class="sap-landing-nav">
     <div class="container d-flex align-items-center justify-content-between gap-3">
         <a href="{{ route('home') }}" class="sap-landing-brand">
@@ -28,13 +33,62 @@
             <a href="{{ route('home') }}#tinh-nang">Tính năng</a>
         </nav>
 
-        <div class="d-flex gap-2">
-            <a href="{{ route('login.member') }}" class="btn btn-sm btn-outline-light">
-                <i class="bi bi-mortarboard me-1"></i>Cổng thành viên
-            </a>
-            <a href="{{ route('login') }}" class="btn btn-sm btn-light">
-                <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
-            </a>
+        <div class="d-flex align-items-center gap-2">
+            {{-- Đã đăng nhập: header đồng bộ với giao diện tài khoản. --}}
+            @if ($authUser)
+                <a href="{{ route('home') }}" class="sap-landing-nav-user-link"
+                   data-dock-tip="Trang chủ" aria-label="Về trang chủ">
+                    <i class="bi bi-house-door"></i>
+                    <span>Trang chủ</span>
+                </a>
+
+                <a href="{{ route($workspaceRoute) }}" class="btn btn-sm btn-light">
+                    <i class="bi bi-grid me-1"></i>Dashboard
+                </a>
+
+                <div class="sap-landing-user">
+                    <button class="sap-landing-user-btn" type="button"
+                            data-bs-toggle="dropdown" aria-expanded="false"
+                            aria-label="Tài khoản người dùng">
+                        <x-avatar :user="$authUser" :size="34" />
+                        <span class="sap-landing-user-meta">
+                            <strong>{{ $authUser->name }}</strong>
+                            <small>{{ $authUser->roleLabel() }}</small>
+                        </span>
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+
+                    <div class="dropdown-menu dropdown-menu-end sap-landing-user-menu">
+                        <a class="dropdown-item" href="{{ route('home') }}">
+                            <i class="bi bi-house-door me-2"></i>Trang chủ
+                        </a>
+                        <a class="dropdown-item" href="{{ route($workspaceRoute) }}">
+                            <i class="bi bi-grid me-2"></i>Dashboard
+                        </a>
+                        <a class="dropdown-item" href="{{ route('account.settings') }}">
+                            <i class="bi bi-person me-2"></i>Hồ sơ của tôi
+                        </a>
+                        <a class="dropdown-item" href="{{ route('notifications.index') }}">
+                            <i class="bi bi-envelope me-2"></i>Hộp thư
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="dropdown-item text-danger">
+                                <i class="bi bi-box-arrow-right me-2"></i>Đăng xuất
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @else
+                {{-- Khách: 1 cổng đăng nhập + đăng ký. --}}
+                <a href="{{ route('login') }}" class="btn btn-sm btn-outline-light">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
+                </a>
+                <a href="{{ route('register') }}" class="btn btn-sm btn-light">
+                    <i class="bi bi-building-add me-1"></i>Đăng ký
+                </a>
+            @endif
         </div>
     </div>
 </header>
@@ -126,7 +180,6 @@
         <nav class="sap-landing-footer-links">
             <a href="{{ route('home') }}">Trang chủ</a>
             <a href="{{ route('login') }}">Đăng nhập</a>
-            <a href="{{ route('login.member') }}">Cổng thành viên</a>
             <a href="{{ route('register') }}">Đăng ký tổ chức</a>
         </nav>
     </div>

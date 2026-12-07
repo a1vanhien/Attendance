@@ -28,26 +28,10 @@ class AuthController extends Controller
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route('dashboard');
+            return redirect()->route($this->redirects->for(Auth::user()));
         }
 
         return view('auth.login');
-    }
-
-    /**
-     * Trang đăng nhập riêng cho sinh viên / học viên.
-     *
-     * Đây là lối vào trực tiếp tới cổng thành viên: sau khi đăng nhập thành
-     * công, người dùng được đưa thẳng tới `/member` thay vì dashboard quản
-     * trị của tổ chức.
-    */
-    public function showMemberLogin(): View|RedirectResponse
-    {
-        if (Auth::check()) {
-            return redirect()->route('member.portal.index');
-        }
-
-        return view('auth.login-member');
     }
 
     public function login(Request $request): RedirectResponse
@@ -56,23 +40,20 @@ class AuthController extends Controller
     }
 
     /**
-     * Đăng nhập từ trang đăng nhập của cổng thành viên.
-    */
-    public function memberLogin(Request $request): RedirectResponse
-    {
-        return $this->authenticate($request, 'member.portal.index', false);
-    }
-
-    /**
      * Xác thực tài khoản.
      *
-     * @param  string|null  $preferredRoute  Route đích ưu tiên (cổng thành
-     * viên khi đăng nhập từ trang
-     * `/member/login`).
+     * MỌI vai trò (nhân viên, quản trị viên, giảng viên, sinh viên, học
+     * viên) dùng CHUNG một form đăng nhập. Sau khi xác thực thành công,
+     * `PostLoginRedirect` tự đưa người dùng tới đúng khu vực làm việc:
+     * Super Admin → quản trị nền tảng, sinh viên → cổng thành viên,
+     * còn lại → dashboard của tổ chức.
+     *
+     * @param  string|null  $preferredRoute  Route đích ưu tiên (dùng khi
+     *                                       muốn ép về một khu vực cụ thể).
      * @param  bool  $useIntended  Có tôn trọng URL người dùng định tới trước
      * khi bị chuyển hướng tới trang đăng nhập hay
      * không.
-    */
+     */
     protected function authenticate(Request $request, ?string $preferredRoute, bool $useIntended): RedirectResponse
     {
         $credentials = $request->validate([

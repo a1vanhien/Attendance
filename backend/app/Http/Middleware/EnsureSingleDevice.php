@@ -30,7 +30,6 @@ class EnsureSingleDevice
      */
     protected const EXEMPT_ROUTES = [
         'login',
-        'login.member',
         'logout',
         'password.request',
         'password.email',

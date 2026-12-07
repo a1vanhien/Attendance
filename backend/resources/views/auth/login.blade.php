@@ -3,6 +3,10 @@
 @section('title', 'Đăng nhập')
 
 @section('content')
+    {{-- MỘT form đăng nhập duy nhất cho MỌI vai trò:
+         nhân viên / quản trị viên / giảng viên / sinh viên / học viên.
+         Sau khi đăng nhập, hệ thống tự định tuyến theo vai trò
+         (xem `PostLoginRedirect`). --}}
     <form method="POST" action="{{ route('login') }}" novalidate>
         @csrf
 
@@ -15,7 +19,8 @@
                    class="form-control @error('email') is-invalid @enderror"
                    required
                    autofocus
-                   autocomplete="username">
+                   autocomplete="username"
+                   placeholder="email@truong.edu.vn">
             @error('email')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
@@ -34,10 +39,14 @@
             @enderror
         </div>
 
-        <div class="form-check mb-3">
-            <input type="checkbox" name="remember" id="remember" class="form-check-input"
-                   {{ old('remember') ? 'checked' : '' }}>
-            <label class="form-check-label small" for="remember">Ghi nhớ đăng nhập</label>
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="form-check">
+                <input type="checkbox" name="remember" id="remember" class="form-check-input"
+                       {{ old('remember') ? 'checked' : '' }}>
+                <label class="form-check-label small" for="remember">Ghi nhớ đăng nhập</label>
+            </div>
+
+            <a href="{{ route('password.request') }}" class="small text-decoration-none">Quên mật khẩu?</a>
         </div>
 
         <button type="submit" class="btn btn-primary w-100 py-2 fw-medium">
@@ -46,13 +55,11 @@
     </form>
 
     <div class="sap-auth-alt-links">
-        <p class="small text-muted mb-2">
-            <a href="{{ route('login.member') }}" class="fw-medium text-decoration-none">
-                Đăng nhập cổng thành viên (sinh viên / học viên)
-            </a>
-        </p>
         <p class="small text-muted mb-0">
-            <a href="{{ route('password.request') }}" class="text-decoration-none">Quên mật khẩu?</a>
+            <i class="bi bi-info-circle me-1"></i>
+            Tài khoản cá nhân (học sinh, sinh viên, nhân viên) do quản trị viên của
+            tổ chức cấp — sau khi đăng nhập, hệ thống tự mở đúng khu vực làm việc
+            tương ứng với vai trò của bạn.
         </p>
     </div>
 

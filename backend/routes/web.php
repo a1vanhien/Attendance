@@ -33,11 +33,10 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:login')
         ->name('login.attempt');
 
-    // Trang đăng nhập riêng cho sinh viên / học viên (cổng thành viên).
-    Route::get('/member/login', [AuthController::class, 'showMemberLogin'])->name('login.member');
-    Route::post('/member/login', [AuthController::class, 'memberLogin'])
-        ->middleware('throttle:login')
-        ->name('login.member.attempt');
+    // Link cũ của cổng thành viên -> chuyển về trang đăng nhập chung.
+    // (Mọi vai trò dùng CHUNG một form đăng nhập; hệ thống tự định tuyến
+    //  theo vai trò sau khi đăng nhập.)
+    Route::redirect('/member/login', '/login', 301);
 
     Route::get('/register', [RegisterController::class, 'show'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])->name('register.store');

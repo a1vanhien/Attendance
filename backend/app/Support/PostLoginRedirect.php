@@ -59,6 +59,45 @@ final class PostLoginRedirect
     }
 
     /**
+     * Route khu vực làm việc của tài khoản — dùng cho các nút "Vào giao diện
+     * tài khoản" / "Dashboard" ngoài quy trình đăng nhập.
+     *
+     * KHÔNG tính `must_change_password`: ở đây ta chỉ cần biết tài khoản
+     * thuộc khu vực nào để điều hướng, không phải bắt buộc đổi mật khẩu.
+     *
+     * @return string|null  null khi chưa đăng nhập.
+     */
+    public static function routeFor(?User $user): ?string
+    {
+        if ($user === null) {
+            return null;
+        }
+
+        if ($user->is_platform_admin) {
+            return 'platform.organizations.index';
+        }
+
+        if (self::isMemberOnlyStatic($user)) {
+            return 'member.portal.index';
+        }
+
+        return 'dashboard';
+    }
+
+    /**
+     * Bản static của `isMemberOnly()` (dùng trong view, không cần DI).
+     */
+    protected static function isMemberOnlyStatic(User $user): bool
+    {
+        if ($user->is_platform_admin) {
+            return false;
+        }
+
+        return $user->can(self::MEMBER_PORTAL_PERMISSION)
+            && ! $user->can(self::ORGANIZATION_MANAGEMENT_PERMISSION);
+    }
+
+    /**
      * Tài khoản chỉ dùng được cổng thành viên (không quản lý tổ chức).
     */
     public function isMemberOnly(User $user): bool
