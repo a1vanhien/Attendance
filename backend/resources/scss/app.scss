@@ -87,11 +87,12 @@
     --sap-glass-hover-bg: rgba(15, 23, 42, .05);
 
     // ===== Hoa văn nền =====
-    --sap-pattern-dot: rgba(15, 23, 42, .07);
+    // Dot grid + 3 gradient mềm — dùng chung cho MỌI nền trong hệ thống.
+    --sap-pattern-dot: rgba(15, 23, 42, .10);
     --sap-pattern-dot-size: 22px;
-    --sap-pattern-gradient-1: rgba(59, 130, 246, .16);
-    --sap-pattern-gradient-2: rgba(147, 197, 253, .14);
-    --sap-pattern-gradient-3: rgba(224, 231, 255, .20);
+    --sap-pattern-gradient-1: rgba(29, 144, 111, .16);
+    --sap-pattern-gradient-2: rgba(69, 193, 150, .14);
+    --sap-pattern-gradient-3: rgba(15, 23, 42, .08);
 
     // ===== Shadow chung =====
     --sap-shadow-sm: 0 1px 2px rgba(15, 23, 42, .05);
@@ -205,10 +206,10 @@
     --sap-glass-hover-bg: rgba(255, 255, 255, .06);
 
     // ===== Hoa văn nền =====
-    --sap-pattern-dot: rgba(255, 255, 255, .06);
+    --sap-pattern-dot: rgba(255, 255, 255, .10);
     --sap-pattern-dot-size: 22px;
-    --sap-pattern-gradient-1: rgba(37, 99, 235, .20);
-    --sap-pattern-gradient-2: rgba(30, 64, 175, .16);
+    --sap-pattern-gradient-1: rgba(69, 193, 150, .22);
+    --sap-pattern-gradient-2: rgba(37, 99, 235, .18);
     --sap-pattern-gradient-3: rgba(15, 23, 42, .40);
 
     // ===== Shadow chung =====
@@ -2888,7 +2889,7 @@ body.has-glass-nav .sap-footer {
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    opacity: .6;
+    opacity: 1;
 
     @include patterns.sap-pattern-layer;
 }
@@ -3033,7 +3034,7 @@ body.sap-landing::before {
         inset: 0;
         z-index: 0;
         pointer-events: none;
-        opacity: .5;
+        opacity: 1;
 
         @include patterns.sap-pattern-layer;
     }
@@ -3394,7 +3395,7 @@ body.sap-landing::before {
         inset: 0;
         z-index: 0;
         pointer-events: none;
-        opacity: .55;
+        opacity: 1;
 
         @include patterns.sap-pattern-layer;
     }
@@ -3420,7 +3421,7 @@ body.sap-landing::before {
         inset: 0;
         z-index: 0;
         pointer-events: none;
-        opacity: .55;
+        opacity: 1;
 
         @include patterns.sap-pattern-layer;
     }
