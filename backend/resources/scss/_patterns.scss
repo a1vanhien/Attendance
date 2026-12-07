@@ -1,0 +1,47 @@
+// =============================================================================
+//  HOA VĂN NỀN — Dot grid + gradient mềm
+// -----------------------------------------------------------------------------
+//  Một "mixin" dùng chung cho MỌI nền (dashboard, trang chủ, trang đăng nhập,
+//  trang lỗi) → toàn bộ hệ thống có cùng một lớp hoa văn, đồng bộ.
+// =============================================================================
+
+/// Dot grid + 3 gradient mềm cố định ở các góc.
+/// Dùng cho nền của `body` (lớp phủ cố định, z-index thấp).
+@mixin sap-pattern-layer {
+    background-image:
+        radial-gradient(var(--sap-pattern-dot) 1px, transparent 1px),
+        radial-gradient(ellipse 80% 60% at 8% 0%, var(--sap-pattern-gradient-1), transparent 60%),
+        radial-gradient(ellipse 70% 55% at 95% 8%, var(--sap-pattern-gradient-2), transparent 65%),
+        radial-gradient(ellipse 90% 70% at 50% 100%, var(--sap-pattern-gradient-3), transparent 70%);
+    background-size:
+        var(--sap-pattern-dot-size) var(--sap-pattern-dot-size),
+        100% 100%,
+        100% 100%,
+        100% 100%;
+    background-position:
+        0 0,
+        0 0,
+        0 0,
+        0 0;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+}
+
+/// Lớp hoa văn phủ TOÀN TRANG (fixed, không cuộn theo nội dung).
+/// Dùng cho `body` — nội dung nằm trên trên.
+@mixin sap-pattern-overlay {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+
+    @include sap-pattern-layer;
+
+    transition: background-color .25s ease;
+}
+
+/// Hoa văn NHÚNG TRONG nền của một khối (cuộn theo khối đó).
+/// Dùng cho hero, CTA, footer, card…
+@mixin sap-pattern-inline {
+    @include sap-pattern-layer;
+}

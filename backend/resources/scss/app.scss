@@ -1,3 +1,7 @@
+// Hoa văn nền dùng chung (dot grid + gradient mềm) cho mọi trang.
+// Phải đặt SAU các @use/@import khác vì SCSS yêu cầu @use ở đầu file.
+@use 'patterns';
+
 // Theme Smart Attendance Platform — navy / trắng / xanh dương
 @use 'bootstrap/scss/bootstrap' with (
     $primary: #1d4ed8,
@@ -293,29 +297,7 @@ body.sap-body {
 // KHÔNG dùng animation nền liên tục → không tốn CPU.
 
 body.sap-body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    // Dot grid + các gradient mềm.
-    background-image:
-        radial-gradient(var(--sap-pattern-dot) 1px, transparent 1px),
-        radial-gradient(ellipse 80% 60% at 8% 0%, var(--sap-pattern-gradient-1), transparent 60%),
-        radial-gradient(ellipse 70% 55% at 95% 8%, var(--sap-pattern-gradient-2), transparent 65%),
-        radial-gradient(ellipse 90% 70% at 50% 100%, var(--sap-pattern-gradient-3), transparent 70%);
-    background-size:
-        var(--sap-pattern-dot-size) var(--sap-pattern-dot-size),
-        100% 100%,
-        100% 100%,
-        100% 100%;
-    background-position:
-        0 0,
-        0 0,
-        0 0,
-        0 0;
-    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
-    transition: background-color .25s ease;
+    @include patterns.sap-pattern-overlay;
 }
 
 // ---------------------------------------------------------------- Layout
@@ -2899,6 +2881,23 @@ body.has-glass-nav .sap-footer {
     position: relative;
 }
 
+// Hoa văn dot grid + gradient mềm phủ trang đăng nhập.
+.sap-auth-body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .6;
+
+    @include patterns.sap-pattern-layer;
+}
+
+.sap-auth-wrapper {
+    position: relative;
+    z-index: 1;
+}
+
 // Logo ứng dụng ở góc trên bên trái — bấm vào → về trang chủ.
 // Thay cho nút "← Về trang chủ" (đồng bộ với glass-nav ở mọi trang khác).
 .sap-auth-logo {
@@ -3013,6 +3012,36 @@ body.has-glass-nav .sap-footer {
     background: var(--sap-bg);
     color: var(--sap-fg);
     min-height: 100vh;
+}
+
+// Trang chủ: thêm lớp hoa văn dot grid + gradient mềm phủ toàn trang,
+// giống hệt giao diện tài khoản → không bị "phẳng" và trống.
+body.sap-landing::before {
+    @include patterns.sap-pattern-overlay;
+}
+
+// Các khối nền MÀU trên trang chủ (hero, CTA, footer) — thêm hoa văn
+// nhúng trong chính khối để nền không đơn điệu.
+.sap-landing-hero,
+.sap-landing-cta,
+.sap-landing-footer {
+    position: relative;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        opacity: .5;
+
+        @include patterns.sap-pattern-layer;
+    }
+
+    > * {
+        position: relative;
+        z-index: 1;
+    }
 }
 
 .sap-landing-nav {
@@ -3355,10 +3384,51 @@ body.has-glass-nav .sap-footer {
 
 .sap-landing-section {
     padding: 4.5rem 0;
+    position: relative;
+
+    // Hoa văn dot grid nhúng trong section → nền trắng / xám không bị
+    // trơn và đều, đồng bộ với phần còn lại của hệ thống.
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        opacity: .55;
+
+        @include patterns.sap-pattern-layer;
+    }
+
+    > * {
+        position: relative;
+        z-index: 1;
+    }
 }
 
 .sap-landing-section-alt {
     background: var(--sap-surface-3);
+}
+
+// Section bài viết trên trang chủ — cùng lớp hoa văn.
+.sap-home-posts {
+    padding: 4rem 0;
+    position: relative;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        opacity: .55;
+
+        @include patterns.sap-pattern-layer;
+    }
+
+    > * {
+        position: relative;
+        z-index: 1;
+    }
 }
 
 .sap-landing-eyebrow {
