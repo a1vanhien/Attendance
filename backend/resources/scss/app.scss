@@ -2902,6 +2902,9 @@ body.has-glass-nav .sap-footer {
         linear-gradient(160deg, var(--sap-teal-900) 0%, var(--sap-teal-800) 55%, #0a2f24 100%);
     padding: 1.5rem;
     position: relative;
+
+    // Nền tối → dot phải màu trắng mờ (không dùng token của light theme).
+    --sap-pattern-dot: rgba(255, 255, 255, .12);
 }
 
 // Hoa văn dot grid + gradient mềm phủ trang đăng nhập.
@@ -3569,6 +3572,9 @@ body.sap-landing::before {
     background: var(--sap-brand-gradient);
     color: #fff;
     padding: 4rem 0;
+
+    // Nền gradient tối → dot màu trắng mờ.
+    --sap-pattern-dot: rgba(255, 255, 255, .16);
 }
 
 .sap-landing-cta h2 {
@@ -3587,6 +3593,9 @@ body.sap-landing::before {
     color: var(--sap-teal-300);
     padding: 1.5rem 0;
     font-size: .875rem;
+
+    // Nền tối → dot màu trắng mờ.
+    --sap-pattern-dot: rgba(255, 255, 255, .12);
 }
 
 .sap-landing-footer-links {
