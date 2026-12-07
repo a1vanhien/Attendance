@@ -83,10 +83,15 @@ class OperationsDashboardController extends Controller
             ->all();
 
         // Doanh thu 12 tháng gần nhất.
-        $revenueSeries = DB::table('invoices')
+        //
+        // GĐ9 (C-03): `invoices.paid_at` và `invoices.total` đã bị xoá (là
+        // cột trùng/derived — nguồn sự thật là `payments`). Vì vậy doanh thu
+        // được tính từ `payments` (đã `succeeded`).
+        $revenueSeries = DB::table('payments')
+            ->where('status', 'succeeded')
             ->whereNotNull('paid_at')
             ->where('paid_at', '>=', $now->copy()->subMonths(12)->startOfMonth())
-            ->selectRaw("DATE_FORMAT(paid_at, '%Y-%m') as period, SUM(total) as total")
+            ->selectRaw("DATE_FORMAT(paid_at, '%Y-%m') as period, SUM(amount) as total")
             ->groupBy('period')
             ->orderBy('period')
             ->pluck('total', 'period')

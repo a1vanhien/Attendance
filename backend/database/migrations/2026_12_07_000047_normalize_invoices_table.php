@@ -70,9 +70,17 @@ return new class extends Migration
 
         // 2c. `total` phải luôn khớp amount - discount + tax_amount
         // (`discount` là SỐ TIỀN giảm, không phải tỉ lệ).
+        //
+        // LƯU Ý: `MAX(a, b)` trong MySQL chỉ nhận MỘT tham số (giống hàm
+        // scalar của SQL) → phải dùng `GREATEST(a, b)`. SQLite thì ngược lại,
+        // `GREATEST` không tồn tại (chỉ có `MAX` hai tham số).
         if ($has('total')) {
+            $expected = DB::connection()->getDriverName() === 'mysql'
+                ? 'GREATEST(amount - discount + tax_amount, 0)'
+                : 'max(amount - discount + tax_amount, 0)';
+
             $count = DB::table('invoices')
-                ->whereRaw('total <> max(amount - discount + tax_amount, 0)')
+                ->whereRaw("total <> {$expected}")
                 ->count();
 
             if ($count > 0) {
@@ -137,7 +145,16 @@ return new class extends Migration
                 'payment_method' => DB::raw(
                     "COALESCE((SELECT p.method FROM payments p WHERE p.invoice_id = invoices.id LIMIT 1), 'bank_transfer')"
                 ),
-                'total' => DB::raw('max(amount - discount + tax_amount, 0)'),
+            ]);
+
+        // `MAX(a, b)` chỉ có ở SQLite — MySQL cần `GREATEST(a, b)`.
+        $expected = DB::connection()->getDriverName() === 'mysql'
+            ? 'GREATEST(amount - discount + tax_amount, 0)'
+            : 'max(amount - discount + tax_amount, 0)';
+
+        DB::table('invoices')
+            ->update([
+                'total' => DB::raw($expected),
             ]);
     }
 };
