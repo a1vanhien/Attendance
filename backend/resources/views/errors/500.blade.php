@@ -30,10 +30,32 @@
                 linear-gradient(160deg, var(--sap-teal-900) 0%, var(--sap-teal-800) 55%, #0a2f24 100%);
             color: #fff;
             font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            position: relative;
+        }
+
+        /* Hoa văn dot grid phủ trang lỗi — cùng hệ với toàn bộ hệ thống. */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                radial-gradient(rgba(255, 255, 255, .10) 1px, transparent 1px),
+                radial-gradient(ellipse 80% 60% at 8% 0%, rgba(69, 193, 150, .22), transparent 60%),
+                radial-gradient(ellipse 70% 55% at 95% 8%, rgba(37, 99, 235, .18), transparent 65%),
+                radial-gradient(ellipse 90% 70% at 50% 100%, rgba(15, 23, 42, .40), transparent 70%);
+            background-size:
+                22px 22px,
+                100% 100%,
+                100% 100%,
+                100% 100%;
+            background-repeat: repeat, no-repeat, no-repeat, no-repeat;
         }
 
         .sap-error {
             position: relative;
+            z-index: 1;
             max-width: 480px;
             margin: 2rem;
             padding: 2.5rem;

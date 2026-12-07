@@ -622,6 +622,8 @@ body.has-glass-nav .sap-footer {
     border-color: var(--sap-border);
     color: var(--sap-fg);
     box-shadow: var(--sap-shadow);
+    position: relative;
+    position: relative;
     transition:
         background-color .25s ease,
         border-color .25s ease,
@@ -1132,6 +1134,26 @@ body.has-glass-nav .sap-footer {
     border: 1px solid var(--sap-border);
     border-radius: .875rem;
     box-shadow: var(--sap-shadow);
+    position: relative;
+    overflow: hidden;
+
+    // Hoa văn dot rất nhẹ bên trong card → nền trắng không bị trơn,
+    // nhưng vẫn giữ độ dễ đọc của nội dung.
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        opacity: .45;
+        background-image: radial-gradient(var(--sap-pattern-dot) 1px, transparent 1px);
+        background-size: 18px 18px;
+    }
+
+    > * {
+        position: relative;
+        z-index: 1;
+    }
 }
 
 .sap-card-header {
