@@ -123,10 +123,6 @@
         <div class="row justify-content-center">
             <div class="col-12 col-lg-9">
 
-                <a href="{{ route('home') }}#bai-viet" class="btn btn-sm btn-light mb-4">
-                    <i class="bi bi-arrow-left me-1"></i>Về trang chủ
-                </a>
-
                 <span class="sap-home-post-cat d-inline-block">
                     {{ \App\Models\LandingPost::categoryLabel($post->category) }}
                 </span>

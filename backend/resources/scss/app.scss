@@ -575,7 +575,7 @@ body.has-glass-nav .sap-footer {
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: var(--sap-blue-600);
+    background: var(--sap-brand-gradient);
     color: #fff;
     display: inline-flex;
     align-items: center;
@@ -998,6 +998,63 @@ body.has-glass-nav .sap-footer {
 .form-check-input:checked {
     background-color: var(--sap-primary);
     border-color: var(--sap-primary);
+}
+
+// --- Nút Bootstrap → màu thương hiệu (teal) ---
+//
+// Bootstrap mặc định dùng xanh dương (#0d6efd) cho `.btn-primary`,
+// `.btn-outline-primary`, `.text-primary`... Trong khi toàn bộ giao diện
+// đã chuyển sang xanh ngọc (#1D906F) → override để đồng bộ màu.
+.btn-primary {
+    --bs-btn-bg: var(--sap-primary);
+    --bs-btn-border-color: var(--sap-primary);
+    --bs-btn-hover-bg: var(--sap-primary-hover);
+    --bs-btn-hover-border-color: var(--sap-primary-hover);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: var(--sap-primary-hover);
+    --bs-btn-active-border-color: var(--sap-primary-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-disabled-bg: var(--sap-primary);
+    --bs-btn-disabled-border-color: var(--sap-primary);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--sap-primary);
+    --bs-btn-border-color: var(--sap-primary);
+    --bs-btn-hover-bg: var(--sap-primary);
+    --bs-btn-hover-border-color: var(--sap-primary);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: var(--sap-primary);
+    --bs-btn-active-border-color: var(--sap-primary);
+    --bs-btn-active-color: #fff;
+}
+
+.text-primary {
+    color: var(--sap-primary) !important;
+}
+
+.bg-primary {
+    background-color: var(--sap-primary) !important;
+}
+
+.link-primary {
+    color: var(--sap-primary);
+}
+
+// Badge / alert dùng màu chủ đạo.
+.badge.text-bg-primary {
+    background-color: var(--sap-primary) !important;
+    color: #fff;
+}
+
+.alert-primary {
+    --bs-alert-color: var(--sap-primary-hover);
+    --bs-alert-bg: var(--sap-primary-soft);
+    --bs-alert-border-color: var(--sap-primary-soft);
+}
+
+.progress-bar {
+    background-color: var(--sap-primary);
 }
 
 // --- Modal ---
@@ -2834,32 +2891,48 @@ body.has-glass-nav .sap-footer {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, var(--sap-navy-900) 0%, var(--sap-navy-700) 55%, var(--sap-blue-600) 100%);
+    // Nền TEAL gradient — đồng bộ với hero trang chủ & logo ứng dụng.
+    background:
+        radial-gradient(900px 480px at 15% -10%, rgba(69, 193, 150, .30), transparent 60%),
+        linear-gradient(160deg, var(--sap-teal-900) 0%, var(--sap-teal-800) 55%, #0a2f24 100%);
     padding: 1.5rem;
     position: relative;
 }
 
-// Nút "Về trang chủ" — đặt trên góc trái phía trên form đăng nhập.
-.sap-auth-back-home {
+// Logo ứng dụng ở góc trên bên trái — bấm vào → về trang chủ.
+// Thay cho nút "← Về trang chủ" (đồng bộ với glass-nav ở mọi trang khác).
+.sap-auth-logo {
     position: absolute;
     top: 1.25rem;
     left: 1.5rem;
+    z-index: 2;
     display: inline-flex;
     align-items: center;
-    gap: .25rem;
-    font-size: .8125rem;
-    color: rgba(255, 255, 255, .82);
-    text-decoration: none;
-    padding: .35rem .7rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .1);
-    transition: background .2s ease, color .2s ease;
-    z-index: 2;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 1.1rem;
+    background: var(--sap-brand-gradient);
+    border: 1px solid rgba(255, 255, 255, .22);
+    box-shadow:
+        0 6px 18px rgba(0, 0, 0, .28),
+        inset 0 1px 0 rgba(255, 255, 255, .28);
+    overflow: hidden;
+    transition: transform .18s ease, box-shadow .18s ease;
 }
 
-.sap-auth-back-home:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, .2);
+.sap-auth-logo:hover {
+    transform: translateY(-2px);
+    box-shadow:
+        0 10px 26px rgba(0, 0, 0, .34),
+        inset 0 1px 0 rgba(255, 255, 255, .32);
+}
+
+.sap-auth-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: inherit;
 }
 
 .sap-auth-card {
@@ -2875,6 +2948,18 @@ body.has-glass-nav .sap-footer {
     align-items: center;
     gap: .875rem;
     margin-bottom: 1.75rem;
+}
+
+// Logo mark trong card đăng nhập — dùng ảnh thật thay cho chữ "SA".
+.sap-auth-brand-logo {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    object-fit: contain;
+    border-radius: 1.1rem;
+    background: var(--sap-brand-gradient);
+    border: 1px solid rgba(255, 255, 255, .22);
+    box-shadow: 0 4px 12px rgba(29, 144, 111, .3);
 }
 
 .sap-auth-brand h1 {
@@ -2908,7 +2993,7 @@ body.has-glass-nav .sap-footer {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--sap-blue-600);
+    background: var(--sap-brand-gradient);
     color: #fff;
     font-size: 1.125rem;
 }
@@ -3342,7 +3427,7 @@ body.has-glass-nav .sap-footer {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--sap-blue-600);
+    background: var(--sap-brand-gradient);
     color: #fff;
     font-weight: 700;
     font-size: .9375rem;

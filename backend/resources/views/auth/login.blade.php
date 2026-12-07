@@ -67,10 +67,4 @@
         Chưa có tài khoản?
         <a href="{{ route('register') }}" class="fw-medium text-decoration-none">Đăng ký tổ chức</a>
     </p>
-
-    <p class="text-center small mt-3 mb-0">
-        <a href="{{ route('home') }}" class="text-decoration-none">
-            <i class="bi bi-arrow-left me-1"></i>Về trang chủ
-        </a>
-    </p>
 @endsection

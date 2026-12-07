@@ -18,14 +18,18 @@
 </head>
 <body class="sap-auth-body">
 <div class="sap-auth-wrapper">
-    {{-- Nút quay lại trang chủ — hiện trên MỌI trang đăng nhập / đăng ký --}}
-    <a href="{{ route('home') }}" class="sap-auth-back-home">
-        <i class="bi bi-arrow-left me-1"></i>Về trang chủ
+    {{-- Logo ứng dụng ở góc trên bên trái — bấm vào → về trang chủ.
+         Thay cho nút "← Về trang chủ" (trùng lặp với logo ở mọi trang khác).
+         Dùng bản `app-mark-white` (cắt sát nội dung) trên nền teal. --}}
+    <a href="{{ route('home') }}" class="sap-auth-logo"
+       title="Về trang chủ" aria-label="Về trang chủ">
+        <img src="{{ asset('images/app-mark-white-128.png') }}" alt="{{ config('app.name') }}">
     </a>
 
     <div class="sap-auth-card">
         <div class="sap-auth-brand">
-            <span class="sap-brand-mark">SA</span>
+            <img src="{{ asset('images/app-mark-128.png') }}" alt="{{ config('app.name') }}"
+                 class="sap-auth-brand-logo" width="44" height="44">
             <div>
                 <h1>{{ config('app.name') }}</h1>
                 <p>Nền tảng quản lý điểm danh thông minh đa tổ chức</p>
