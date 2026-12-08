@@ -32,15 +32,65 @@ class AiServiceClient
         protected int $timeout,
         protected int $connectTimeout = 2,
         protected int $retries = 1,
+        protected int $heavyTimeout = 60,
     ) {}
 
-    protected function client(): PendingRequest
+    /**
+     * Endpoint KHÔNG được retry.
+     *
+     * LÝ DO: các endpoint này **tiêu thụ nonce** (nonce dùng một lần).
+     * Khi request đã tới server nhưng client timeout, server vẫn xử lý xong
+     * và đánh dấu nonce đã dùng. Nếu client retry, lần hai bị từ chối với
+     * `INVALID_LIVENESS_SESSION` — người dùng thấy thông báo
+     * "Phiên kiểm tra sống không hợp lệ hoặc đã hết hạn" dù lần đầu đã
+     * thành công.
+     *
+     * Thay vào đó, lỗi timeout được ném ra để tầng trên báo cho người dùng
+     * thử lại (frontend sẽ lấy nonce MỚI).
+     *
+     * @var array<int, string>
+     */
+    protected const NON_RETRYABLE = [
+        '/api/v1/enroll/gesture',
+        '/api/v1/enroll',
+        '/api/v1/liveness',
+        '/api/v1/authenticate',
+    ];
+
+    /**
+     * Endpoint này có tiêu thụ nonce không?
+     */
+    protected function consumesNonce(string $uri): bool
+    {
+        foreach (self::NON_RETRYABLE as $path) {
+            if (str_starts_with($uri, $path)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Timeout cho endpoint.
+     *
+     * Endpoint nặng (đăng ký khuôn mặt theo hướng quay, liveness) xử lý
+     * hàng chục frame nên cần timeout lớn hơn nhiều so với `/detect`
+     * (chỉ 1 ảnh, ~0.2s). Timeout quá ngắn khiến client ngắt kết nối trong
+     * khi server còn đang xử lý → nonce bị tiêu thụ mà kết quả bị mất.
+     */
+    protected function timeoutFor(string $uri): int
+    {
+        return $this->consumesNonce($uri) ? $this->heavyTimeout : $this->timeout;
+    }
+
+    protected function client(?int $timeout = null): PendingRequest
     {
         return Http::baseUrl(rtrim($this->baseUrl, '/'))
             ->withHeaders(['X-Service-Token' => $this->serviceToken])
             ->acceptJson()
             ->connectTimeout($this->connectTimeout)
-            ->timeout($this->timeout);
+            ->timeout($timeout ?? $this->timeout);
     }
 
     /**
@@ -314,13 +364,16 @@ class AiServiceClient
         $attempt = 0;
         $maxAttempts = max(1, $this->retries + 1);
 
+        // Endpoint tiêu thụ nonce: retry sẽ gây INVALID_LIVENESS_SESSION.
+        $canRetry = ! $this->consumesNonce($uri);
+
         beginning:
         $attempt++;
 
         try {
-            $response = $this->client()->post($uri, $payload);
+            $response = $this->client($this->timeoutFor($uri))->post($uri, $payload);
         } catch (ConnectionException $e) {
-            if ($attempt < $maxAttempts) {
+            if ($canRetry && $attempt < $maxAttempts) {
                 Log::warning('AI service không phản hồi — thử lại.', [
                     'uri' => $uri,
                     'attempt' => $attempt,
@@ -337,18 +390,22 @@ class AiServiceClient
                 'uri' => $uri,
                 'attempts' => $attempt,
                 'error' => $e->getMessage(),
+                'retryable' => $canRetry,
             ]);
 
-            throw new AiServiceUnavailableException(
-                'Không thể kết nối tới AI service: '.$e->getMessage(),
-                previous: $e,
-            );
+            // Endpoint tiêu thụ nonce: thông báo rõ ràng để người dùng bấm
+            // "thử lại" (frontend lấy nonce MỚI) thay vì tự retry ở đây.
+            $message = $canRetry
+                ? 'Không thể kết nối tới AI service: '.$e->getMessage()
+                : 'AI service xử lý quá lâu. Vui lòng thử lại để lấy phiên kiểm tra sống mới.';
+
+            throw new AiServiceUnavailableException($message, previous: $e);
         }
 
         $body = $response->json() ?? [];
 
         // Lỗi 5xx là lỗi tạm thời của AI service — thử lại.
-        if ($response->serverError() && $attempt < $maxAttempts) {
+        if ($response->serverError() && $canRetry && $attempt < $maxAttempts) {
             Log::warning('AI service trả lỗi 5xx — thử lại.', [
                 'uri' => $uri,
                 'attempt' => $attempt,

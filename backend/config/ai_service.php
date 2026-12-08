@@ -21,6 +21,25 @@ return [
     'connect_timeout_seconds' => (int) env('AI_SERVICE_CONNECT_TIMEOUT', 2),
 
     /*
+    |--------------------------------------------------------------------------
+    | Timeout cho endpoint NẶNG (đăng ký khuôn mặt theo hướng quay, liveness)
+    |--------------------------------------------------------------------------
+    |
+    | Các endpoint này xử lý ~30 frame liveness + 4 hướng quay → mất vài
+    | giây, và còn lâu hơn nữa khi container AI đang bận (CPU tranh chấp với
+    | request khác). Timeout 5s (mặc định) là KHÔNG ĐỦ → client ngắt kết nối
+    | trong khi server còn đang xử lý.
+    |
+    | Hậu quả khi timeout: server đã xử lý xong và TIÊU THỤ nonce → request
+    | lần hai (retry) bị từ chối với `INVALID_LIVENESS_SESSION` → người
+    | dùng thấy "Phiên kiểm tra sống không hợp lệ hoặc đã hết hạn".
+    |
+    | Vì vậy: timeout riêng cho endpoint nặng + KHÔNG retry endpoint tiêu thụ
+    | nonce (xem `AiServiceClient::NON_RETRYABLE`).
+    */
+    'heavy_timeout_seconds' => (int) env('AI_SERVICE_HEAVY_TIMEOUT', 60),
+
+    /*
     | Số lần thử lại cho lỗi mạng / 5xx của AI service. Lỗi 4xx (ảnh kém,
     | không có mặt...) là lỗi nghiệp vụ nên không retry.
     */

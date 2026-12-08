@@ -32,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
                 timeout: $config['timeout_seconds'],
                 connectTimeout: $config['connect_timeout_seconds'],
                 retries: $config['retry_attempts'],
+                heavyTimeout: $config['heavy_timeout_seconds'] ?? 60,
             );
         });
 

@@ -125,7 +125,7 @@ class FaceEnrollmentService
                 $enrollment,
                 $organization,
                 $member,
-                'AI service không phản hồi — vui lòng thử lại sau.',
+                'AI service xử lý quá lâu — vui lòng thử lại để bắt đầu phiên kiểm tra sống mới.',
                 'AI_UNAVAILABLE'
             );
         } catch (AiServiceException $e) {
@@ -139,6 +139,10 @@ class FaceEnrollmentService
                 'INVALID_GESTURE_CHALLENGE' => 'Thử thách quay hướng không còn hiệu lực — vui lòng tải lại trang.',
                 'INSUFFICIENT_SAMPLES' => 'Chỉ đọc rõ khuôn mặt ở vài ảnh — vui lòng giữ khuôn mặt rõ nét, đủ sáng và ổn định trước camera.',
                 'INCONSISTENT_SAMPLES' => 'Các ảnh không khớp nhau — vui lòng giữ yên khuôn mặt trong lúc quay hướng.',
+                // Nonce dùng MỘT lần. Nếu request trước đã timeout ở tầng
+                // mạng (server vẫn xử lý xong và tiêu thụ nonce), lần gọi
+                // này bị từ chối. Người dùng cần lấy phiên MỚI → bấm lại.
+                'INVALID_LIVENESS_SESSION' => 'Phiên kiểm tra sống đã hết hạn — vui lòng bấm lại để bắt đầu phiên mới.',
                 default => $e->getMessage() !== '' ? $e->getMessage() : 'Không đăng ký được khuôn mặt — vui lòng thử lại.',
             };
 
