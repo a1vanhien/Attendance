@@ -284,7 +284,7 @@
         <div class="modal fade" id="sap-required-checkin-modal" tabindex="-1"
              aria-labelledby="sap-required-checkin-title" aria-hidden="true"
              data-bs-backdrop="static" data-bs-keyboard="false">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title" id="sap-required-checkin-title">

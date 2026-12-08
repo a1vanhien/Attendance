@@ -1059,6 +1059,64 @@ body.has-glass-nav .sap-footer {
     border-color: var(--sap-border);
 }
 
+// ------------------------------------------------------------------
+// Modal: GIỮ LUÔN NÚT THAO TÁC TRONG MÀN HÌNH
+// ------------------------------------------------------------------
+// LỖI (ảnh gửi): popup "Thêm đơn vị mới" — nội dung dài hơn viewport
+// → `.modal-content` cao tự nhiên → `modal-footer` (nút Lưu / Huỷ) bị đẩy
+// xuống DƯỚI màn hình → không bấm được, popup như bị "màn đen" phủ.
+//
+// Nguyên nhân: `.modal-dialog-centered` dùng `min-height` nhưng KHÔNG giới
+// hạn chiều cao `.modal-content`. Chỉ class `modal-dialog-scrollable` của
+// Bootstrap mới làm cho `.modal-content` có `max-height` và `.modal-body`
+// cuộn riêng — nhưng rất nhiều modal trong hệ thống quên thêm class này.
+//
+// Sửa ở tầng CSS (thay vì sửa từng file blade):
+//   1. `.modal-content`  → giới hạn chiều cao theo viewport
+//   2. `.modal-body`     → cuộn riêng, co lại được
+//   3. `form` bọc header/body/footer → phải là flex column co lại được
+//
+// Dùng `min(100dvh, 100vh)` để hỗ trợ cả trình duyệt mobile (dvh) và
+// desktop (vh); `dvh` thay đổi theo thanh công cụ ẩn/hiện trên mobile.
+.modal > .modal-dialog {
+    --bs-modal-margin: .5rem;
+}
+
+.modal .modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - var(--bs-modal-margin, .5rem) * 2);
+    max-height: calc(min(100dvh, 100vh) - var(--bs-modal-margin, .5rem) * 2);
+}
+
+// `<form>` là con trực tiếp của `.modal-content` (bọc cả header/body/footer)
+// → phải là flex item co lại được, nếu không `.modal-body` tràn ra ngoài
+// và footer bị đẩy khỏi viewport.
+.modal .modal-content > form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.modal .modal-body {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.modal .modal-header,
+.modal .modal-footer {
+    flex: 0 0 auto;
+}
+
+// Modal không có `<form>` bọc ngoài (header/body/footer là anh em ruột) →
+// `.modal-content` phải tự co lại để `.modal-body` cuộn được.
+.modal .modal-content:not(:has(> form)) {
+    overflow: hidden;
+}
+
 .modal-backdrop.show {
     opacity: .55;
 }

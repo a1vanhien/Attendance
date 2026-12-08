@@ -170,7 +170,7 @@
     {{-- ============ MODAL: CHI TIẾT NGÀY ============ --}}
     <div class="modal fade" id="sap-cal-detail-modal" tabindex="-1"
          aria-labelledby="sap-cal-detail-title" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="sap-cal-detail-title">Chi tiết điểm danh</h5>

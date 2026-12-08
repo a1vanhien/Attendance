@@ -22,7 +22,7 @@
 {{-- Form thêm / sửa đơn vị (dùng chung, hiển thị bằng modal) --}}
 @can('organization.departments.manage')
     <div class="modal fade" id="sap-department-modal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <form method="POST" data-department-form>
                     @csrf
@@ -105,9 +105,10 @@
 
                         <p class="form-text mt-3 mb-0">
                             <i class="bi bi-info-circle me-1"></i>
-                            Mã đơn vị là duy nhị trong phạm vi tổ chức. Đơn vị cha không thể là
+                            Mã đơn vị là duy nhất trong phạm vi tổ chức. Đơn vị cha không thể là
                             chính nó hoặc hậu duệ của nó.
-                        </p>                    </div>
+                        </p>
+                    </div>
 
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Huỷ</button>
