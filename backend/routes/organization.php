@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Web\Organization\AttendanceLiveController;
 use App\Http\Controllers\Web\Organization\AttendanceMethodController;
 use App\Http\Controllers\Web\Organization\AttendanceRecordController;
 use App\Http\Controllers\Web\Organization\AttendanceSessionController;
@@ -395,6 +396,20 @@ Route::middleware(['auth', 'tenant', 'activity', 'mfa'])
         Route::delete('/attendance/sessions/{session}', [AttendanceSessionController::class, 'destroy'])
             ->middleware('permission:attendance.sessions.cancel')
             ->name('attendance.sessions.destroy');
+
+        // ---- Màn hình điểm danh trực tiếp + mã QR động ----
+        // Giảng viên mở màn hình này để chiếu mã QR cho thành viên quét.
+        Route::get('/attendance/sessions/{session}/live', [AttendanceLiveController::class, 'show'])
+            ->middleware('permission:attendance.sessions.view')
+            ->name('attendance.live.show');
+        // Phát hành mã QR mới (mỗi lần gọi → mã cũ hết hạn).
+        Route::get('/attendance/live/{session}/qr', [AttendanceLiveController::class, 'qr'])
+            ->middleware('permission:attendance.sessions.view')
+            ->name('attendance.live.qr');
+        // Tuỳ chỉnh chu kỳ đổi mã QR của phiên.
+        Route::put('/attendance/live/{session}/qr/ttl', [AttendanceLiveController::class, 'updateTtl'])
+            ->middleware('permission:attendance.sessions.update')
+            ->name('attendance.live.qr.ttl');
         Route::post('/attendance/sessions/{session}/open', [AttendanceSessionController::class, 'open'])
             ->middleware('permission:attendance.sessions.update')
             ->name('attendance.sessions.open');

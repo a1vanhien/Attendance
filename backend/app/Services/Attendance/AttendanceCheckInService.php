@@ -180,6 +180,17 @@ class AttendanceCheckInService
             );
         }
 
+        // ==================================================== BƯỚC MÃ QR
+        //
+        // Phiên bật phương thức QR: token đã được controller xác thực trước
+        // (chữ ký HMAC + còn hạn + đúng phiên) nên bước này coi như đạt.
+        // Token KHÔNG bị khoá sau lần dùng đầu → nhiều người cùng quét được
+        // trong khoảng thời gian hiệu lực của mã.
+        if (in_array('qr', $allowed, true)) {
+            $completed[] = 'qr';
+            $lastResult = ['ok' => true, 'message' => 'Mã QR hợp lệ.'];
+        }
+
         // ==================================================== BƯỚC KHUÔN MẶT (TRƯỚC)
         //
         // Thứ tự: KHUÔN MẶT → GPS.
@@ -322,6 +333,7 @@ class AttendanceCheckInService
                 fn (string $m): string => match ($m) {
                     'gps' => 'GPS',
                     'face' => 'khuôn mặt',
+                    'qr' => 'mã QR',
                     default => $m,
                 },
                 $completed,

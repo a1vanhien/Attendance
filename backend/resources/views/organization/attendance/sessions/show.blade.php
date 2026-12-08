@@ -71,6 +71,14 @@
                     </form>
                 @endif
             @endcan
+
+            {{-- Màn hình mã QR động (chiếu cho thành viên quét) --}}
+            @can('attendance.sessions.view')
+                <a href="{{ route('organization.attendance.live.show', $session) }}"
+                   class="btn btn-outline-primary">
+                    <i class="bi bi-qr-code me-1"></i>Màn hình QR
+                </a>
+            @endcan
         </div>
     </div>
 

@@ -54,6 +54,8 @@ class AttendanceSessionService
                 'gps_radius_m' => $data['gps_radius_m'] ?? config('attendance.geofence.default_radius_m'),
                 'gps_latitude' => $data['gps_latitude'] ?? null,
                 'gps_longitude' => $data['gps_longitude'] ?? null,
+                // TTL của mã QR (giảng viên tuỳ chỉnh theo phiên).
+                'qr_ttl_seconds' => $data['qr_ttl_seconds'] ?? config('attendance.qr.ttl_seconds', 30),
                 'status' => 'scheduled',
                 'created_by' => $createdBy,
             ]);

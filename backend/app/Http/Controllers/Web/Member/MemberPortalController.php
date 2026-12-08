@@ -61,7 +61,11 @@ class MemberPortalController extends Controller
                 && $session->end_time->lessThanOrEqualTo($now))
             ->values();
 
-        // Chuẩn bị dữ liệu popup (mốc muộn, thời gian còn lại, link điểm danh).
+        // Chuẩn bị dữ liệu popup (mốc muộn, thời gian còn lại).
+        //
+        // KHÔNG có link điểm danh trực tiếp: thành viên chỉ điểm danh được
+        // bằng cách QUÉT MÃ QR trên màn hình giảng viên. Popup chỉ nhắc nhở
+        // phiên nào đang mở + hạn chót, không có nút bấm để vào thẳng.
         $checkInBanners = $pendingSessions->map(function (AttendanceSession $session) use ($member, $now): array {
             $lateAt = $session->lateThreshold();
             $endsAt = $session->end_time?->copy();
@@ -79,7 +83,8 @@ class MemberPortalController extends Controller
                 'seconds_to_end' => $endsAt !== null ? (int) max(0, $now->diffInSeconds($endsAt, false)) : null,
                 'end_at_timestamp' => $endsAt?->getTimestamp(),
                 'closed' => $endsAt !== null && $endsAt->lessThanOrEqualTo($now),
-                'check_in_url' => route('organization.attendance.member.checkin.session', $session),
+                // Phiên này có bật phương thức QR không — quét mới điểm danh được.
+                'uses_qr' => in_array('qr', $session->allowed_methods, true),
             ];
         })->values();
 

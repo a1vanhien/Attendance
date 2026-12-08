@@ -36,10 +36,12 @@
     </div>
 
     <div class="col-12 col-md-4">
-        <label for="mf_class_program" class="form-label small fw-medium">Khóa</label>
-        <select name="course_program_id" id="mf_class_program"
+        <label for="mf_class_program" class="form-label small fw-medium">
+            Khóa <span class="text-danger">*</span>
+        </label>
+        <select name="course_program_id" id="mf_class_program" required
                 class="form-select form-select-sm @error('course_program_id') is-invalid @enderror">
-            <option value="">— Chưa gán —</option>
+            <option value="">— Chọn khóa —</option>
             @foreach ($coursePrograms ?? [] as $program)
                 <option value="{{ $program->getKey() }}"
                         @selected((int) old('course_program_id', $classroom?->course_program_id) === $program->getKey())>

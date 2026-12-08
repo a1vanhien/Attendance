@@ -41,6 +41,8 @@ class AttendanceSession extends BaseTenantModel
         'status',
         'created_by',
         'closed_at',
+        // TTL (giây) của mã QR động cho phiên này — giảng viên tuỳ chỉnh.
+        'qr_ttl_seconds',
         // GĐ9 (C-04): cột CSV đã bị xoá — giữ trong `$fillable` để các luồng
         // cũ (`AttendanceSession::create(['allowed_methods' => [...]])`) không
         // bị lỗi mass-assignment. Setter chuyển giá trị vào bảng con
@@ -59,6 +61,7 @@ class AttendanceSession extends BaseTenantModel
             'require_gps' => 'boolean',
             'gps_latitude' => 'decimal:7',
             'gps_longitude' => 'decimal:7',
+            'qr_ttl_seconds' => 'integer',
         ];
     }
 

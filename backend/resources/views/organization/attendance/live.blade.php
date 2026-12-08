@@ -49,7 +49,9 @@
                 <div class="sap-card h-100">
                     <div class="sap-card-header">
                         <h2 class="sap-card-title">Mã QR điểm danh</h2>
-                        <span class="badge text-bg-light border">Tự làm mới 60s</span>
+                        <span class="badge text-bg-light border">
+                            Tự làm mới mỗi {{ (int) $session->qr_ttl_seconds }}s
+                        </span>
                     </div>
 
                     <div class="sap-card-body">
@@ -68,8 +70,14 @@
                             — không cần chọn phương thức.
                             <br>
                             <i class="bi bi-clock-history me-1"></i>
-                            Mã QR là <strong>đường dẫn có thời gian hiệu lực</strong>: hết hạn thì
-                            thành viên phải quét lại mã mới trên màn hình này.
+                            Mã QR là <strong>mã động</strong>: tự đổi mã sau
+                            <strong>{{ (int) $session->qr_ttl_seconds }} giây</strong>.
+                            Khi có mã mới thì <strong>mã cũ hết hạn ngay</strong> —
+                            thành viên phải quét lại mã mới.
+                            <br>
+                            <i class="bi bi-person-lock me-1"></i>
+                            Trang điểm danh <strong>yêu cầu đăng nhập</strong> —
+                            người quét phải có tài khoản thành viên trong tổ chức.
                         </div>
 
                         <div class="sap-qr-stage sap-qr-pulse">
@@ -83,6 +91,31 @@
                             <p class="small text-muted mt-2 mb-0" id="sap-qr-status">Đang tải mã QR...</p>
 
                             <input type="hidden" id="sap-qr-token" value="">
+                        </div>
+
+                        {{-- Tuỳ chỉnh chu kỳ xoay mã --}}
+                        <div class="mt-3 pt-3 border-top">
+                            <label class="form-label small fw-medium d-flex justify-content-between"
+                                   for="sap-live-ttl-slider">
+                                <span>
+                                    <i class="bi bi-clock-history me-1"></i>Thời gian hiệu lực của mã QR
+                                </span>
+                                <strong id="sap-live-ttl-value">{{ (int) $session->qr_ttl_seconds }}s</strong>
+                            </label>
+
+                            <input type="range" class="form-range" id="sap-live-ttl-slider"
+                                   min="{{ config('attendance.qr.min_ttl_seconds', 10) }}"
+                                   max="{{ config('attendance.qr.max_ttl_seconds', 300) }}"
+                                   step="5"
+                                   value="{{ (int) $session->qr_ttl_seconds }}">
+
+                            <input type="hidden" id="sap-live-ttl-input"
+                                   value="{{ (int) $session->qr_ttl_seconds }}">
+
+                            <p class="small text-muted mt-1 mb-0">
+                                Tuỳ chỉnh áp dụng cho phiên này. Mã cũ sẽ hết hạn ngay khi
+                                mã mới được phát hành.
+                            </p>
                         </div>
 
                         <details class="mt-3">
@@ -247,8 +280,8 @@
     <script type="module">
         window.sapQrLive?.({
             endpoint: @json($qrEndpoint),
+            ttlEndpoint: @json($qrTtlEndpoint ?? null),
             ttlSeconds: {{ (int) $session->qr_ttl_seconds }},
-            rotateSeconds: 60,
         });
 
         // ---------------------------------------------------------------

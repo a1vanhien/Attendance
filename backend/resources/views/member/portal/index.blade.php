@@ -342,10 +342,19 @@
                                             <i class="bi bi-lock me-1"></i>Phiên đã đóng
                                         </button>
                                     @else
-                                        <a class="btn btn-checkin btn-lg w-100"
-                                           href="{{ $banner['check_in_url'] }}">
-                                            <i class="bi bi-upc-scan me-1"></i>ĐIỂM DANH NGAY
-                                        </a>
+                                        {{-- Chỉ quét mã QR — KHÔNG có nút điểm danh trực tiếp. --}}
+                                        <div class="alert alert-primary mb-0 py-2 px-3 small">
+                                            <i class="bi bi-upc-scan me-1"></i>
+                                            <strong>Quét mã QR</strong> trên màn hình giảng viên
+                                            bằng camera điện thoại để điểm danh.
+                                            @if (! $banner['uses_qr'])
+                                                <br>
+                                                <span class="text-danger">
+                                                    Phiên này không bật phương thức QR —
+                                                    vui lòng liên hệ giảng viên.
+                                                </span>
+                                            @endif
+                                        </div>
                                     @endif
                                 </div>
                             </div>
@@ -354,6 +363,9 @@
                         <p class="small text-muted mb-0 mt-3">
                             <i class="bi bi-info-circle me-1"></i>
                             Bạn phải điểm danh trước khi sử dụng các chức năng khác của cổng thành viên.
+                            Điểm danh <strong>chỉ thực hiện được bằng cách quét mã QR</strong> do
+                            giảng viên chiếu trên màn hình — mã có thời gian hiệu lực ngắn nên
+                            hãy quét mã mới nhất.
                         </p>
                     </div>
                 </div>

@@ -22,6 +22,7 @@ import { initPageTransition } from './page-transition.js';
 import { bindCheckInReview } from './checkin-review.js';
 import { attachDeviceFingerprint } from './device-fingerprint.js';
 import { initHomeSlider } from './home-slider.js';
+import { initQrLive, initQrScanner } from './qr-live.js';
 
 window.bootstrap = bootstrap;
 window.axios = axios;
@@ -29,6 +30,8 @@ window.sapCharts = charts;
 window.sapRealtime = initRealtime;
 window.sapRealtimeTable = bindRealtimeTable;
 window.sapRealtimeGrid = bindRealtimeGrid;
+window.sapQrLive = initQrLive;
+window.sapQrScanner = initQrScanner;
 window.sapGridFilter = initGridFilter;
 window.sapGeolocation = geolocation;
 window.sapAvatarCrop = { cropImageToSquare };

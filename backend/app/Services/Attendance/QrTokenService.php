@@ -6,18 +6,35 @@ use App\Models\AttendanceSession;
 use App\Models\QrToken;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Phát hành & xác thực token QR động cho phiên điểm danh.
+ * Phát hành & xác thực mã QR ĐỘNG cho phiên điểm danh.
  *
- * Cơ chế bảo mật (3 lớp):
- *  1. Chữ ký HMAC-SHA256 bằng APP_KEY — chống chế tác payload.
- *  2. Nonce ngẫu nhiên 16 byte — mỗi token chỉ dùng được 1 lần.
- *  3. TTL ngắn (mặc định 30s) + cache chống phát lại (Redis nếu có).
+ * ## Mô hình "1 mã cho nhiều người, hết hạn khi xoay"
  *
- * Định dạng token: `SAP1.{nonce}.{payload}.{signature}` — mọi phần đều
- * base64url (không có ký tự `+`, `/`, `=` nên an toàn khi nhúng vào QR).
+ * Mỗi lần giảng viên làm mới màn hình, hệ thống phát hành MỘT mã mới:
+ *
+ *   - Token có chữ ký HMAC-SHA256 (APP_KEY) → chống chế tác.
+ *   - Nonce ngẫu nhiên 16 byte → định danh duy nhất mã.
+ *   - TTL ngắn (mặc định 30s, giảng viên tuỳ chỉnh 10–300s).
+ *   - Khi phát hành mã mới, các mã cũ của cùng phiên **bị thu hồi**
+ *     (đánh dấu hết hạn) → mã cũ không quét được nữa.
+ *   - Trong lúc còn hiệu lực, **AI cũng quét được** (không giới hạn số
+ *     người) — mỗi thành viên quét mã sẽ được điểm danh riêng.
+ *
+ * ## Định dạng token
+ *
+ *   `SAP1.{nonce}.{payload}.{signature}`
+ *
+ * Mọi phần đều base64url (không có `+`, `/`, `=`) nên an toàn khi nhúng vào QR.
+ *
+ * ## Nội dung hiển thị trên màn hình
+ *
+ * Mã QR in ra là **URL điểm danh** chứa token:
+ *   `/organization/attendance/check-in/{session}?t={token}`
+ *
+ * Thành viên quét → mở URL → server xác thực token → dựng trang điểm danh
+ * của đúng phiên (GPS / khuôn mặt theo yêu cầu của phiên).
  */
 class QrTokenService
 {
@@ -25,6 +42,8 @@ class QrTokenService
 
     /**
      * Phát hành token QR mới cho phiên.
+     *
+     * Mọi token cũ của phiên sẽ bị thu hồi trước khi token mới được tạo.
      *
      * @return array{token: string, nonce: string, issued_at: Carbon, expires_at: Carbon, ttl: int}
      */
@@ -37,7 +56,7 @@ class QrTokenService
         $expiresAt = $issuedAt->copy()->addSeconds($ttl);
 
         $payload = [
-            'sid' => $session->getKey(),
+            'sid' => (int) $session->getKey(),
             'org' => (int) $session->organization_id,
             'code' => $session->session_code,
             'iat' => $issuedAt->getTimestamp(),
@@ -48,6 +67,9 @@ class QrTokenService
         $signature = $this->sign($nonce.'.'.$payloadEncoded);
 
         $token = self::PREFIX.'.'.$nonce.'.'.$payloadEncoded.'.'.$signature;
+
+        // Thu hồi mã cũ TRƯỚC khi phát hành mã mới → mã cũ không vào được.
+        $this->revokePrevious($session);
 
         QrToken::query()->create([
             'organization_id' => $session->organization_id,
@@ -69,6 +91,23 @@ class QrTokenService
             'expires_at' => $expiresAt,
             'ttl' => $ttl,
         ];
+    }
+
+    /**
+     * Thu hồi toàn bộ mã QR còn hiệu lực của phiên.
+     *
+     * Khi giảng viên làm mới màn hình, mã cũ phải **hết hạn ngay lập tức** —
+     * nếu không, thành viên có thể dùng mã cũ (đã chụp ảnh) để vào phiên.
+     */
+    public function revokePrevious(AttendanceSession $session): int
+    {
+        // KHÔNG lọc theo `used_at`: mã đã có người quét nhưng chưa hết hạn vẫn
+        // phải chết khi giảng viên xoay sang mã mới — nếu không, ảnh chụp mã cũ
+        // vẫn dùng được để điểm danh.
+        return QrToken::query()
+            ->where('session_id', $session->getKey())
+            ->where('expires_at', '>', now())
+            ->update(['expires_at' => now()]);
     }
 
     /**
@@ -110,21 +149,14 @@ class QrTokenService
             return $this->fail('Mã QR không tồn tại hoặc đã bị thu hồi.');
         }
 
-        if ($record->used_at !== null) {
-            return $this->fail('Mã QR đã được sử dụng.');
-        }
-
+        // Hết hạn (bao gồm cả mã bị thu hồi khi xoay sang mã mới).
+        // Mã còn hạn → AI cũng quét được, không giới hạn số người.
         if ($record->isExpired()) {
             return $this->fail('Mã QR đã hết hạn, vui lòng quét lại mã mới.');
         }
 
         if ($session !== null && (int) $record->session_id !== (int) $session->getKey()) {
             return $this->fail('Mã QR không thuộc phiên điểm danh hiện tại.');
-        }
-
-        // Chống phát lại: nonce đã được "consume" trong cache.
-        if ($this->nonceConsumed($nonce)) {
-            return $this->fail('Mã QR đã được sử dụng.');
         }
 
         return [
@@ -136,26 +168,17 @@ class QrTokenService
     }
 
     /**
-     * Đánh dấu nonce đã sử dụng — gọi sau khi check-in thành công.
+     * Ghi nhận thành viên đã dùng mã QR này.
      *
-     * Dùng thao tác nguyên tử (`add`) để chống race condition khi hai
-     * request cùng lúc quét một mã.
+     * KHÔNG chặn mã: một mã có thể được NHIỀU thành viên quét trong lúc
+     * còn hiệu lực. Hàm này chỉ lưu vết để đối soát ai đã quét mã nào.
      */
-    public function consume(QrToken $record): bool
+    public function markUsed(QrToken $record, ?int $memberId = null): void
     {
-        $ttl = max(1, now()->diffInSeconds($record->expires_at, false));
-
-        $stored = $this->cache()->add($this->consumedKey($record->nonce), '1', $ttl);
-
-        if (! $stored) {
-            return false;
-        }
-
-        $record->forceFill([
-            'used_at' => now(),
-        ])->save();
-
-        return true;
+        $record->forceFill(array_filter([
+            'used_at' => $record->used_at ?? now(),
+            'used_by_member' => $memberId ?? $record->used_by_member,
+        ], fn ($value) => $value !== null))->save();
     }
 
     /**
@@ -169,13 +192,14 @@ class QrTokenService
     }
 
     /**
-     * TTL của token: lấy theo phiên, giới hạn trong khoảng cho phép.
+     * TTL của token: lấy theo phiên (giảng viên tuỳ chỉnh), giới hạn trong
+     * khoảng cho phép.
      */
     protected function resolveTtl(AttendanceSession $session): int
     {
-        $ttl = (int) ($session->qr_ttl_seconds ?: config('attendance.qr.ttl_seconds'));
-        $min = (int) config('attendance.qr.min_ttl_seconds');
-        $max = (int) config('attendance.qr.max_ttl_seconds');
+        $ttl = (int) ($session->qr_ttl_seconds ?: config('attendance.qr.ttl_seconds', 30));
+        $min = (int) config('attendance.qr.min_ttl_seconds', 10);
+        $max = (int) config('attendance.qr.max_ttl_seconds', 300);
 
         return (int) max($min, min($max, $ttl));
     }

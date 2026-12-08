@@ -12,11 +12,20 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Màn hình QR động cho giảng viên (Giai đoạn 3 — hạng mục 3.5).
+ * Màn hình điểm danh trực tiếp cho giảng viên — kèm MÃ QR ĐỘNG.
  *
- * Mã QR chứa **đường dẫn** tới trang điểm danh của phiên, không phải token
- * điểm danh trực tiếp. Nhờ vậy thành viên quét mã sẽ được dẫn tới đúng luồng
- * điểm danh của phiên (tự động theo yêu cầu: GPS / khuôn mặt / QR).
+ * ## Mã QR động
+ *
+ * Mỗi lần gọi endpoint `qr` (hoặc khi hết hạn) server phát hành MỘT mã mới:
+ *
+ *   - Nội dung mã = URL tới trang điểm danh, kèm token QR.
+ *   - Mã cũ của cùng phiên bị **thu hồi** (hết hạn ngay) → ảnh chụp mã cũ
+ *     cũng không quét được nữa.
+ *   - Trong lúc còn hạn, ai cũng quét được mã đó.
+ *   - Trang điểm danh **bắt buộc đăng nhập** (middleware `auth`).
+ *
+ * Giảng viên có thể tuỳ chỉnh chu kỳ đổi mã ngay trên màn hình
+ * (`updateTtl`), khoảng 10–300 giây.
  */
 class AttendanceLiveController extends Controller
 {
@@ -50,11 +59,14 @@ class AttendanceLiveController extends Controller
             'statistics' => $this->sessions->statistics($session),
             'pendingMembers' => $pendingMembers,
             'qrEndpoint' => route('organization.attendance.live.qr', $session),
+            'qrTtlEndpoint' => route('organization.attendance.live.qr.ttl', $session),
         ]);
     }
 
     /**
-     * Phát hành mã QR (chứa đường dẫn điểm danh của phiên).
+     * Phát hành mã QR mới cho phiên.
+     *
+     * Mỗi lần gọi → mã mới; các mã cũ của phiên bị thu hồi ngay lập tức.
      */
     public function qr(Request $request, AttendanceSession $session): JsonResponse
     {
@@ -78,23 +90,57 @@ class AttendanceLiveController extends Controller
             ], 422);
         }
 
+        // `issue()` tự thu hồi các mã cũ của phiên trước khi phát hành mã mới.
         $link = $this->links->issue($session);
-
-        // Token kiểu cũ (SAP1....) giữ lại để tương thích với client cũ.
-        $issued = $this->qrTokens->issue($session);
 
         return response()->json([
             'success' => true,
             'data' => [
-                // Token kiểu cũ — dùng cho endpoint điểm danh trực tiếp.
-                'token' => $issued['token'],
                 // Nội dung mã QR hiển thị trên màn hình giảng viên -> dẫn tới
-                // trang điểm danh của phiên (luồng hợp nhất).
+                // trang điểm danh của phiên (luồng hợp nhất, yêu cầu đăng nhập).
                 'qr_content' => $link['url'],
                 'check_in_url' => $link['url'],
+                'token' => $link['token'],
                 'expires_at' => $link['expires_at']->toIso8601String(),
                 'ttl' => (int) now()->diffInSeconds($link['expires_at'], false),
                 'session_code' => $session->session_code,
+            ],
+        ]);
+    }
+
+    /**
+     * Tuỳ chỉnh chu kỳ đổi mã QR của phiên (giây).
+     */
+    public function updateTtl(Request $request, AttendanceSession $session): JsonResponse
+    {
+        $organization = $this->organization($request);
+
+        abort_unless((int) $session->organization_id === (int) $organization->getKey(), 404);
+
+        $min = (int) config('attendance.qr.min_ttl_seconds', 10);
+        $max = (int) config('attendance.qr.max_ttl_seconds', 300);
+
+        $data = $request->validate([
+            'qr_ttl_seconds' => ['required', 'integer', 'min:'.$min, 'max:'.$max],
+        ], [
+            'qr_ttl_seconds.required' => 'Vui lòng chọn thời gian hiệu lực của mã QR.',
+            'qr_ttl_seconds.min' => "Thời gian hiệu lực tối thiểu là {$min} giây.",
+            'qr_ttl_seconds.max' => "Thời gian hiệu lực tối đa là {$max} giây.",
+        ]);
+
+        $session->forceFill([
+            'qr_ttl_seconds' => (int) $data['qr_ttl_seconds'],
+        ])->save();
+
+        // Mã đang hiện trên màn hình thuộc TTL cũ → thu hồi để mã mới được
+        // phát hành ngay với TTL mới.
+        $this->qrTokens->revokePrevious($session);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Đã cập nhật thời gian hiệu lực của mã QR.',
+            'data' => [
+                'qr_ttl_seconds' => (int) $session->qr_ttl_seconds,
             ],
         ]);
     }

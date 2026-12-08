@@ -15,7 +15,7 @@ return [
     |
     */
 
-    'methods' => ['face', 'gps'],
+    'methods' => ['qr', 'face', 'gps'],
 
     /*
     |--------------------------------------------------------------------------
@@ -92,6 +92,53 @@ return [
          */
         'max_accuracy_m' => (int) env('ATTENDANCE_GPS_MAX_ACCURACY', 150),
         'max_position_age_seconds' => (int) env('ATTENDANCE_GPS_MAX_AGE', 60),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | QR ĐỘNG (điểm danh bằng mã QR)
+    |--------------------------------------------------------------------------
+    |
+    | Mỗi phiên điểm danh có một MÃ QR ĐỘNG trên màn hình giảng viên:
+    |
+    |   - Mã tự xoay theo chu kỳ `ttl_seconds` -> mã mới thay mã cũ.
+    |   - Mỗi mã dùng được MỘT LẦN (1 thành viên = 1 mã).
+    |   - Mã cũ hết hạn ngay khi mã mới được phát hành -> không quét được nữa.
+    |   - Thành viên CHỈ vào được qua mã QR (không có nút điểm danh trực tiếp
+    |     trên cổng thành viên).
+    |
+    | `ttl_seconds` là GIÁ TRỊ MẶC ĐỊNH. Giảng viên có thể tuỳ chỉnh theo
+    | phiên (kéo thanh trượt trên màn hình trực tiếp) trong khoảng
+    | `min_ttl_seconds` .. `max_ttl_seconds`.
+    |
+    */
+
+    'qr' => [
+        // TTL mặc định của mã QR (giây).
+        'ttl_seconds' => (int) env('ATTENDANCE_QR_TTL_SECONDS', 30),
+
+        // Giới hạn cho phép giảng viên tuỳ chỉnh (giây).
+        'min_ttl_seconds' => (int) env('ATTENDANCE_QR_MIN_TTL', 10),
+        'max_ttl_seconds' => (int) env('ATTENDANCE_QR_MAX_TTL', 300),
+
+        // Chu kỳ xoay mã (giây) — bằng TTL nên mỗi lần xoay là một mã mới.
+        'rotate_seconds' => (int) env('ATTENDANCE_QR_ROTATE_SECONDS', 30),
+
+        // Độ dài nonce (byte) — sinh ngẫu nhiên, base64url cắt còn 32 ký tự.
+        'nonce_bytes' => 16,
+
+        // Store dùng để chống phát lại mã QR đã dùng.
+        'nonce_store' => (string) env('ATTENDANCE_QR_NONCE_STORE', 'redis'),
+
+        // Tiền tố khoá cache.
+        'redis_prefix' => (string) env('ATTENDANCE_QR_REDIS_PREFIX', 'attendance:qr:nonce:'),
+
+        /*
+         | Link điểm danh (dự phòng) — thời gian hiệu lực của URL chứa chữ ký.
+         | Luôn bị chặn bởi thời điểm kết thúc phiên.
+         */
+        'link_ttl_seconds' => (int) env('ATTENDANCE_QR_LINK_TTL', 300),
+        'link_max_ttl_minutes' => 30,
     ],
 
     /*

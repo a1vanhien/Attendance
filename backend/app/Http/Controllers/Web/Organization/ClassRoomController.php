@@ -1094,8 +1094,9 @@ class ClassRoomController extends Controller
                     ->where('type', 'major'),
             ],
             'homeroom_teacher_id' => ['nullable', 'integer'],
+            // KHÓA (chương trình đào tạo) — BẮT BUỘC chọn.
             'course_program_id' => [
-                'nullable',
+                'required',
                 'integer',
                 Rule::exists('course_programs', 'id')
                     ->where('organization_id', $organization->getKey()),
@@ -1105,6 +1106,8 @@ class ClassRoomController extends Controller
             'code.unique' => 'Mã lớp đã tồn tại trong tổ chức này.',
             'department_id.required' => 'Vui lòng chọn ngành cho lớp.',
             'department_id.exists' => 'Ngành đã chọn không thuộc tổ chức này.',
+            'course_program_id.required' => 'Vui lòng chọn khóa cho lớp.',
+            'course_program_id.exists' => 'Khóa đã chọn không thuộc tổ chức này.',
         ]);
 
         // Mã lớp không bắt buộc nhập — hệ thống tự sinh mã duy nhất.

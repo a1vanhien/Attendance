@@ -19,6 +19,7 @@
         "chart.js": "^4.4.7",
         "laravel-echo": "^2.1.0",
         "leaflet": "^1.9.4",
-        "pusher-js": "^8.4.0"
+        "pusher-js": "^8.4.0",
+        "qrcode": "^1.5.4"
     }
 }

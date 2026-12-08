@@ -110,6 +110,33 @@
                         </div>
                     </div>
 
+                    {{-- TTL của mã QR (chỉ hiện khi bật phương thức QR) --}}
+                    <div class="col-12 d-none" id="sap-qr-ttl-block">
+                        <label class="form-label small fw-medium d-flex justify-content-between"
+                               for="qr_ttl_seconds">
+                            <span>
+                                <i class="bi bi-clock-history me-1"></i>Thời gian hiệu lực của mã QR
+                            </span>
+                            <strong id="sap-qr-ttl-value">
+                                {{ old('qr_ttl_seconds', $session?->qr_ttl_seconds ?? config('attendance.qr.ttl_seconds', 30)) }}s
+                            </strong>
+                        </label>
+
+                        <input type="range" class="form-range" id="sap-qr-ttl-slider"
+                               min="{{ config('attendance.qr.min_ttl_seconds', 10) }}"
+                               max="{{ config('attendance.qr.max_ttl_seconds', 300) }}"
+                               step="5"
+                               value="{{ old('qr_ttl_seconds', $session?->qr_ttl_seconds ?? config('attendance.qr.ttl_seconds', 30)) }}">
+
+                        <input type="hidden" name="qr_ttl_seconds" id="qr_ttl_seconds"
+                               value="{{ old('qr_ttl_seconds', $session?->qr_ttl_seconds ?? config('attendance.qr.ttl_seconds', 30)) }}">
+
+                        <small class="text-muted">
+                            Mã QR tự đổi sau khoảng thời gian này. Khi có mã mới, mã cũ
+                            <strong>hết hạn ngay</strong> và không quét được nữa.
+                        </small>
+                    </div>
+
                     {{-- Danh sách tham gia --}}
                     <div class="col-12">
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">

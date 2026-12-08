@@ -93,6 +93,10 @@
     const gpsError = document.getElementById('sap-gps-error');
     const latInput = document.getElementById('gps_latitude');
     const lonInput = document.getElementById('gps_longitude');
+    const qrTtlBlock = document.getElementById('sap-qr-ttl-block');
+    const qrTtlSlider = document.getElementById('sap-qr-ttl-slider');
+    const qrTtlInput = document.getElementById('qr_ttl_seconds');
+    const qrTtlValue = document.getElementById('sap-qr-ttl-value');
 
     function selectedMethods() {
         return methodCheckboxes.filter((checkbox) => checkbox.checked);
@@ -147,10 +151,32 @@
         } else {
             latInput?.setCustomValidity('');
         }
+
+        // Chỉ hiện tuỳ chỉnh TTL mã QR khi phương thức QR được bật.
+        if (qrTtlBlock) {
+            const qrOn = methodCheckboxes.some(
+                (checkbox) => checkbox.checked && checkbox.dataset.method === 'qr'
+            );
+
+            qrTtlBlock.classList.toggle('d-none', ! qrOn);
+        }
     }
 
     methodCheckboxes.forEach((checkbox) => {
         checkbox.addEventListener('change', syncMethodState);
+    });
+
+    // Kéo thanh TTL → cập nhật giá trị hiển thị + input ẩn gửi lên server.
+    qrTtlSlider?.addEventListener('input', () => {
+        const seconds = qrTtlSlider.value;
+
+        if (qrTtlInput) {
+            qrTtlInput.value = seconds;
+        }
+
+        if (qrTtlValue) {
+            qrTtlValue.textContent = seconds + 's';
+        }
     });
 
     // Vị trí GPS thay đổi (bấm trên bản đồ / nút vị trí hiện tại / nhập tay)

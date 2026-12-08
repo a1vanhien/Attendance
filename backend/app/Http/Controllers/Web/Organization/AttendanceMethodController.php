@@ -152,6 +152,7 @@ class AttendanceMethodController extends Controller
     public static function methodLabel(string $method): string
     {
         return match ($method) {
+            'qr' => 'Mã QR',
             'face' => 'Khuôn mặt & liveness',
             'gps' => 'Vị trí GPS',
             'manual' => 'Thủ công',
@@ -165,6 +166,7 @@ class AttendanceMethodController extends Controller
     public static function methodDescription(string $method): string
     {
         return match ($method) {
+            'qr' => 'Thành viên quét mã QR động trên màn hình giảng viên để điểm danh.',
             'face' => 'Nhận diện khuôn mặt kết hợp kiểm tra liveness (Giai đoạn 4).',
             'gps' => 'Kiểm tra vị trí trong bán kính cho phép (Giai đoạn 5).',
             'manual' => 'Giảng viên đánh dấu trực tiếp, bắt buộc ghi lý do.',

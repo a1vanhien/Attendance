@@ -310,7 +310,7 @@
         //
         // Chỉ hiện: TÊN PHIÊN + GIỜ ĐIỂM DANH + badge trạng thái.
         // Nút tương tác:
-        //  - `pending` (phiên đang mở) → "Điểm danh" (vào thẳng trang điểm danh).
+        //  - `pending` (phiên đang mở) → nhắc QUÉT MÃ QR (không có link trực tiếp).
         //  - `late` / `absent` / `excused` → "Gửi yêu cầu điều chỉnh".
         //  - `present` → KHÔNG có nút nào.
         const renderSessions = (sessions) => sessions.map((session) => {
@@ -320,12 +320,14 @@
 
             const actions = [];
 
-            // Phiên ĐANG DIỄN RA → vào thẳng trang điểm danh.
-            if (session.status === 'pending' && session.checkin_url) {
+            // Phiên ĐANG DIỄN RA → nhắc thành viên QUÉT MÃ QR.
+            // (Không có nút vào thẳng trang điểm danh — chỉ quét QR mới
+            //  điểm danh được.)
+            if (session.status === 'pending' && session.is_open) {
                 actions.push(
-                    `<a class="btn btn-sm btn-primary" href="${escapeHtml(session.checkin_url)}">
-                        <i class="bi bi-fingerprint me-1"></i>Điểm danh
-                    </a>`
+                    `<span class="badge text-bg-primary" title="Quét mã QR trên màn hình giảng viên để điểm danh">
+                        <i class="bi bi-upc-scan me-1"></i>Quét mã QR để điểm danh
+                    </span>`
                 );
             }
 

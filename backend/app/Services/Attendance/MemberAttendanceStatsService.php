@@ -355,10 +355,9 @@ class MemberAttendanceStatsService
                     'session_id' => (int) ($session?->getKey() ?? 0),
                     'session_status' => $sessionStatus,
                     'is_open' => $isOpen,
-                    // Chỉ phiên ĐANG MỞ mới cho điểm danh được.
-                    'checkin_url' => ($isOpen && $session !== null)
-                        ? route('organization.attendance.member.checkin.session', $session)
-                        : null,
+                    // KHÔNG còn link điểm danh trực tiếp: thành viên chỉ
+                    // điểm danh được bằng cách QUÉT MÃ QR của giảng viên.
+                    'checkin_url' => null,
                     // Đã có yêu cầu điều chỉnh đang chờ → không gửi thêm.
                     'has_pending_request' => in_array((int) $record->getKey(), $pendingRequestIds, true),
                 ];

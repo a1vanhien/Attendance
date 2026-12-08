@@ -1,38 +1,53 @@
 import QRCode from 'qrcode';
 
 /**
- * Màn hình QR động cho giảng viên (Giai đoạn 3 — hạng mục 3.5).
+ * Màn hình QR ĐỘNG cho giảng viên.
  *
- * - Tự lấy token QR mới mỗi 30 giây (endpoint trả token còn hạn).
- * - Vẽ mã QR bằng thư viện `qrcode` vào canvas.
- * - Hiển thị đồng hồ đếm ngược thời gian hạn của mã.
+ * ## Cơ chế
+ *
+ * - Mỗi chu kỳ `ttlSeconds` (mặc định 30s) server phát hành MỘT mã mới.
+ * - Mã mới phát hành → các mã cũ của phiên bị thu hồi (hết hạn ngay) →
+ *   ảnh chụp mã cũ cũng không dùng được nữa.
+ * - Trong lúc còn hạn, AI cũng quét được mã đó (không giới hạn số người).
+ * - Nội dung mã là URL đầy đủ chứa token QR → quét mở thẳng trang điểm danh
+ *   (trang này yêu cầu đăng nhập).
+ *
+ * ## Tuỳ chỉnh chu kỳ
+ *
+ * Thanh trượt TTL cho phép giảng viên đổi nhịp xoay mã ngay trên màn hình.
+ * Mỗi lần kéo → gửi lên server (`ttlEndpoint`) để lưu theo phiên.
  */
 export function initQrLive(options) {
     const {
         endpoint,
+        ttlEndpoint = null,
         ttlSeconds = 30,
-        rotateSeconds = 60,
         canvasId = 'sap-qr-canvas',
         tokenId = 'sap-qr-token',
         countdownId = 'sap-qr-countdown',
         statusId = 'sap-qr-status',
+        ttlSliderId = 'sap-live-ttl-slider',
+        ttlValueId = 'sap-live-ttl-value',
     } = options;
 
     const canvas = document.getElementById(canvasId);
     const tokenEl = document.getElementById(tokenId);
     const countdownEl = document.getElementById(countdownId);
     const statusEl = document.getElementById(statusId);
+    const ttlSlider = document.getElementById(ttlSliderId);
+    const ttlValueEl = document.getElementById(ttlValueId);
 
     if (! canvas || ! tokenEl) {
         return null;
     }
 
     let expiresAt = 0;
-    let timer = null;
     let countdownTimer = null;
-    let rotateTimer = null;
     let stopped = false;
     let refreshing = false;
+
+    // TTL hiện tại (giây) — nguồn sự thật là thanh trượt.
+    let currentTtl = Number(ttlSeconds) || 30;
 
     async function drawQr(value) {
         await QRCode.toCanvas(canvas, value, {
@@ -61,12 +76,14 @@ export function initQrLive(options) {
 
             const { token, qr_content, check_in_url, ttl, expires_at } = response.data.data;
 
-            // Nội dung mã QR: ưu tiên đường dẫn điểm danh của phiên (luồng
-            // hợp nhất), fallback về token kiểu cũ.
+            // Nội dung mã QR: ưu tiên URL điểm danh có token (luồng hợp nhất).
             const content = qr_content || check_in_url || token;
 
             setText(tokenEl, content);
-            expiresAt = Date.now() + (ttl ?? ttlSeconds) * 1000;
+
+            // TTL do server quyết định (đã áp dụng giới hạn min/max).
+            currentTtl = Number(ttl) || currentTtl;
+            expiresAt = Date.now() + currentTtl * 1000;
 
             await drawQr(content);
 
@@ -77,7 +94,7 @@ export function initQrLive(options) {
             setStatus(
                 expiryText
                     ? `Mã QR đang hoạt động — hết hạn lúc ${expiryText}.`
-                    : `Mã QR đang hoạt động — làm mới sau ${ttl ?? ttlSeconds} giây.`,
+                    : `Mã QR đang hoạt động — làm mới sau ${currentTtl} giây.`,
                 'success'
             );
         } catch (error) {
@@ -125,44 +142,65 @@ export function initQrLive(options) {
         countdownEl.classList.toggle('is-warning', remaining > 0 && remaining <= 10);
         countdownEl.classList.toggle('is-danger', remaining === 0);
 
-        if (remaining === 0 && !refreshing) {
+        if (remaining === 0 && ! refreshing) {
             setStatus('Mã QR đã hết hạn, đang làm mới...', 'warning');
         }
     }
 
+    // ------------------------------------------------------------------
+    // Tuỳ chỉnh chu kỳ xoay mã (thanh trượt)
+    // ------------------------------------------------------------------
+    function applyTtl(seconds, { persist = true } = {}) {
+        currentTtl = Math.max(10, Number(seconds) || 30);
+
+        if (ttlValueEl) {
+            ttlValueEl.textContent = currentTtl + 's';
+        }
+
+        if (persist && ttlEndpoint) {
+            window.axios
+                .post(ttlEndpoint, { qr_ttl_seconds: currentTtl })
+                .then(() => {
+                    setStatus(`Đã đặt chu kỳ đổi mã: ${currentTtl}s.`, 'success');
+                })
+                .catch(() => {
+                    setStatus('Không lưu được chu kỳ đổi mã.', 'warning');
+                });
+        }
+
+        // Đồng hồ đếm ngược phải khớp với TTL mới ngay lập tức.
+        expiresAt = Date.now() + currentTtl * 1000;
+    }
+
+    ttlSlider?.addEventListener('change', () => {
+        applyTtl(ttlSlider.value);
+    });
+
+    // ------------------------------------------------------------------
+    // Vòng lặp
+    // ------------------------------------------------------------------
     refresh();
     tick();
 
     countdownTimer = window.setInterval(tick, 1000);
 
-    timer = window.setInterval(() => {
-        if (expiresAt - Date.now() <= 2000 && !refreshing) {
+    // Xoay mã: mỗi lần hết hạn → lấy mã mới. Mã cũ bị server thu hồi.
+    window.setInterval(() => {
+        if (! stopped && ! refreshing && expiresAt - Date.now() <= 2000) {
             refresh();
         }
     }, 1000);
 
-    // Xoay link định kỳ (mặc định 60s) để mã trên màn hình luôn là link
-    // mới nhất — link cũ vẫn chạy tới khi hết hạn nhưng sẽ sớm bị thay thế.
-    rotateTimer = window.setInterval(() => {
-        if (!refreshing) {
-            refresh();
-        }
-    }, Math.max(15, rotateSeconds) * 1000);
-
     window.addEventListener('beforeunload', () => {
         stopped = true;
-        window.clearInterval(timer);
         window.clearInterval(countdownTimer);
-        window.clearInterval(rotateTimer);
     });
 
     return {
         refresh,
         stop() {
             stopped = true;
-            window.clearInterval(timer);
             window.clearInterval(countdownTimer);
-            window.clearInterval(rotateTimer);
         },
     };
 }

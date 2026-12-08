@@ -392,6 +392,9 @@ class AttendanceSessionController extends Controller
             'gps_radius_m' => $data['gps_radius_m'] ?? config('attendance.geofence.default_radius_m'),
             'gps_latitude' => $data['gps_latitude'] ?? null,
             'gps_longitude' => $data['gps_longitude'] ?? null,
+            // TTL mã QR (giảng viên tuỳ chỉnh theo phiên).
+            'qr_ttl_seconds' => $data['qr_ttl_seconds']
+                ?? config('attendance.qr.ttl_seconds', 30),
         ])->save();
 
         // GĐ9 (C-04): phương thức được phép nằm ở bảng con
@@ -496,7 +499,14 @@ class AttendanceSessionController extends Controller
             'late_after_minutes' => ['nullable', 'integer', 'min:0', 'max:240'],
             // BẮT BUỘC chọn ít nhất 1 phương thức điểm danh.
             'allowed_methods' => ['required', 'array', 'min:1'],
-            'allowed_methods.*' => ['string', 'in:face,gps,manual'],
+            'allowed_methods.*' => ['string', 'in:qr,face,gps,manual'],
+            // TTL của mã QR (giảng viên tuỳ chỉnh trên màn hình trực tiếp).
+            'qr_ttl_seconds' => [
+                'nullable',
+                'integer',
+                'min:'.(int) config('attendance.qr.min_ttl_seconds', 10),
+                'max:'.(int) config('attendance.qr.max_ttl_seconds', 300),
+            ],
             'gps_radius_m' => ['nullable', 'integer', 'min:10', 'max:5000'],
             'gps_latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'gps_longitude' => ['nullable', 'numeric', 'between:-180,180'],

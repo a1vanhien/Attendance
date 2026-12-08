@@ -196,6 +196,8 @@
         const needsGps = @json($needsGps);
         const needsFace = @json($needsFace);
         const redirectUrl = @json($redirectUrl);
+        // Token QR đã quét — server yêu cầu kèm khi ghi điểm danh.
+        const qrToken = @json($qrToken ?? '');
         const faceReviewThreshold = @json($faceReviewThreshold);
 
         const submitBtn = document.getElementById('sap-checkin-submit');
@@ -1003,7 +1005,10 @@
             setResult(null);
             setNotice('Đang ghi điểm danh…', 'info', 'spinner');
 
-            const payload = {};
+            const payload = {
+                // Token QR đã quét — server xác thực lại trước khi ghi.
+                qr_token: qrToken,
+            };
 
             if (needsGps && currentPosition) {
                 payload.latitude = currentPosition.latitude;
@@ -1117,6 +1122,13 @@
                     setFaceState('fail', 'Chưa đăng ký khuôn mặt');
                     setNotice(message, 'danger', 'cross');
                     window.sapToast?.(message, 'error');
+                } else if (code === 'QR_INVALID' || code === 'QR_MISSING') {
+                    // Mã QR đã hết hạn (xoay sang mã mới) -> thành viên phải
+                    // quét lại mã mới trên màn hình giảng viên.
+                    setResult(message, 'warning');
+                    setNotice(message, 'warning', 'warn');
+                    setAutoStatus('error', message);
+                    window.sapToast?.(message, 'warning');
                 } else {
                     setNotice(message, 'danger', 'cross');
                     window.sapToast?.(message, 'error');

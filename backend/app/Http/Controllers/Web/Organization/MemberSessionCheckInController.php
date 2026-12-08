@@ -10,6 +10,7 @@ use App\Models\OrganizationMember;
 use App\Services\Attendance\AttendanceCheckInService;
 use App\Services\Attendance\CheckInReviewService;
 use App\Services\Attendance\GpsVerificationService;
+use App\Services\Attendance\QrTokenService;
 use App\Services\Biometric\FaceApprovalService;
 use App\Services\Biometric\FaceVerificationService;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +25,17 @@ use Illuminate\Http\Request;
  * Nay chỉ còn **một** trang điểm danh:
  * `/organization/attendance/check-in/{session}`
  *
- * Trang này dựng theo yêu cầu của phiên:
+ * ## Truy cập CHỈ qua mã QR
+ *
+ * Trang này được mở bằng URL có token QR (`?t=...`):
+ *
+ *   - Thiếu token / token sai / token hết hạn → báo lỗi, KHÔNG vào được.
+ *   - Token hợp lệ → dựng trang điểm danh của đúng phiên.
+ *
+ * Ngoài ra route nằm trong nhóm middleware `['auth', 'tenant', ...]` nên
+ * người quét **phải đăng nhập** trước khi vào được trang điểm danh.
+ *
+ * Trang dựng theo yêu cầu của phiên:
  * - Phiên cần GPS      → hiện bản đồ + nút lấy vị trí.
  * - Phiên cần khuôn mặt → hiện camera + nút chụp & xác minh.
  * - Phiên cần nhiều thứ → hiện tất cả, thành viên bấm nút "Điểm danh" một
@@ -39,16 +50,33 @@ class MemberSessionCheckInController extends Controller
         protected FaceVerificationService $faces,
         protected FaceApprovalService $faceApprovals,
         protected CheckInReviewService $reviews,
+        protected QrTokenService $qrTokens,
     ) {}
 
     /**
      * Trang điểm danh của một phiên cụ thể.
-    */
+     *
+     * Chỉ mở được bằng mã QR hợp lệ (`?t=...`): token phải còn hiệu lực
+     * và thuộc đúng phiên này.
+     */
     public function show(Request $request, AttendanceSession $session)
     {
         $organization = $this->organization($request);
 
         abort_unless((int) $session->organization_id === (int) $organization->getKey(), 404);
+
+        // ---- Xác thực mã QR: không có mã hợp lệ thì KHÔNG vào được trang ----
+        $token = (string) $request->query('t', '');
+
+        if ($token === '') {
+            return $this->invalidQr('Thiếu mã QR. Vui lòng quét mã QR trên màn hình giảng viên.');
+        }
+
+        $verification = $this->qrTokens->verify($token, $session);
+
+        if (! $verification['ok']) {
+            return $this->invalidQr($verification['reason'] ?? 'Mã QR không hợp lệ.');
+        }
 
         $member = $this->member($request);
 
@@ -99,6 +127,9 @@ class MemberSessionCheckInController extends Controller
             // Số lần nhận diện thất bại tối đa trước khi hỏi thành viên gửi
             // yêu cầu cho giảng viên xác nhận (0 = không hỏi).
             'faceReviewThreshold' => AttendanceMethod::faceReviewThreshold((int) $organization->getKey()),
+            // Token QR hiện tại — client gửi kèm khi POST điểm danh để server
+            // xác thực lần nữa (mã có thể đã xoay sang mã mới giữa chừng).
+            'qrToken' => $token,
         ]);
     }
 
@@ -115,6 +146,27 @@ class MemberSessionCheckInController extends Controller
         $member = $this->member($request);
 
         abort_unless((int) $session->organization_id === (int) $organization->getKey(), 404);
+
+        // ---- Mã QR: phải còn hiệu lực mới được ghi điểm danh ----
+        $token = (string) $request->input('qr_token', '');
+
+        if ($token === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Thiếu mã QR. Vui lòng quét lại mã QR trên màn hình giảng viên.',
+                'code' => 'QR_MISSING',
+            ], 403);
+        }
+
+        $verification = $this->qrTokens->verify($token, $session);
+
+        if (! $verification['ok']) {
+            return response()->json([
+                'success' => false,
+                'message' => $verification['reason'] ?? 'Mã QR không hợp lệ.',
+                'code' => 'QR_INVALID',
+            ], 403);
+        }
 
         $data = $request->validate([
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
@@ -161,6 +213,10 @@ class MemberSessionCheckInController extends Controller
         // Thứ tự MẶT trước GPS: khi hỏi thành viên "vị trí chưa đạt" thì đã
         // biết khuôn mặt có khớp hay chưa -> popup hiển thị đúng tình hình.
         $result = $this->checkIn->checkInComposite($organization, $session, $member, $data);
+
+        // Ghi vết: thành viên này đã quét mã này (KHÔNG khoá mã — mã còn hạn
+        // thì nhiều người vẫn quét được).
+        $this->qrTokens->markUsed($verification['record'], (int) $member->getKey());
 
         if (! $result['ok']) {
             return $this->reject($result['message'], $result['code'], $result);
@@ -427,5 +483,18 @@ class MemberSessionCheckInController extends Controller
         abort_if($organization === null, 404);
 
         return $organization;
+    }
+
+    /**
+     * Trả về trang báo lỗi khi mã QR không hợp lệ / hết hạn.
+     *
+     * Dùng HTTP 403 để trình duyệt không cache nhầm trang điểm danh.
+     */
+    protected function invalidQr(string $reason)
+    {
+        return response()->view('organization.attendance.checkin-invalid', [
+            'reason' => $reason,
+            'sessionCode' => request()->route('session')?->session_code,
+        ], 403);
     }
 }
