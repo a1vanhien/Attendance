@@ -23,6 +23,7 @@ import { bindCheckInReview } from './checkin-review.js';
 import { attachDeviceFingerprint } from './device-fingerprint.js';
 import { initHomeSlider } from './home-slider.js';
 import { initQrLive, initQrScanner } from './qr-live.js';
+import { initModalPortal } from './modal-portal.js';
 
 window.bootstrap = bootstrap;
 window.axios = axios;
@@ -114,6 +115,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Menu thao tác 3 chấm — portal ra `body` để không bị khung bảng cắt.
     initActionMenus();
+
+    // Modal → chuyển ra thẳng <body> để không bị backdrop phủ đen.
+    initModalPortal();
 
     // Form thành viên: mask ngày dd/mm/yyyy + bộ chọn lớp.
     initMemberForm();
