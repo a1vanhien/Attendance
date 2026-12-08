@@ -41,7 +41,7 @@ class AttendanceLiveController extends Controller
 
         abort_unless((int) $session->organization_id === (int) $organization->getKey(), 404);
 
-        $session->load(['class']);
+        $session->load(['teachingCourse']);
 
         // Thành viên chưa điểm danh — dùng cho bảng bấm 1 chạm trong panel
         // điểm danh thủ công.

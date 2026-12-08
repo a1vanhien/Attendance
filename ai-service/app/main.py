@@ -30,10 +30,22 @@ async def lifespan(app: FastAPI):
     """Nạp model một lần khi khởi động, giải phóng khi tắt."""
     from app.recognition.detector import detector
 
+    # CANH BAO SAI: container duoc tao khi `docker/.env` chua co token →
+    # `SERVICE_TOKEN` rong → moi request bi 401 INVALID_TOKEN → nguoi dung
+    # khong the dang ky khuon mat. Log ngay luc khoi dong de "thay vi sua".
+    if settings.service_token_required and not settings.service_token:
+        logger.error(
+            "SERVICE_TOKEN RONG — service se tra 401 INVALID_TOKEN cho moi "
+            "request (tru /health). Hay kiem tra AI_SERVICE_TOKEN trong "
+            "docker/.env va tao lai container."
+        )
+    else:
+        logger.info("Service token da duoc cau hinh (an hinh %d ky tu).", len(settings.service_token))
+
     try:
         await detector.load()
         logger.info("AI service sẵn sàng. model=%s device=%s", settings.model_name, settings.device)
-    except Exception:  # pragma: no cover - phụ thuộc môi trường triển khai
+    except Exception:  # pragma: no cover - phu thuoc moi truong trien khai
         logger.exception("Không thể nạp model. Dịch vụ sẽ trả lỗi MODEL_NOT_READY.")
 
     yield

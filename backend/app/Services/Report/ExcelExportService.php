@@ -176,7 +176,9 @@ class ExcelExportService
                 $session?->session_date?->format('d/m/Y') ?? '',
                 $session?->session_code ?? '',
                 $session?->title ?? '',
-                $session?->class?->name ?? '',
+                // Phiên KHÔNG gắn lớp (danh sách sinh viên chọn thủ công) →
+                // lấy lớp của chính sinh viên trong bảng trung gian `class_members`.
+                $member?->classes?->first()?->name ?? '',
                 $session?->teachingCourse?->name ?? '',
                 $member?->member_code ?? '',
                 $member?->full_name ?? '',
