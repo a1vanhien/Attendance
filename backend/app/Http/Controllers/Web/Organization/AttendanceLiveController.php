@@ -12,7 +12,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Màn hình điểm danh trực tiếp cho giảng viên — kèm MÃ QR ĐỘNG.
+ * MÀN HÌNH MÃ QR ĐIỂM DANH cho giảng viên — kèm MÃ QR ĐỘNG.
+ *
+ * Trang này CHỈ có một việc: chiếu mã QR cho thành viên quét bằng camera
+ * điện thoại. Điểm danh thủ công + thống kê tức thì đã có chỗ riêng.
  *
  * ## Mã QR động
  *
@@ -25,7 +28,12 @@ use Illuminate\Http\Request;
  *   - Trang điểm danh **bắt buộc đăng nhập** (middleware `auth`).
  *
  * Giảng viên có thể tuỳ chỉnh chu kỳ đổi mã ngay trên màn hình
- * (`updateTtl`), khoảng 10–300 giây.
+ * (`updateTtl`), khoảng 5–300 giây.
+ *
+ * ## Toàn màn hình
+ *
+ * Mở trang với `?fullscreen=1` → tự bật chế độ toàn màn hình (nút "Màn hình
+ * QR" ở trang phiên dùng link này). Trong trang cũng có nút + phím `F`.
  */
 class AttendanceLiveController extends Controller
 {
@@ -43,23 +51,14 @@ class AttendanceLiveController extends Controller
 
         $session->load(['teachingCourse']);
 
-        // Thành viên chưa điểm danh — dùng cho bảng bấm 1 chạm trong panel
-        // điểm danh thủ công.
-        $pendingMembers = $session->records()
-            ->with('member')
-            ->whereIn('status', ['pending', 'absent'])
-            ->get()
-            ->filter(fn ($record): bool => $record->member !== null)
-            ->sortBy(fn ($record): string => (string) $record->member?->full_name)
-            ->values();
-
         return view('organization.attendance.live', [
             'organization' => $organization,
             'session' => $session,
-            'statistics' => $this->sessions->statistics($session),
-            'pendingMembers' => $pendingMembers,
             'qrEndpoint' => route('organization.attendance.live.qr', $session),
             'qrTtlEndpoint' => route('organization.attendance.live.qr.ttl', $session),
+            // `?fullscreen=1` → màn hình QR tự bật chế độ toàn màn hình ngay
+            // khi mở (dùng khi bấm nút "Màn hình QR" ở trang phiên).
+            'autoFullscreen' => $request->boolean('fullscreen'),
         ]);
     }
 
@@ -117,7 +116,7 @@ class AttendanceLiveController extends Controller
 
         abort_unless((int) $session->organization_id === (int) $organization->getKey(), 404);
 
-        $min = (int) config('attendance.qr.min_ttl_seconds', 10);
+        $min = (int) config('attendance.qr.min_ttl_seconds', 5);
         $max = (int) config('attendance.qr.max_ttl_seconds', 300);
 
         $data = $request->validate([

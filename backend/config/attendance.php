@@ -118,7 +118,7 @@ return [
         'ttl_seconds' => (int) env('ATTENDANCE_QR_TTL_SECONDS', 30),
 
         // Giới hạn cho phép giảng viên tuỳ chỉnh (giây).
-        'min_ttl_seconds' => (int) env('ATTENDANCE_QR_MIN_TTL', 10),
+        'min_ttl_seconds' => (int) env('ATTENDANCE_QR_MIN_TTL', 5),
         'max_ttl_seconds' => (int) env('ATTENDANCE_QR_MAX_TTL', 300),
 
         // Chu kỳ xoay mã (giây) — bằng TTL nên mỗi lần xoay là một mã mới.

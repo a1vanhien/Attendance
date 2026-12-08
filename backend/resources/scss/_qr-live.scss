@@ -1,0 +1,282 @@
+// =============================================================================
+// MÀN HÌNH MÃ QR ĐIỂM DANH (trang chiếu mã cho giảng viên)
+// -----------------------------------------------------------------------------
+// Thiết kế: một màn hình DUY NHẤT — mã QR to ở giữa, đồng hồ đếm ngược
+// vòng tròn bao quanh, thanh trượt TTL ở chân trang.
+//
+// Có chế độ TOÀN MÀN HÌNH (phím `F` hoặc nút trên thanh trên) để chiếu lên
+// máy chiếu / TV lớp học — khi đó ẩn mọi thứ không cần thiết.
+// =============================================================================
+
+.sap-qr-live {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 190px);
+    gap: 1.25rem;
+}
+
+// ---------------------------------------------------------------------------
+// Thanh trên: thông tin phiên + hành động
+// ---------------------------------------------------------------------------
+
+.sap-qr-live-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    background: var(--sap-surface);
+    border: 1px solid var(--sap-border);
+    border-radius: 1rem;
+    box-shadow: var(--sap-shadow-sm);
+}
+
+.sap-qr-live-bar-left {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-width: 0;
+}
+
+.sap-qr-live-bar-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.sap-qr-live-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 auto;
+    border-radius: .75rem;
+    color: var(--sap-fg-muted);
+    background: var(--sap-surface-2);
+    border: 1px solid var(--sap-border);
+    text-decoration: none;
+    transition: background .15s ease, color .15s ease;
+
+    &:hover {
+        background: var(--sap-surface-3);
+        color: var(--sap-fg-strong);
+    }
+}
+
+.sap-qr-live-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.sap-qr-live-title {
+    font-weight: 600;
+    color: var(--sap-fg-strong);
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sap-qr-live-sub {
+    font-size: .8125rem;
+    color: var(--sap-fg-muted);
+    display: flex;
+    align-items: center;
+}
+
+// ---------------------------------------------------------------------------
+// Khu trung tâm: MÃ QR + vòng tròn đếm ngược
+// ---------------------------------------------------------------------------
+
+.sap-qr-live-stage {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1.5rem 1rem;
+    background: var(--sap-surface);
+    border: 1px solid var(--sap-border);
+    border-radius: 1.25rem;
+    box-shadow: var(--sap-shadow);
+}
+
+.sap-qr-live-frame {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    background: #fff;
+    border-radius: 1.25rem;
+    border: 1px solid var(--sap-border);
+}
+
+.sap-qr-live-canvas {
+    display: block;
+    width: min(360px, 62vw);
+    height: auto;
+    image-rendering: pixelated;
+}
+
+// Vòng tròn đếm ngược đè lên góc dưới mã QR.
+.sap-qr-live-ring {
+    position: absolute;
+    right: -.5rem;
+    bottom: -.5rem;
+    width: 5.5rem;
+    height: 5.5rem;
+    display: grid;
+    place-items: center;
+    background: var(--sap-bg-elevated);
+    border-radius: 50%;
+    box-shadow: var(--sap-shadow-lg);
+
+    svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+    }
+}
+
+.sap-qr-ring-track,
+.sap-qr-ring-bar {
+    fill: none;
+    stroke-width: 7;
+}
+
+.sap-qr-ring-track {
+    stroke: var(--sap-surface-3);
+}
+
+.sap-qr-ring-bar {
+    stroke: var(--sap-primary);
+    stroke-linecap: round;
+    transition: stroke-dashoffset .25s linear;
+}
+
+.sap-qr-live-countdown {
+    position: relative;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--sap-fg-strong);
+    font-variant-numeric: tabular-nums;
+
+    &[data-tone="warning"] {
+        color: #b45309;
+    }
+}
+
+.sap-qr-live-status {
+    margin: 0;
+    font-size: .9375rem;
+    color: var(--sap-fg-muted);
+    text-align: center;
+
+    &[data-tone="success"] {
+        color: var(--sap-primary);
+    }
+
+    &[data-tone="warning"] {
+        color: #b45309;
+    }
+
+    &[data-tone="danger"] {
+        color: #b91c1c;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Chân trang: hướng dẫn + thanh trượt TTL
+// ---------------------------------------------------------------------------
+
+.sap-qr-live-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 380px);
+    gap: 1.25rem;
+    align-items: center;
+    padding: .875rem 1rem;
+    background: var(--sap-surface);
+    border: 1px solid var(--sap-border);
+    border-radius: 1rem;
+    box-shadow: var(--sap-shadow-sm);
+}
+
+.sap-qr-live-hint {
+    font-size: .875rem;
+    color: var(--sap-fg-muted);
+    line-height: 1.5;
+}
+
+.sap-qr-live-ttl-label {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .875rem;
+    color: var(--sap-fg-muted);
+    margin-bottom: .35rem;
+
+    strong {
+        margin-left: auto;
+        color: var(--sap-fg-strong);
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.sap-qr-live-ttl-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: .75rem;
+    color: var(--sap-fg-subtle);
+}
+
+// ---------------------------------------------------------------------------
+// Chế độ TOÀN MÀN HÌNH
+// ---------------------------------------------------------------------------
+
+.sap-qr-live:fullscreen {
+    min-height: 100vh;
+    padding: 1.5rem;
+    background: var(--sap-bg);
+    overflow: auto;
+
+    .sap-qr-live-stage {
+        background: var(--sap-surface);
+    }
+
+    .sap-qr-live-canvas {
+        width: min(520px, 70vh);
+    }
+}
+
+@media (max-width: 991.98px) {
+    .sap-qr-live-foot {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .sap-qr-live {
+        min-height: auto;
+    }
+
+    .sap-qr-live-canvas {
+        width: min(280px, 78vw);
+    }
+
+    .sap-qr-live-ring {
+        width: 4.5rem;
+        height: 4.5rem;
+    }
+
+    .sap-qr-live-countdown {
+        font-size: 1.05rem;
+    }
+}

@@ -25,6 +25,9 @@
 // Trang chủ mới — banner ảnh + bài viết (import sau Bootstrap để ghi đè được).
 @import 'landing-home';
 
+// Màn hình mã QR điểm danh (chiếu cho giảng viên) — import sau Bootstrap.
+@import 'qr-live';
+
 // =============================================================================
 // DESIGN SYSTEM — Apple iOS Premium Glassmorphism
 // =============================================================================

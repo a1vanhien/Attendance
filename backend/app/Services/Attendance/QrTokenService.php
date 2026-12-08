@@ -276,7 +276,7 @@ class QrTokenService
     protected function resolveTtl(AttendanceSession $session): int
     {
         $ttl = (int) ($session->qr_ttl_seconds ?: config('attendance.qr.ttl_seconds', 30));
-        $min = (int) config('attendance.qr.min_ttl_seconds', 10);
+        $min = (int) config('attendance.qr.min_ttl_seconds', 5);
         $max = (int) config('attendance.qr.max_ttl_seconds', 300);
 
         return (int) max($min, min($max, $ttl));

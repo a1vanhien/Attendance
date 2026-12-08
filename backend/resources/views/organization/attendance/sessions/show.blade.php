@@ -74,7 +74,8 @@
 
             {{-- Màn hình mã QR động (chiếu cho thành viên quét) --}}
             @can('attendance.sessions.view')
-                <a href="{{ route('organization.attendance.live.show', $session) }}"
+                {{-- Mở thẳng màn hình QR ở chế độ TOÀN MÀN HÌNH. --}}
+                <a href="{{ route('organization.attendance.live.show', $session) }}?fullscreen=1"
                    class="btn btn-outline-primary">
                     <i class="bi bi-qr-code me-1"></i>Màn hình QR
                 </a>
