@@ -3,6 +3,7 @@
 namespace App\Services\Attendance;
 
 use App\Models\AttendanceSession;
+use App\Models\OrganizationMember;
 use App\Models\QrToken;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -189,6 +190,83 @@ class QrTokenService
         return QrToken::query()
             ->where('expires_at', '<', now()->subDay())
             ->delete();
+    }
+
+    /**
+     * Cấp "VÉ ĐIỂM DANH" cho thành viên đã mở được trang điểm danh.
+     *
+     * ## Mục đích
+     *
+     * Hạn của mã QR chỉ áp dụng cho lúc MỞ TRANG điểm danh (quét mã):
+     * hết hạn hoặc bị thu hồi khi giảng viên xoay mã → không vào được
+     * trang. Nhưng nếu thành viên ĐÃ vào được trang rồi thì vẫn phải điểm
+     * danh được bình thường — không tính đến hạn của mã nữa.
+     *
+     * Vé lưu trong cache (Redis) với khoá theo (phiên, thành viên) → mỗi
+     * người có vé riêng, không dùng chung được. Hạn vé bị chặn bởi thời điểm
+     * kết thúc phiên.
+     */
+    public function issueCheckInGrant(AttendanceSession $session, OrganizationMember $member, ?string $token = null): void
+    {
+        $ttl = $this->resolveGrantTtl($session);
+
+        if ($ttl <= 0) {
+            return;
+        }
+
+        try {
+            $this->cache()->put(
+                $this->grantKey($session, $member),
+                $token !== null && $token !== '' ? $token : '1',
+                $ttl
+            );
+        } catch (\Throwable) {
+            // Không có cache → vé không được lưu. Trường hợp này người dùng
+            // phải quét lại mã QR (hành vi an toàn, không nới lỏng).
+        }
+    }
+
+    /**
+     * Thành viên này đã mở được trang điểm danh của phiên chưa?
+     *
+     * Nếu có → được phép điểm danh dù mã QR đã hết hạn.
+     */
+    public function hasCheckInGrant(AttendanceSession $session, OrganizationMember $member): bool
+    {
+        try {
+            return $this->cache()->has($this->grantKey($session, $member));
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Hạn của vé: mặc định 30 phút, nhưng KHÔNG vượt quá thời điểm kết
+     * thúc phiên (sau đó phiên đã đóng thì không có gì để điểm danh).
+     */
+    protected function resolveGrantTtl(AttendanceSession $session): int
+    {
+        $ttl = (int) config('attendance.qr.checkin_grant_seconds', 1800);
+
+        if ($session->end_time !== null) {
+            $remaining = now()->diffInSeconds($session->end_time, false);
+
+            // Cho thêm 5 phút để người dùng kịp hoàn tất thao tác.
+            $remaining += 300;
+
+            $ttl = min($ttl, $remaining);
+        }
+
+        return (int) max(0, $ttl);
+    }
+
+    /**
+     * Khoá cache của vé điểm danh — theo (phiên, thành viên).
+     */
+    protected function grantKey(AttendanceSession $session, OrganizationMember $member): string
+    {
+        return (string) config('attendance.qr.redis_prefix', 'attendance:qr:nonce:')
+            .'grant:'.$session->getKey().':'.$member->getKey();
     }
 
     /**

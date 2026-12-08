@@ -32,6 +32,13 @@ use Illuminate\Http\Request;
  *   - Thiếu token / token sai / token hết hạn → báo lỗi, KHÔNG vào được.
  *   - Token hợp lệ → dựng trang điểm danh của đúng phiên.
  *
+ * ## Hạn QR CHỈ có tác dụng lúc MỞ TRANG
+ *
+ * Thành viên đã mở được trang → được cấp "vé điểm danh" (riêng cho từng
+ * người) → từ đó mã QR xoay hay hết hạn vẫn điểm danh được bình thường.
+ * Nói cách khác: hạn QR chặn việc *quét mã mới*, không chặn việc *điểm danh
+ * của người đã vào được trang*.
+ *
  * Ngoài ra route nằm trong nhóm middleware `['auth', 'tenant', ...]` nên
  * người quét **phải đăng nhập** trước khi vào được trang điểm danh.
  *
@@ -56,8 +63,13 @@ class MemberSessionCheckInController extends Controller
     /**
      * Trang điểm danh của một phiên cụ thể.
      *
-     * Chỉ mở được bằng mã QR hợp lệ (`?t=...`): token phải còn hiệu lực
+     * Mở được bằng mã QR hợp lệ (`?t=...`): token phải còn hiệu lực
      * và thuộc đúng phiên này.
+     *
+     * ## Hạn QR chỉ áp dụng lúc MỞ TRANG
+     *
+     * Thành viên đã mở được trang sẽ được cấp "vé điểm danh" → từ đó mã
+     * QR xoay hay hết hạn vẫn vào được & điểm danh được bình thường.
      */
     public function show(Request $request, AttendanceSession $session)
     {
@@ -65,20 +77,39 @@ class MemberSessionCheckInController extends Controller
 
         abort_unless((int) $session->organization_id === (int) $organization->getKey(), 404);
 
-        // ---- Xác thực mã QR: không có mã hợp lệ thì KHÔNG vào được trang ----
+        $member = $this->member($request);
+
+        // ---- Xác thực mã QR ----
+        //
+        // Hạn của mã QR chỉ có tác dụng lúc MỞ TRANG (quét mã). Người đã
+        // mở được trang rồi thì có "vé điểm danh" → mã xoay/hết hạn vẫn
+        // vào được & điểm danh được bình thường.
         $token = (string) $request->query('t', '');
 
-        if ($token === '') {
-            return $this->invalidQr('Thiếu mã QR. Vui lòng quét mã QR trên màn hình giảng viên.');
-        }
+        $verification = ['ok' => false, 'reason' => null, 'record' => null];
 
-        $verification = $this->qrTokens->verify($token, $session);
+        if ($token !== '') {
+            $verification = $this->qrTokens->verify($token, $session);
+        }
 
         if (! $verification['ok']) {
-            return $this->invalidQr($verification['reason'] ?? 'Mã QR không hợp lệ.');
+            // Mã hết hạn / sai / thiếu → thử vé điểm danh đã cấp trước đó.
+            if ($this->qrTokens->hasCheckInGrant($session, $member)) {
+                $verification = ['ok' => true, 'reason' => null, 'record' => null];
+            } else {
+                $reason = $token === ''
+                    ? 'Thiếu mã QR. Vui lòng quét mã QR trên màn hình giảng viên.'
+                    : ($verification['reason'] ?? 'Mã QR không hợp lệ.');
+
+                return $this->invalidQr($reason);
+            }
         }
 
-        $member = $this->member($request);
+        // ---- Cấp vé điểm danh cho người vừa mở được trang ----
+        //
+        // Từ đây trở đi, mã QR hết hạn không ảnh hưởng tới việc điểm danh
+        // của riêng thành viên này.
+        $this->qrTokens->issueCheckInGrant($session, $member, $token);
 
         $methods = $session->allowed_methods;
 
@@ -147,25 +178,33 @@ class MemberSessionCheckInController extends Controller
 
         abort_unless((int) $session->organization_id === (int) $organization->getKey(), 404);
 
-        // ---- Mã QR: phải còn hiệu lực mới được ghi điểm danh ----
+        // ---- Mã QR: phải còn hiệu lực HOẶC người dùng đã vào được trang ----
+        //
+        // Hạn QR chỉ áp dụng lúc MỞ trang. Đã vào được trang rồi → có "vé
+        // điểm danh" → vẫn điểm danh được dù mã đã hết hạn/đã bị thu hồi.
         $token = (string) $request->input('qr_token', '');
 
-        if ($token === '') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Thiếu mã QR. Vui lòng quét lại mã QR trên màn hình giảng viên.',
-                'code' => 'QR_MISSING',
-            ], 403);
+        $verification = ['ok' => false, 'reason' => null, 'record' => null];
+
+        if ($token !== '') {
+            $verification = $this->qrTokens->verify($token, $session);
         }
 
-        $verification = $this->qrTokens->verify($token, $session);
-
         if (! $verification['ok']) {
-            return response()->json([
-                'success' => false,
-                'message' => $verification['reason'] ?? 'Mã QR không hợp lệ.',
-                'code' => 'QR_INVALID',
-            ], 403);
+            // Không có mã hợp lệ → thử vé điểm danh (đã vào được trang).
+            if ($this->qrTokens->hasCheckInGrant($session, $member)) {
+                $verification = ['ok' => true, 'reason' => null, 'record' => null];
+            } else {
+                $reason = $token === ''
+                    ? 'Thiếu mã QR. Vui lòng quét lại mã QR trên màn hình giảng viên.'
+                    : ($verification['reason'] ?? 'Mã QR không hợp lệ.');
+
+                return response()->json([
+                    'success' => false,
+                    'message' => $reason,
+                    'code' => $token === '' ? 'QR_MISSING' : 'QR_INVALID',
+                ], 403);
+            }
         }
 
         $data = $request->validate([
@@ -216,7 +255,12 @@ class MemberSessionCheckInController extends Controller
 
         // Ghi vết: thành viên này đã quét mã này (KHÔNG khoá mã — mã còn hạn
         // thì nhiều người vẫn quét được).
-        $this->qrTokens->markUsed($verification['record'], (int) $member->getKey());
+        //
+        // Khi điểm danh bằng VÉ (mã đã hết hạn) thì không có record token để
+        // ghi vết → bỏ qua, không lỗi.
+        if ($verification['record'] !== null) {
+            $this->qrTokens->markUsed($verification['record'], (int) $member->getKey());
+        }
 
         if (! $result['ok']) {
             return $this->reject($result['message'], $result['code'], $result);

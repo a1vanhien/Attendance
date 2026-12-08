@@ -139,6 +139,18 @@ return [
          */
         'link_ttl_seconds' => (int) env('ATTENDANCE_QR_LINK_TTL', 300),
         'link_max_ttl_minutes' => 30,
+
+        /*
+         | Vé điểm danh — cấp cho thành viên ĐÃ mở được trang điểm danh.
+         |
+         | Hạn của mã QR chỉ có tác dụng lúc MỞ trang (quét mã). Sau khi
+         | vào được trang, thành viên có vé → mã xoay/hết hạn vẫn điểm danh
+         | được bình thường.
+         |
+         | Vé là riêng cho từng (phiên, thành viên) và bị chặn bởi thời điểm
+         | kết thúc phiên.
+         */
+        'checkin_grant_seconds' => (int) env('ATTENDANCE_QR_CHECKIN_GRANT', 1800),
     ],
 
     /*
